@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-[70vh]">
+    <div class="glass-panel p-8 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
+        <h2 class="text-3xl font-bold mb-2 text-center">Join CampusCoin</h2>
+        <p class="text-center text-gray-500 mb-8 text-sm">Start your crypto journey today.</p>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="space-y-5">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Username</label>
+                <input type="text" name="username" id="username"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
+                    placeholder="Student ID / Name" required>
+            </div>
+
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Password</label>
+                <input type="password" name="password" id="password"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
+                    placeholder="Create a strong password" required>
+            </div>
+
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">I am a...</label>
+                <div class="relative">
+                    <select name="role" id="role"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white appearance-none focus:outline-none focus:border-theme-yellow transition">
+                        <option value="student">Student</option>
+                        <option value="lecturer">Lecturer (Faculty)</option>
+                        <option value="principal">Principal (Head)</option>
+                        <option value="merchant">Merchant (Canteen/Store)</option>
+                        <option value="bank">Central Bank (Admin)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
+                        <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_20px_rgba(250,204,21,0.3)] mt-4">
+                Create Account
+            </button>
+        </form>
+
+        <p class="mt-6 text-center text-gray-500 text-sm">
+            Already a member? <a href="{{ url_for('auth.login') }}"
+                class="text-theme-yellow hover:text-theme-yellow-hover font-semibold">Log in here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusCoin - The Future of Rewards</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        theme: {
+                            yellow: {
+                                DEFAULT: '#FACC15', // Main Accent
+                                hover: '#EAB308',   // Hover State
+                                light: '#FEF08A',   // Light highlights
+                            },
+                            black: {
+                                DEFAULT: '#000000', // Main Background
+                                surface: '#121212', // Cards/Modals
+                                border: '#27272A',  // Borders
+                            }
+                        }
+                    },
+                    backgroundImage: {
+                        'gradient-yellow': 'linear-gradient(135deg, #FACC15 0%, #EAB308 100%)', // Button Gradient
+                        'gradient-dark': 'linear-gradient(to bottom, #000000, #121212)', // Subtle background depth
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Yellows */
+            --color-primary: #FACC15;
+            --color-primary-hover: #EAB308;
+
+            /* Darks */
+            --color-bg: #000000;
+            --color-surface: #121212;
+            --color-border: #27272A;
+
+            /* Text */
+            --color-text-main: #FFFFFF;
+            --color-text-muted: #A1A1AA;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text-main);
+        }
+
+        /* Neon Glows - Modified for Yellow */
+        .neon-text-yellow {
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+        }
+
+        .neon-border-yellow {
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.2);
+        }
+
+        /* Glassmorphism - Updated Spec */
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.05);
+            /* bg-white/5 */
+            backdrop-filter: blur(12px);
+            /* backdrop-blur-md (approx) */
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            /* border-white/10 */
+        }
+
+        .btn-primary {
+            background-image: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+            color: #000000;
+            font-weight: bold;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-theme-yellow selection:text-black">
+
+    <!-- Floating Navbar -->
+    <nav class="fixed top-4 left-0 right-0 z-50 px-4 md:px-0">
+        <div class="max-w-6xl mx-auto glass-panel rounded-full px-6 py-3 flex justify-between items-center shadow-2xl">
+            <a href="{{ url_for('main.index') }}" class="text-2xl font-bold tracking-tighter flex items-center gap-2">
+                <span
+                    class="bg-theme-yellow text-black rounded-full w-8 h-8 flex items-center justify-center font-black text-sm">C</span>
+                CampusCoin
+            </a>
+
+            <div class="hidden md:flex items-center space-x-6 font-semibold text-sm text-gray-300">
+                {% if current_user.is_authenticated %}
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('main.admin_dashboard') }}" class="hover:text-theme-yellow transition">Admin
+                    Console</a>
+                {% else %}
+                <a href="{{ url_for('main.student_dashboard') }}" class="hover:text-theme-yellow transition">Wallet</a>
+                {% endif %}
+                <span class="text-gray-600">|</span>
+                <a href="{{ url_for('auth.logout') }}" class="text-gray-400 hover:text-white transition">Logout</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="hover:text-white transition">Login</a>
+                <a href="{{ url_for('auth.register') }}"
+                    class="bg-gradient-yellow hover:opacity-90 text-black px-5 py-2 rounded-full transition shadow-[0_0_20px_rgba(250,204,21,0.3)] font-bold">Get
+                    Started</a>
+                {% endif %}
+            </div>
+
+            <!-- Mobile Menu Button (Simplified) -->
+            <div class="md:hidden text-2xl">
+                ☰
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 px-4 relative overflow-hidden">
+        <!-- Background Orbs -->
+        <div
+            class="absolute top-0 left-1/4 w-96 h-96 bg-theme-yellow rounded-full mix-blend-screen filter blur-[128px] opacity-10 -z-10 pointer-events-none">
+        </div>
+        <div
+            class="absolute bottom-0 right-1/4 w-96 h-96 bg-theme-yellow/20 rounded-full mix-blend-screen filter blur-[128px] opacity-10 -z-10 pointer-events-none">
+        </div>
+
+        <div class="max-w-6xl mx-auto">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="mb-8 flex flex-col gap-2">
+                {% for category, message in messages %}
+                <div
+                    class="glass-panel p-4 rounded-xl border-l-4 {% if category == 'success' %}border-green-500 text-green-400{% elif category == 'danger' %}border-red-500 text-red-400{% else %}border-blue-500 text-blue-400{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="py-8 text-center text-gray-600 text-sm">
+        <p>&copy; 2025 CampusCoin. Built for the Future.</p>
+    </footer>
+
+</body>
+
+</html>

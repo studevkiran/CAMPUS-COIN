@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-[60vh]">
+    <div class="glass-panel p-8 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
+        <!-- Decoration -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-theme-yellow rounded-full blur-[60px] opacity-20"></div>
+
+        <h2 class="text-3xl font-bold mb-6 text-center">Welcome Back</h2>
+
+        <h2 class="text-3xl font-bold mb-6 text-center">🔐 Secure Login</h2>
+
+        <!-- Role Selection -->
+        <div class="mb-6">
+            <label class="block text-gray-400 text-xs font-bold mb-3 uppercase tracking-wider text-center">Select
+                Role</label>
+            <div class="flex flex-wrap justify-center gap-2" id="role-selector">
+                <button onclick="setRole('principal')"
+                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    data-role="principal">Principal</button>
+                <button onclick="setRole('bank')"
+                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    data-role="bank">Bank</button>
+                <button onclick="setRole('lecturer')"
+                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    data-role="lecturer">Lecturer</button>
+                <button onclick="setRole('student')"
+                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    data-role="student">Student</button>
+                <button onclick="setRole('merchant')"
+                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    data-role="merchant">Merchant</button>
+            </div>
+        </div>
+
+        <!-- User Selection Dropdown -->
+        <div class="mb-6 relative transition-all duration-300" id="user-select-container">
+            <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Select User</label>
+            <select id="user-select" onchange="autoFillLogin()"
+                class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white appearance-none focus:outline-none focus:border-theme-yellow transition cursor-pointer">
+                <option value="" disabled selected>-- Choose a User --</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 mt-6">
+                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Actual Login Form (Hidden/Auto-filled) -->
+        <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4 border-t border-gray-800 pt-6">
+            <div>
+                <label class="block text-gray-500 text-xs font-bold mb-1 uppercase">Username</label>
+                <input type="text" name="username" id="username" readonly
+                    class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none"
+                    placeholder="Auto-filled">
+            </div>
+
+            <div>
+                <label class="block text-gray-500 text-xs font-bold mb-1 uppercase">Password</label>
+                <input type="password" name="password" id="password" readonly
+                    class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none"
+                    placeholder="••••••••">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_20px_rgba(250,204,21,0.3)] mt-2">
+                Sign In
+            </button>
+        </form>
+
+        <script>
+            const users = {
+                'principal': ['Dr. Chandrajit Mohan'],
+                'bank': ['Central Bank'],
+                'lecturer': ['Arvind G', 'Shivaprasad D L', 'Suchithra N', 'Minu B V', 'Yashaswini K', 'Abhilasha C', 'Yashaswini B'],
+                'student': ['Student 1', 'Student 2', 'Student 3', 'Student 4', 'Student 5'],
+                'merchant': ['Library', 'Canteen', 'Stationary', 'Event']
+            };
+
+            function setRole(role) {
+                // Highlight active button
+                document.querySelectorAll('.role-btn').forEach(btn => {
+                    btn.classList.remove('bg-theme-yellow', 'text-black', 'border-transparent');
+                    btn.classList.add('text-theme-yellow', 'border-gray-600');
+                    if (btn.dataset.role === role) {
+                        btn.classList.remove('text-theme-yellow', 'border-gray-600');
+                        btn.classList.add('bg-theme-yellow', 'text-black', 'border-transparent');
+                    }
+                });
+
+                // Populate Dropdown
+                const select = document.getElementById('user-select');
+                select.innerHTML = '<option value="" disabled selected>-- Choose ' + role.charAt(0).toUpperCase() + role.slice(1) + ' --</option>';
+
+                users[role].forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user;
+                    option.textContent = user;
+                    select.appendChild(option);
+                });
+            }
+
+            function autoFillLogin() {
+                const username = document.getElementById('user-select').value;
+                document.getElementById('username').value = username;
+                document.getElementById('password').value = '123456'; // Default Demo Password
+            }
+
+            // Default select Principal
+            setRole('principal');
+        </script>
+
+        <p class="mt-6 text-center text-gray-500 text-sm">
+            Don't have an account? <a href="{{ url_for('auth.register') }}"
+                class="text-theme-yellow hover:text-theme-yellow-hover font-semibold">Create one</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,239 @@
+from flask import Flask, render_template, redirect, url_for, flash, request
+from flask_login import LoginManager, login_required, current_user
+from models import db, User, AuditLog, TransactionRequest
+from auth import auth as auth_blueprint
+from blockchain import Blockchain
+from network import NetworkSimulator
+import os
+import time
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'dev-secret-key-change-this-in-prod'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///db.sqlite'
+
+db.init_app(app)
+
+login_manager = LoginManager()
+login_manager.login_view = 'auth.login'
+login_manager.init_app(app)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# Initialize Blockchain & Network
+edu_chain = Blockchain()
+net_sim = NetworkSimulator()
+
+app.register_blueprint(auth_blueprint)
+
+# Main Blueprint for non-auth routes
+from flask import Blueprint
+main = Blueprint('main', __name__)
+
+@main.route('/')
+def index():
+    return render_template('index.html')
+
+@main.route('/dashboard', methods=['GET', 'POST'])
+@login_required
+def student_dashboard():
+    # Redirect based on role if not student
+    if current_user.role == 'bank': return redirect(url_for('main.bank_dashboard'))
+    if current_user.role == 'lecturer': return redirect(url_for('main.lecturer_dashboard'))
+    if current_user.role == 'merchant': return redirect(url_for('main.merchant_dashboard'))
+    if current_user.role == 'principal': return redirect(url_for('main.principal_dashboard'))
+    if current_user.role == 'admin': return redirect(url_for('main.admin_dashboard'))
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'pay':
+            recipient = request.form.get('recipient')
+            amount = int(request.form.get('amount'))
+            
+            merchant = User.query.filter_by(username=recipient).first()
+            
+            if current_user.coins < amount:
+                flash('Insufficient Funds!', 'danger')
+            elif merchant:
+                 # 1. Create Transaction
+                tx_data = {
+                    "to": recipient,
+                    "from": current_user.username,
+                    "amount": amount,
+                    "type": "PAYMENT",
+                    "timestamp": time.time()
+                }
+                edu_chain.create_transaction(tx_data)
+                edu_chain.mine_pending_transactions(mining_reward_address="System")
+                
+                # 2. Update Balances
+                current_user.coins -= amount
+                merchant.coins += amount
+                db.session.commit()
+                
+                flash(f'Paid {amount} CC to {recipient}.', 'success')
+            else:
+                flash('Merchant not found.', 'danger')
+
+    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+
+@main.route('/bank', methods=['GET', 'POST'])
+@login_required
+def bank_dashboard():
+    if current_user.role != 'bank':
+        flash('Access Restricted: Central Bank Only.', 'danger')
+        return redirect(url_for('main.index'))
+    
+    if request.method == 'POST':
+        action = request.form.get('action')
+        
+        # Action: Direct Mint (Legacy/Emergency)
+        if action == 'mint':
+            recipient = request.form.get('recipient')
+            amount = int(request.form.get('amount'))
+            user = User.query.filter_by(username=recipient).first()
+            if user:
+                tx_data = { "to": recipient, "from": "Central Bank", "amount": amount, "type": "MINT_ALLOCATION", "timestamp": time.time() }
+                edu_chain.create_transaction(tx_data)
+                edu_chain.mine_pending_transactions(mining_reward_address="Central Bank Reserve")
+                user.coins += amount
+                db.session.commit()
+                flash(f'Minted {amount} CC to {recipient}.', 'success')
+            else:
+                flash('Recipient not found.', 'danger')
+
+        # Action: Release Funds for Approved Request
+        elif action == 'release':
+            request_id = request.form.get('request_id')
+            req = TransactionRequest.query.get(request_id)
+            if req and req.status == 'APPROVED':
+                # Execute the transfer
+                tx_data = {
+                    "to": req.student.username,
+                    "from": "Central Bank Reserve",
+                    "amount": req.amount,
+                    "type": "GRANT_RELEASE",
+                    "reason": req.reason,
+                    "lecturer": req.lecturer.username,
+                    "timestamp": time.time()
+                }
+                edu_chain.create_transaction(tx_data)
+                edu_chain.mine_pending_transactions(mining_reward_address="Central Bank")
+                
+                # Update Student Balance (Bank creates money effectively here, or moves from reserve)
+                # For simplicity, we mint new coins as per 'Central Bank' role
+                req.student.coins += req.amount
+                
+                # Mark Request as COMPLETED or Delete
+                req.status = 'COMPLETED'
+                db.session.commit()
+                flash(f'Funds Released: {req.amount} CC to {req.student.username}', 'success')
+
+    pending_users = User.query.filter_by(is_approved=False).all()
+    pending_users = [u for u in pending_users if u.role != 'bank']
+    
+    # Fetch Approved Requests waiting for Funds
+    approved_requests = TransactionRequest.query.filter_by(status='APPROVED').all()
+
+    return render_template('bank_dashboard.html', name=current_user.username, blockchain=edu_chain.chain, pending_users=pending_users, approved_requests=approved_requests)
+
+@main.route('/bank/approve/<int:user_id>')
+@login_required
+def approve_user(user_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index')) 
+    user = User.query.get(user_id)
+    if user:
+        user.is_approved = True
+        db.session.commit()
+        flash(f'User {user.username} approved.', 'success')
+    return redirect(url_for('main.bank_dashboard'))
+
+@main.route('/principal')
+@login_required
+def principal_dashboard():
+    if current_user.role != 'principal':
+        flash('Access Denied. Principal Only.', 'danger')
+        return redirect(url_for('main.index'))
+    
+    pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
+    return render_template('principal_dashboard.html', name=current_user.username, pending_requests=pending_requests)
+
+@main.route('/principal/approve/<int:request_id>')
+@login_required
+def principal_approve(request_id):
+    if current_user.role != 'principal': return redirect(url_for('main.index'))
+    
+    req = TransactionRequest.query.get(request_id)
+    if req:
+        req.status = 'APPROVED'
+        db.session.commit()
+        flash(f'Approved request for {req.student.username}. Sent to Bank for Release.', 'success')
+    return redirect(url_for('main.principal_dashboard'))
+
+@main.route('/lecturer', methods=['GET', 'POST'])
+@login_required
+def lecturer_dashboard():
+    if current_user.role != 'lecturer':
+        flash('Access Denied.', 'danger')
+        return redirect(url_for('main.index'))
+
+    if request.method == 'POST':
+        recipient = request.form.get('recipient')
+        amount = int(request.form.get('amount'))
+        reason = request.form.get('reason')
+        
+        student = User.query.filter_by(username=recipient).first()
+        
+        if student:
+            # NEW FLOW: Create Request instead of direct transfer
+            new_req = TransactionRequest(
+                lecturer_id=current_user.id,
+                student_id=student.id,
+                amount=amount,
+                reason=reason,
+                status='PENDING'
+            )
+            db.session.add(new_req)
+            db.session.commit()
+            
+            flash(f'Request for {amount} CC submitted to Principal for approval.', 'info')
+        else:
+            flash('Student not found.', 'danger')
+
+    return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+
+@main.route('/merchant')
+@login_required
+def merchant_dashboard():
+    if current_user.role != 'merchant':
+        flash('Access Denied.', 'danger')
+        return redirect(url_for('main.index'))
+    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+
+@main.route('/admin', methods=['GET', 'POST'])
+@login_required
+def admin_dashboard():
+    # Keep old admin route for backward compatibility or redirect to Bank
+    if current_user.role == 'bank':
+         return redirect(url_for('main.bank_dashboard'))
+         
+    if current_user.role != 'admin':
+        flash('Unauthorized access!', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    return render_template('admin.html', chain=edu_chain.chain, stats=net_sim.get_network_stats(), pending=edu_chain.pending_transactions)
+
+
+
+@main.route('/verify-chain')
+def verify_chain():
+    is_valid = edu_chain.is_chain_valid()
+    return f"Blockchain Integrity: {'VALID' if is_valid else 'COMPROMISED'}"
+
+app.register_blueprint(main)
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+    app.run(debug=False, host='0.0.0.0', port=5050)

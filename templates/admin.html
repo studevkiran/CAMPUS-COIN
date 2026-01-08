@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+    <div>
+        <h1 class="text-3xl font-bold text-white">🌐 Testnet Explorer</h1>
+        <p class="text-gray-500 text-sm mt-1">Status: <span class="text-green-400 font-bold animate-pulse">●
+                Active</span></p>
+    </div>
+    <div class="text-right">
+        <div class="text-xs text-gray-600 uppercase">Current Difficulty</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ stats.difficulty }}</div>
+    </div>
+</div>
+
+<!-- Network Stats -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-[10px] uppercase text-gray-400 mb-1">Hash Rate</p>
+        <p class="text-xl font-mono text-purple-400">{{ stats.hash_rate }}</p>
+    </div>
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-[10px] uppercase text-gray-400 mb-1">Block Height</p>
+        <p class="text-xl font-mono text-blue-400">#{{ chain|length - 1 }}</p>
+    </div>
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-[10px] uppercase text-gray-400 mb-1">Active Peers</p>
+        <p class="text-xl font-mono text-green-400">{{ stats.active_peers }}</p>
+    </div>
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-[10px] uppercase text-gray-400 mb-1">Mempool</p>
+        <p class="text-xl font-mono text-pink-400">{{ stats.mempool_size }} Txns</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Left Column: Operations -->
+    <div class="lg:col-span-1 space-y-6">
+        <!-- Minting Console -->
+        <div class="glass-panel rounded-2xl p-6 border-t-2 border-theme-yellow relative overflow-hidden">
+            <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
+            <h3 class="font-bold text-lg mb-4 text-white flex items-center gap-2">
+                ⛏️ Miner Console <span
+                    class="text-xs bg-theme-yellow text-black px-2 py-0.5 rounded font-bold">PoW</span>
+            </h3>
+
+            <form action="{{ url_for('main.admin_dashboard') }}" method="POST" class="space-y-4">
+                <input type="hidden" name="mint_coins" value="true">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Recipient ID</label>
+                    <input type="text" name="username" placeholder="e.g. Student1"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg p-3 text-white focus:border-theme-yellow focus:outline-none transition"
+                        required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Amount (CC)</label>
+                    <input type="number" name="amount" placeholder="0.00"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg p-3 text-white focus:border-theme-yellow focus:outline-none transition"
+                        required>
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-lg flex justify-center items-center transition group">
+                    <span class="mr-2">Mine Block</span>
+                    <svg class="h-5 w-5 group-hover:rotate-45 transition" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <!-- Smart Contract Simulation -->
+        <div class="glass-panel rounded-2xl p-6 border-t-2 border-purple-500 relative overflow-hidden">
+            <div class="absolute inset-0 bg-purple-500/5 -z-10"></div>
+            <h3 class="font-bold text-lg mb-4 text-white flex items-center gap-2">
+                📜 Smart Contracts
+            </h3>
+            <form action="{{ url_for('main.admin_dashboard') }}" method="POST">
+                <input type="hidden" name="deploy_contract" value="true">
+                <div class="mb-4 bg-black/50 p-3 rounded-lg text-[10px] font-mono text-gray-400 border border-gray-800">
+                    <span class="text-purple-400">contract</span> AttendanceReward {<br>
+                    &nbsp;&nbsp;<span class="text-blue-400">function</span> check(id) {<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-red-400">if</span>(att > 85%) return 10 CC;<br>
+                    &nbsp;&nbsp;}<br>
+                    }
+                </div>
+                <button type="submit"
+                    class="w-full border border-purple-500 text-purple-400 hover:bg-purple-500/10 font-bold py-2 px-4 rounded-lg transition">
+                    Deploy Contract
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Ledger Explorer -->
+    <div class="lg:col-span-2">
+        <div class="glass-panel rounded-2xl p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">⛓️ Blockchain Ledger</h3>
+                <input type="text" placeholder="Search Txn Hash..."
+                    class="bg-black/50 border border-gray-700 rounded-full px-4 py-1 text-xs text-white focus:outline-none w-48">
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left">
+                    <thead>
+                        <tr class="text-xs uppercase text-gray-500 border-b border-gray-800">
+                            <th class="px-4 py-3 font-medium">Block</th>
+                            <th class="px-4 py-3 font-medium">Age</th>
+                            <th class="px-4 py-3 font-medium">Txns</th>
+                            <th class="px-4 py-3 font-medium">Hash (PoW)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800">
+                        {% for block in chain[::-1] %} <!-- Reverse to show latest first -->
+                        <tr class="hover:bg-white/5 transition">
+                            <td class="px-4 py-4 text-sm font-bold text-blue-400">
+                                {{ block.index }}
+                            </td>
+                            <td class="px-4 py-4 text-sm text-gray-400">
+                                <span class="block-time" data-timestamp="{{ block.timestamp }}">Just now</span>
+                            </td>
+                            <td class="px-4 py-4 text-sm text-white">
+                                <div class="text-xs bg-gray-800 inline-block px-2 py-1 rounded">
+                                    {% if block.index == 0 %}
+                                    GENESIS
+                                    {% else %}
+                                    {{ block.transactions|length }} Txns
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="px-4 py-4">
+                                <div
+                                    class="font-mono text-xs text-gray-400 truncate max-w-[150px] bg-theme-black-surface p-1.5 rounded border border-theme-black-border">
+                                    {{ block.hash }}
+                                </div>
+                                <div class="text-[10px] text-gray-600 mt-1">Nonce: <span class="text-theme-yellow">{{
+                                        block.nonce }}</span></div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple script to format timestamp
+    document.querySelectorAll('.block-time').forEach(el => {
+        const ts = parseFloat(el.getAttribute('data-timestamp')) * 1000;
+        const date = new Date(ts);
+        el.innerText = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    });
+</script>
+{% endblock %}
