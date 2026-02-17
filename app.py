@@ -13,6 +13,11 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-this-in-prod')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
 
 # Database configuration: Priority order
 # 1. POSTGRES_URL (Vercel Postgres)
@@ -33,6 +38,13 @@ else:
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///db.sqlite'
 
 db.init_app(app)
+
+# Create tables if they don't exist (for serverless environments)
+with app.app_context():
+    try:
+        db.create_all()
+    except Exception as e:
+        print(f"Database initialization note: {e}")
 
 login_manager = LoginManager()
 login_manager.login_view = 'auth.login'

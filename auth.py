@@ -21,34 +21,49 @@ def role_required(role):
 @auth.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        user = User.query.filter_by(username=username).first()
-        
-        if user and check_password_hash(user.password, password):
-            login_user(user)
-            # Log the login action
-            log = AuditLog(user_id=user.id, action='LOGIN', details='User logged in successfully')
-            db.session.add(log)
-            db.session.commit()
-
-            # Check for approval (skip for Bank/Admin to avoid lockout if they are the first user)
-            if user.role != 'bank' and not user.is_approved:
-                logout_user()
-                flash('Account pending Bank approval. Please wait for verification.', 'warning')
-                return redirect(url_for('auth.login'))
+        try:
+            username = request.form.get('username')
+            password = request.form.get('password')
             
-            if user.role == 'bank':
-                return redirect(url_for('main.bank_dashboard'))
-            elif user.role == 'lecturer':
-                return redirect(url_for('main.lecturer_dashboard'))
-            elif user.role == 'principal':
-                return redirect(url_for('main.principal_dashboard'))
-            elif user.role == 'merchant':
-                return redirect(url_for('main.merchant_dashboard'))
-            return redirect(url_for('main.student_dashboard'))
-        else:
-            flash('Login failed. Check your credentials.', 'danger')
+            if not username or not password:
+                flash('Please provide both username and password.', 'danger')
+                return render_template('login.html')
+            
+            user = User.query.filter_by(username=username).first()
+            
+            if user and check_password_hash(user.password, password):
+                login_user(user)
+                # Log the login action
+                try:
+                    log = AuditLog(user_id=user.id, action='LOGIN', details='User logged in successfully')
+                    db.session.add(log)
+                    db.session.commit()
+                except Exception as log_error:
+                    print(f"Audit log error: {log_error}")
+                    # Continue even if audit log fails
+
+                # Check for approval (skip for Bank/Admin to avoid lockout if they are the first user)
+                if user.role != 'bank' and not user.is_approved:
+                    logout_user()
+                    flash('Account pending Bank approval. Please wait for verification.', 'warning')
+                    return redirect(url_for('auth.login'))
+                
+                if user.role == 'bank':
+                    return redirect(url_for('main.bank_dashboard'))
+                elif user.role == 'lecturer':
+                    return redirect(url_for('main.lecturer_dashboard'))
+                elif user.role == 'principal':
+                    return redirect(url_for('main.principal_dashboard'))
+                elif user.role == 'merchant':
+                    return redirect(url_for('main.merchant_dashboard'))
+                return redirect(url_for('main.student_dashboard'))
+            else:
+                flash('Login failed. Check your credentials.', 'danger')
+        except Exception as e:
+            print(f"Login error: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            flash('An error occurred during login. Please try again.', 'danger')
             
     return render_template('login.html')
 
