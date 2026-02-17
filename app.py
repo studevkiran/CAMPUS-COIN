@@ -78,6 +78,32 @@ main = Blueprint('main', __name__)
 def index():
     return render_template('index.html')
 
+@main.route('/health')
+def health():
+    """Health check endpoint for debugging"""
+    import os
+    from models import User
+    try:
+        # Test database connection
+        user_count = User.query.count()
+        db_status = f"Connected - {user_count} users"
+    except Exception as e:
+        db_status = f"Error: {str(e)[:100]}"
+    
+    return {
+        'status': 'ok',
+        'database': db_status,
+        'secret_key_set': bool(app.config.get('SECRET_KEY')),
+        'secret_key_length': len(app.config.get('SECRET_KEY', '')),
+        'environment': os.environ.get('VERCEL', 'local'),
+        'session_config': {
+            'secure': app.config.get('SESSION_COOKIE_SECURE'),
+            'httponly': app.config.get('SESSION_COOKIE_HTTPONLY'),
+            'samesite': app.config.get('SESSION_COOKIE_SAMESITE')
+        }
+    }
+
+
 @main.route('/dashboard', methods=['GET', 'POST'])
 @login_required
 def student_dashboard():
