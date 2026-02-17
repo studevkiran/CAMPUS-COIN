@@ -1,0 +1,230 @@
+"""
+Payment Routes for Razorpay Integration
+Handles coin purchases via Razorpay gateway
+"""
+
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
+from flask_login import login_required, current_user
+from models import db, User, Payment, AuditLog
+from razorpay_service import RazorpayService
+from datetime import datetime
+import hmac
+import hashlib
+
+payment = Blueprint('payment', __name__)
+
+# Coin packages (amount in INR → coins)
+COIN_PACKAGES = {
+    'starter': {'amount': 100, 'coins': 100, 'name': 'Starter Pack'},
+    'basic': {'amount': 500, 'coins': 550, 'name': 'Basic Pack', 'bonus': 50},
+    'premium': {'amount': 1000, 'coins': 1200, 'name': 'Premium Pack', 'bonus': 200},
+    'mega': {'amount': 2000, 'coins': 2500, 'name': 'Mega Pack', 'bonus': 500},
+}
+
+@payment.route('/buy-coins')
+@login_required
+def buy_coins():
+    """Display coin purchase page"""
+    return render_template('buy_coins.html', 
+                         packages=COIN_PACKAGES)
+
+@payment.route('/create-order', methods=['POST'])
+@login_required
+def create_order():
+    """Create a Razorpay order for coin purchase"""
+    try:
+        data = request.get_json()
+        package_id = data.get('package')
+        requested_mode = data.get('mode', 'test')  # Get mode from frontend
+        
+        # Validate mode
+        if requested_mode not in ['test', 'live']:
+            return jsonify({'success': False, 'error': 'Invalid payment mode'}), 400
+        
+        # Initialize Razorpay service with requested mode
+        try:
+            razorpay_service_instance = RazorpayService(mode=requested_mode)
+        except ValueError as e:
+            return jsonify({'success': False, 'error': f'{requested_mode.title()} mode not configured: {str(e)}'}), 500
+        
+        if package_id not in COIN_PACKAGES:
+            return jsonify({'success': False, 'error': 'Invalid package'}), 400
+        
+        package = COIN_PACKAGES[package_id]
+        amount = package['amount']
+        coins = package['coins']
+        
+        # Create receipt ID
+        receipt_id = f"CC_{current_user.id}_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        
+        # Create order with Razorpay
+        result = razorpay_service_instance.create_order(
+            amount=amount,
+            receipt_id=receipt_id,
+            notes={
+                'user_id': current_user.id,
+                'username': current_user.username,
+                'package': package_id,
+                'coins': coins,
+                'mode': requested_mode
+            }
+        )
+        
+        if not result['success']:
+            return jsonify({'success': False, 'error': result['error']}), 500
+        
+        # Save payment record in database
+        payment_record = Payment(
+            user_id=current_user.id,
+            razorpay_order_id=result['order_id'],
+            amount=amount,
+            coins=coins,
+            currency='INR',
+            status='PENDING',
+            payment_mode=requested_mode,  # Use requested mode
+            notes=f"Package: {package['name']}"
+        )
+        db.session.add(payment_record)
+        db.session.commit()
+        
+        # Return order details for frontend
+        return jsonify({
+            'success': True,
+            'order_id': result['order_id'],
+            'amount': amount * 100,  # Razorpay needs paise
+            'currency': 'INR',
+            'key_id': result['key_id'],
+            'name': 'CampusCoin',
+            'description': f"{package['name']} - {coins} Coins ({requested_mode.upper()} MODE)",
+            'prefill': {
+                'name': current_user.username,
+                'email': f"{current_user.username.lower().replace(' ', '')}@campus.edu"
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@payment.route('/verify-payment', methods=['POST'])
+@login_required
+def verify_payment():
+    """Verify payment and credit coins to user"""
+    try:
+        data = request.get_json()
+        razorpay_order_id = data.get('razorpay_order_id')
+        razorpay_payment_id = data.get('razorpay_payment_id')
+        razorpay_signature = data.get('razorpay_signature')
+        
+        if not all([razorpay_order_id, razorpay_payment_id, razorpay_signature]):
+            return jsonify({'success': False, 'error': 'Missing payment details'}), 400
+        
+        # Find payment record
+        payment_record = Payment.query.filter_by(
+            razorpay_order_id=razorpay_order_id,
+            user_id=current_user.id
+        ).first()
+        
+        if not payment_record:
+            return jsonify({'success': False, 'error': 'Payment record not found'}), 404
+        
+        # Initialize Razorpay service with the mode used for this payment
+        try:
+            razorpay_service_instance = RazorpayService(mode=payment_record.payment_mode)
+        except ValueError as e:
+            return jsonify({'success': False, 'error': str(e)}), 500
+        
+        # Verify signature
+        is_valid = razorpay_service_instance.verify_payment_signature(
+            razorpay_order_id,
+            razorpay_payment_id,
+            razorpay_signature
+        )
+        
+        if not is_valid:
+            payment_record.status = 'FAILED'
+            payment_record.notes = 'Signature verification failed'
+            db.session.commit()
+            return jsonify({'success': False, 'error': 'Invalid payment signature'}), 400
+        
+        # Update payment record
+        payment_record.razorpay_payment_id = razorpay_payment_id
+        payment_record.razorpay_signature = razorpay_signature
+        payment_record.status = 'SUCCESS'
+        payment_record.paid_at = datetime.utcnow()
+        
+        # Credit coins to user
+        current_user.coins += payment_record.coins
+        
+        # Log the transaction
+        audit_log = AuditLog(
+            user_id=current_user.id,
+            action='COINS_PURCHASED',
+            details=f"Purchased {payment_record.coins} coins for ₹{payment_record.amount} "
+                   f"(Payment ID: {razorpay_payment_id}, Mode: {payment_record.payment_mode})"
+        )
+        db.session.add(audit_log)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'coins_credited': payment_record.coins,
+            'new_balance': current_user.coins,
+            'message': f'Successfully purchased {payment_record.coins} coins!'
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@payment.route('/payment-history')
+@login_required
+def payment_history():
+    """View payment history"""
+    payments = Payment.query.filter_by(user_id=current_user.id).order_by(Payment.created_at.desc()).all()
+    return render_template('payment_history.html', payments=payments)
+
+@payment.route('/webhook', methods=['POST'])
+def webhook():
+    """
+    Razorpay webhook endpoint for payment notifications
+    Configure this URL in Razorpay dashboard: https://your-domain.com/payment/webhook
+    """
+    if not razorpay_service:
+        return jsonify({'success': False}), 500
+    
+    try:
+        # Get webhook signature
+        webhook_signature = request.headers.get('X-Razorpay-Signature')
+        webhook_secret = razorpay_service.key_secret
+        
+        # Verify webhook signature
+        payload = request.get_data()
+        expected_signature = hmac.new(
+            webhook_secret.encode('utf-8'),
+            payload,
+            hashlib.sha256
+        ).hexdigest()
+        
+        if not hmac.compare_digest(expected_signature, webhook_signature):
+            return jsonify({'success': False, 'error': 'Invalid signature'}), 400
+        
+        # Process webhook event
+        data = request.get_json()
+        event = data.get('event')
+        
+        if event == 'payment.captured':
+            payment_entity = data['payload']['payment']['entity']
+            # Handle successful payment
+            # You can add additional processing here
+            pass
+        
+        elif event == 'payment.failed':
+            payment_entity = data['payload']['payment']['entity']
+            # Handle failed payment
+            pass
+        
+        return jsonify({'success': True})
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500

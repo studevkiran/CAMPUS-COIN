@@ -32,3 +32,32 @@ class TransactionRequest(db.Model):
 
     lecturer = db.relationship('User', foreign_keys=[lecturer_id], backref='requests_made')
     student = db.relationship('User', foreign_keys=[student_id], backref='requests_received')
+
+class Payment(db.Model):
+    """Track Razorpay payments for coin purchases"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    # Razorpay details
+    razorpay_order_id = db.Column(db.String(100), unique=True, nullable=False)
+    razorpay_payment_id = db.Column(db.String(100), unique=True, nullable=True)
+    razorpay_signature = db.Column(db.String(200), nullable=True)
+    
+    # Amount details
+    amount = db.Column(db.Float, nullable=False)  # Amount in INR
+    coins = db.Column(db.Integer, nullable=False)  # Coins to be credited
+    currency = db.Column(db.String(10), default='INR')
+    
+    # Status tracking
+    status = db.Column(db.String(20), default='PENDING')  # PENDING, SUCCESS, FAILED, REFUNDED
+    payment_mode = db.Column(db.String(10), default='test')  # test or live
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    paid_at = db.Column(db.DateTime, nullable=True)
+    
+    # Additional info
+    notes = db.Column(db.Text, nullable=True)
+    
+    user = db.relationship('User', backref=db.backref('payments', lazy=True))

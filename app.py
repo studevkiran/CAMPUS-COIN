@@ -48,6 +48,10 @@ net_sim = NetworkSimulator()
 
 app.register_blueprint(auth_blueprint)
 
+# Register payment routes
+from payment_routes import payment as payment_blueprint
+app.register_blueprint(payment_blueprint, url_prefix='/payment')
+
 # Main Blueprint for non-auth routes
 from flask import Blueprint
 main = Blueprint('main', __name__)
