@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+
+# Flask / SQLite local data
+instance/*.sqlite
+instance/*.db
+
+# OS
+.DS_Store
