@@ -5,8 +5,8 @@
 
     <!-- Hero Badge -->
     <div
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-yellow-400/30 bg-yellow-400/10 text-yellow-400 text-xs font-bold uppercase tracking-wide mb-6">
-        <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-yellow-600/30 bg-yellow-600/10 text-yellow-500 text-xs font-bold uppercase tracking-wide mb-6">
+        <span class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span>
         v2.0 Testnet Live
     </div>
 
@@ -26,18 +26,18 @@
         {% if current_user.is_authenticated %}
         {% if current_user.role == 'admin' %}
         <a href="{{ url_for('main.admin_dashboard') }}"
-            class="px-8 py-4 rounded-full bg-yellow-400 text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-400/20">
+            class="px-8 py-4 rounded-full bg-gradient-yellow text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-600/20">
             Launch Console
         </a>
         {% else %}
         <a href="{{ url_for('main.student_dashboard') }}"
-            class="px-8 py-4 rounded-full bg-yellow-400 text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-400/20">
+            class="px-8 py-4 rounded-full bg-gradient-yellow text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-600/20">
             Open Wallet
         </a>
         {% endif %}
         {% else %}
         <a href="{{ url_for('auth.register') }}"
-            class="px-8 py-4 rounded-full bg-yellow-400 text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-400/20">
+            class="px-8 py-4 rounded-full bg-gradient-yellow text-black font-bold text-lg hover:scale-105 transition transform shadow-lg shadow-yellow-600/20">
             Start Earning
         </a>
         <a href="{{ url_for('auth.login') }}"
@@ -50,9 +50,9 @@
     <!-- Feature Stats (Glass Cards) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-32 w-full">
         <!-- Card 1 -->
-        <div class="glass-panel p-8 rounded-3xl text-left hover:border-yellow-400/50 transition duration-300 group">
+        <div class="glass-panel p-8 rounded-3xl text-left hover:border-yellow-600/50 transition duration-300 group">
             <div
-                class="w-14 h-14 rounded-full bg-gradient-to-br from-yellow-400/30 to-yellow-600/20 flex items-center justify-center text-yellow-400 text-2xl mb-5 group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-yellow-400/20 transition border border-yellow-400/20">
+                class="w-14 h-14 rounded-full bg-gradient-to-br from-yellow-600/30 to-yellow-700/20 flex items-center justify-center text-yellow-500 text-2xl mb-5 group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-yellow-600/20 transition border border-yellow-600/20">
                 🔒
             </div>
             <h3 class="text-xl font-bold mb-2 text-white">IAM Secured</h3>
