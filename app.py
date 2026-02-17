@@ -35,6 +35,26 @@ if database_url:
     # Handle postgres:// vs postgresql:// prefix
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
+    
+    # Clean up URL - remove any Supabase-specific or invalid parameters
+    # Keep only standard PostgreSQL connection parameters
+    if '?' in database_url:
+        base_url, params = database_url.split('?', 1)
+        # Filter to keep only valid PostgreSQL connection parameters
+        valid_params = []
+        for param in params.split('&'):
+            key = param.split('=')[0] if '=' in param else param
+            # Allow standard PostgreSQL parameters, reject Supabase-specific ones
+            if key in ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'connect_timeout', 
+                      'application_name', 'options', 'keepalives', 'keepalives_idle']:
+                valid_params.append(param)
+        
+        # Reconstruct URL with only valid parameters
+        if valid_params:
+            database_url = f"{base_url}?{'&'.join(valid_params)}"
+        else:
+            database_url = base_url
+    
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 elif os.environ.get('VERCEL'):
     # Vercel environment: use /tmp (ephemeral, resets between deployments)
