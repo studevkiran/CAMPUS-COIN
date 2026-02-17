@@ -71,19 +71,36 @@
 
         /* Glassmorphism - Updated Spec */
         .glass-panel {
-            background-color: rgba(255, 255, 255, 0.05);
-            /* bg-white/5 */
-            backdrop-filter: blur(12px);
-            /* backdrop-blur-md (approx) */
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            /* border-white/10 */
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37),
+                        inset 0 1px 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5),
+                        0 0 40px rgba(255, 201, 0, 0.1),
+                        inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
         }
 
         .btn-primary {
             background-image: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
             color: #000000;
             font-weight: bold;
+        }
+        
+        /* Text Gradient for Hero */
+        .text-gradient-gold {
+            background: linear-gradient(135deg, #FFC900 0%, #FFE066 50%, #E6B500 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
         }
 
         /* Custom Scrollbar */
