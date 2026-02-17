@@ -8,8 +8,19 @@ import os
 import time
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'dev-secret-key-change-this-in-prod'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///db.sqlite'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-this-in-prod')
+
+# Database configuration: Use environment variable if set, otherwise detect environment
+database_url = os.environ.get('DATABASE_URL')
+if database_url:
+    # Production database (PostgreSQL, MySQL, etc.)
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+elif os.environ.get('VERCEL'):
+    # Vercel environment: use /tmp (ephemeral, resets between deployments)
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////tmp/db.sqlite'
+else:
+    # Local development: use instance folder
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///db.sqlite'
 
 db.init_app(app)
 
