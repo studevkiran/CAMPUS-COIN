@@ -60,9 +60,9 @@
 </div>
 
 <div class="mt-8 glass-panel p-6 rounded-2xl border-t-2 border-green-500">
-    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">💸 Authorized Fund Releases (From Principal)</h3>
+    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">� Pending Lecturer Reward Requests</h3>
 
-    {% if approved_requests %}
+    {% if pending_requests %}
     <div class="overflow-x-auto">
         <table class="w-full text-left">
             <thead>
@@ -71,25 +71,23 @@
                     <th class="pb-3 px-4">Student</th>
                     <th class="pb-3 px-4">Amount</th>
                     <th class="pb-3 px-4">Reason</th>
+                    <th class="pb-3 px-4">Date</th>
                     <th class="pb-3 px-4 text-right">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-theme-black-border">
-                {% for req in approved_requests %}
+                {% for req in pending_requests %}
                 <tr class="group hover:bg-white/5 transition">
                     <td class="py-4 px-4 text-white font-bold">{{ req.lecturer.username }}</td>
                     <td class="py-4 px-4 text-gray-300">{{ req.student.username }}</td>
                     <td class="py-4 px-4 text-theme-yellow font-mono">{{ req.amount }} CC</td>
                     <td class="py-4 px-4 text-gray-400 italic">{{ req.reason }}</td>
+                    <td class="py-4 px-4 text-xs text-gray-500">{{ req.timestamp.strftime('%Y-%m-%d') }}</td>
                     <td class="py-4 px-4 text-right">
-                        <form action="{{ url_for('main.bank_dashboard') }}" method="POST" class="inline">
-                            <input type="hidden" name="action" value="release">
-                            <input type="hidden" name="request_id" value="{{ req.id }}">
-                            <button type="submit"
-                                class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
-                                💸 Release Funds
-                            </button>
-                        </form>
+                        <a href="{{ url_for('main.bank_approve_request', request_id=req.id) }}"
+                            class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20 inline-block">
+                            ✓ Approve & Release
+                        </a>
                     </td>
                 </tr>
                 {% endfor %}

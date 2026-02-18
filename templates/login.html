@@ -15,9 +15,6 @@
             <label class="block text-gray-400 text-xs font-bold mb-3 uppercase tracking-wider text-center">Select
                 Role</label>
             <div class="flex flex-wrap justify-center gap-2" id="role-selector">
-                <button onclick="setRole('principal')"
-                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
-                    data-role="principal">Principal</button>
                 <button onclick="setRole('bank')"
                     class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
                     data-role="bank">Bank</button>
@@ -71,9 +68,8 @@
 
         <script>
             const users = {
-                'principal': ['Dr. Chandrajit Mohan'],
                 'bank': ['Central Bank'],
-                'lecturer': ['Arvind G', 'Shivaprasad D L', 'Suchithra N', 'Minu B V', 'Yashaswini K', 'Abhilasha C', 'Yashaswini B'],
+                'lecturer': ['Dr. Chandrajit Mohan', 'Arvind G', 'Shivaprasad D L', 'Suchithra N', 'Minu B V', 'Yashaswini K', 'Abhilasha C', 'Yashaswini B'],
                 'student': ['Student 1', 'Student 2', 'Student 3', 'Student 4', 'Student 5'],
                 'merchant': ['Library', 'Canteen', 'Stationary', 'Event']
             };
@@ -107,8 +103,8 @@
                 document.getElementById('password').value = '123456'; // Default Demo Password
             }
 
-            // Default select Principal
-            setRole('principal');
+            // Default select Student
+            setRole('student');
         </script>
 
         <p class="mt-6 text-center text-gray-500 text-sm">

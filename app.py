@@ -193,39 +193,15 @@ def bank_dashboard():
                 flash('Recipient not found.', 'danger')
 
         # Action: Release Funds for Approved Request
-        elif action == 'release':
-            request_id = request.form.get('request_id')
-            req = TransactionRequest.query.get(request_id)
-            if req and req.status == 'APPROVED':
-                # Execute the transfer
-                tx_data = {
-                    "to": req.student.username,
-                    "from": "Central Bank Reserve",
-                    "amount": req.amount,
-                    "type": "GRANT_RELEASE",
-                    "reason": req.reason,
-                    "lecturer": req.lecturer.username,
-                    "timestamp": time.time()
-                }
-                edu_chain.create_transaction(tx_data)
-                edu_chain.mine_pending_transactions(mining_reward_address="Central Bank")
-                
-                # Update Student Balance (Bank creates money effectively here, or moves from reserve)
-                # For simplicity, we mint new coins as per 'Central Bank' role
-                req.student.coins += req.amount
-                
-                # Mark Request as COMPLETED or Delete
-                req.status = 'COMPLETED'
-                db.session.commit()
-                flash(f'Funds Released: {req.amount} CC to {req.student.username}', 'success')
+        # Removed 'release' action - now handled by approve-request route
 
     pending_users = User.query.filter_by(is_approved=False).all()
     pending_users = [u for u in pending_users if u.role != 'bank']
     
-    # Fetch Approved Requests waiting for Funds
-    approved_requests = TransactionRequest.query.filter_by(status='APPROVED').all()
+    # Fetch Pending Requests for Approval
+    pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
 
-    return render_template('bank_dashboard.html', name=current_user.username, blockchain=edu_chain.chain, pending_users=pending_users, approved_requests=approved_requests)
+    return render_template('bank_dashboard.html', name=current_user.username, blockchain=edu_chain.chain, pending_users=pending_users, pending_requests=pending_requests)
 
 @main.route('/bank/approve/<int:user_id>')
 @login_required
@@ -238,27 +214,34 @@ def approve_user(user_id):
         flash(f'User {user.username} approved.', 'success')
     return redirect(url_for('main.bank_dashboard'))
 
-@main.route('/principal')
+@main.route('/bank/approve-request/<int:request_id>')
 @login_required
-def principal_dashboard():
-    if current_user.role != 'principal':
-        flash('Access Denied. Principal Only.', 'danger')
-        return redirect(url_for('main.index'))
-    
-    pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
-    return render_template('principal_dashboard.html', name=current_user.username, pending_requests=pending_requests)
-
-@main.route('/principal/approve/<int:request_id>')
-@login_required
-def principal_approve(request_id):
-    if current_user.role != 'principal': return redirect(url_for('main.index'))
+def bank_approve_request(request_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index'))
     
     req = TransactionRequest.query.get(request_id)
-    if req:
+    if req and req.status == 'PENDING':
+        # Execute the transfer immediately
+        tx_data = {
+            "to": req.student.username,
+            "from": "Central Bank",
+            "amount": req.amount,
+            "type": "LECTURER_REWARD",
+            "reason": req.reason,
+            "lecturer": req.lecturer.username,
+            "timestamp": time.time()
+        }
+        edu_chain.create_transaction(tx_data)
+        edu_chain.mine_pending_transactions(mining_reward_address="Central Bank")
+        
+        # Credit coins to student
+        req.student.coins += req.amount
+        
+        # Mark as completed
         req.status = 'APPROVED'
         db.session.commit()
-        flash(f'Approved request for {req.student.username}. Sent to Bank for Release.', 'success')
-    return redirect(url_for('main.principal_dashboard'))
+        flash(f'Approved & Released: {req.amount} CC to {req.student.username}', 'success')
+    return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/lecturer', methods=['GET', 'POST'])
 @login_required
@@ -286,7 +269,7 @@ def lecturer_dashboard():
             db.session.add(new_req)
             db.session.commit()
             
-            flash(f'Request for {amount} CC submitted to Principal for approval.', 'info')
+            flash(f'Request for {amount} CC submitted to Bank for approval.', 'info')
         else:
             flash('Student not found.', 'danger')
 

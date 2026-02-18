@@ -9,10 +9,8 @@ def seed_users():
             # Bank
             ("Central Bank", "bank"),
             
-            # Principal
-            ("Dr. Chandrajit Mohan", "principal"),
-            
-            # Lecturers
+            # Lecturers (including former Principal - now Senior Lecturer)
+            ("Dr. Chandrajit Mohan", "lecturer"),
             ("Arvind G", "lecturer"),
             ("Shivaprasad D L", "lecturer"),
             ("Suchithra N", "lecturer"),
