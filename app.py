@@ -131,7 +131,6 @@ def student_dashboard():
     if current_user.role == 'bank': return redirect(url_for('main.bank_dashboard'))
     if current_user.role == 'lecturer': return redirect(url_for('main.lecturer_dashboard'))
     if current_user.role == 'merchant': return redirect(url_for('main.merchant_dashboard'))
-    if current_user.role == 'principal': return redirect(url_for('main.principal_dashboard'))
     if current_user.role == 'admin': return redirect(url_for('main.admin_dashboard'))
 
     if request.method == 'POST':

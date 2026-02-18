@@ -48,7 +48,15 @@
             <div class="py-3 flex justify-between items-center">
                 <div>
                     <p class="text-white font-bold">To: {{ tx.to }}</p>
-                    <p class="text-xs text-gray-500">MINT Allocation</p>
+                    <p class="text-xs text-gray-500">
+                        {% if tx.get('type') == 'TOPUP_PURCHASE' %}
+                        Wallet Top-up
+                        {% elif tx.get('type') == 'LECTURER_REWARD' %}
+                        Lecturer Reward
+                        {% else %}
+                        MINT Allocation
+                        {% endif %}
+                    </p>
                 </div>
                 <span class="text-theme-yellow font-bold">+{{ tx.amount }} CC</span>
             </div>

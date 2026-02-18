@@ -20,11 +20,11 @@ def seed_users():
             ("Yashaswini B", "lecturer"),
             
             # Students
-            ("Student 1", "student"),
-            ("Student 2", "student"),
-            ("Student 3", "student"),
-            ("Student 4", "student"),
-            ("Student 5", "student"),
+            ("KIRAN", "student"),
+            ("Vidyashree C", "student"),
+            ("Sunil V", "student"),
+            ("Kushal", "student"),
+            ("Rudani Jay Kumar", "student"),
             
             # Merchants
             ("Library", "merchant"),

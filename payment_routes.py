@@ -7,11 +7,13 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from models import db, User, Payment, AuditLog
 from razorpay_service import RazorpayService
+from blockchain import Blockchain
 from datetime import datetime
 import hmac
 import hashlib
 
 payment = Blueprint('payment', __name__)
+edu_chain = Blockchain()
 
 # Coin packages (amount in INR → coins)
 COIN_PACKAGES = {
@@ -155,6 +157,19 @@ def verify_payment():
         
         # Credit coins to user
         current_user.coins += payment_record.coins
+
+        # Record top-up in blockchain ledger so it appears in bank logs
+        tx_data = {
+            "to": current_user.username,
+            "from": "Central Bank",
+            "amount": payment_record.coins,
+            "type": "TOPUP_PURCHASE",
+            "payment_id": razorpay_payment_id,
+            "mode": payment_record.payment_mode,
+            "timestamp": datetime.utcnow().timestamp()
+        }
+        edu_chain.create_transaction(tx_data)
+        edu_chain.mine_pending_transactions(mining_reward_address="Central Bank Reserve")
         
         # Log the transaction
         audit_log = AuditLog(

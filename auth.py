@@ -52,8 +52,6 @@ def login():
                     return redirect(url_for('main.bank_dashboard'))
                 elif user.role == 'lecturer':
                     return redirect(url_for('main.lecturer_dashboard'))
-                elif user.role == 'principal':
-                    return redirect(url_for('main.principal_dashboard'))
                 elif user.role == 'merchant':
                     return redirect(url_for('main.merchant_dashboard'))
                 return redirect(url_for('main.student_dashboard'))
