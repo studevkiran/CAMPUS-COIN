@@ -4,24 +4,24 @@
 <div class="max-w-6xl mx-auto">
     <!-- Header -->
     <div class="text-center mb-12">
-        <h1 class="text-5xl font-black mb-4">
+        <h1 class="text-4xl sm:text-5xl font-black mb-4">
             Buy <span class="text-theme-yellow">Coins</span>
         </h1>
-        <p class="text-gray-400 text-lg">Choose a package and top up your Campus Coin wallet</p>
+        <p class="text-gray-400 text-base sm:text-lg">Choose a package and top up your Campus Coin wallet</p>
         
         <!-- Mode Toggle Slider -->
-        <div class="mt-8 inline-block">
-            <div class="glass-panel px-8 py-6 rounded-3xl border-2 border-white/10">
+        <div class="mt-8 inline-block w-full sm:w-auto px-4 sm:px-0">
+            <div class="glass-panel px-4 sm:px-8 py-6 rounded-3xl border-2 border-white/10">
                 <p class="text-gray-400 text-sm mb-4">Payment Mode</p>
-                <div class="flex items-center gap-6">
+                <div class="flex items-center justify-center gap-4 sm:gap-6">
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" id="modeToggle" class="sr-only peer" onchange="toggleMode()">
-                        <div class="w-64 h-14 bg-gradient-to-r from-yellow-700/20 to-green-500/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-gradient-to-br after:from-[#D4A017] after:to-[#B8860B] after:border-gray-300 after:border after:rounded-full after:h-12 after:w-[120px] after:transition-all peer-checked:after:bg-gradient-to-br peer-checked:after:from-green-400 peer-checked:after:to-green-600"></div>
-                        <div class="absolute left-0 right-0 flex justify-between px-6 pointer-events-none">
-                            <span class="text-xs font-bold text-black z-10 flex items-center h-14">
+                        <div class="w-56 sm:w-64 h-14 bg-gradient-to-r from-yellow-700/20 to-green-500/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-gradient-to-br after:from-[#D4A017] after:to-[#B8860B] after:border-gray-300 after:border after:rounded-full after:h-12 after:w-[110px] sm:after:w-[120px] after:transition-all peer-checked:after:bg-gradient-to-br peer-checked:after:from-green-400 peer-checked:after:to-green-600"></div>
+                        <div class="absolute left-0 right-0 flex justify-between px-4 sm:px-6 pointer-events-none">
+                            <span class="text-[10px] sm:text-xs font-bold text-black z-10 flex items-center h-14">
                                 🧪 TEST MODE
                             </span>
-                            <span class="text-xs font-bold text-green-900 z-10 flex items-center h-14">
+                            <span class="text-[10px] sm:text-xs font-bold text-green-900 z-10 flex items-center h-14">
                                 💳 REAL MONEY
                             </span>
                         </div>

@@ -4,13 +4,13 @@
 <div class="max-w-6xl mx-auto">
     <!-- Header -->
     <div class="mb-8">
-        <a href="{{ url_for('payment.buy_coins') }}" class="text-theme-yellow hover:text-theme-yellow/80 mb-4 inline-block">
+        <a href="{{ url_for('payment.buy_coins') }}" class="text-theme-yellow hover:text-theme-yellow/80 mb-4 inline-block text-sm sm:text-base">
             ← Back to Buy Coins
         </a>
-        <h1 class="text-5xl font-black mb-2">
+        <h1 class="text-4xl sm:text-5xl font-black mb-2">
             Payment <span class="text-theme-yellow">History</span>
         </h1>
-        <p class="text-gray-400">Track all your coin purchase transactions</p>
+        <p class="text-gray-400 text-sm sm:text-base">Track all your coin purchase transactions</p>
     </div>
 
     {% if payments %}
