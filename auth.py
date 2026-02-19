@@ -2,10 +2,23 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, AuditLog, UserProfile
+from sqlalchemy import func
+from supabase_auth_service import SupabaseAuthService
 
 from functools import wraps
 
 auth = Blueprint('auth', __name__)
+supabase_auth = SupabaseAuthService()
+
+
+def _resolve_email_for_login(identifier):
+    if '@' in identifier:
+        return identifier.lower()
+
+    local_user = User.query.filter(func.lower(User.username) == identifier.lower()).first()
+    if local_user and local_user.profile and local_user.profile.email:
+        return local_user.profile.email.lower()
+    return None
 
 def role_required(role):
     def decorator(f):
@@ -22,16 +35,38 @@ def role_required(role):
 def login():
     if request.method == 'POST':
         try:
-            username = request.form.get('username')
+            username = (request.form.get('username') or '').strip()
             password = request.form.get('password')
             
             if not username or not password:
                 flash('Please provide both username and password.', 'danger')
                 return render_template('login.html')
             
-            user = User.query.filter_by(username=username).first()
-            
-            if user and check_password_hash(user.password, password):
+            user = None
+            is_valid_login = False
+
+            if supabase_auth.enabled:
+                email = _resolve_email_for_login(username)
+                if not email:
+                    flash('No account found for the provided username/email.', 'danger')
+                    return render_template('login.html')
+
+                sign_in_result = supabase_auth.sign_in_email(email, password)
+                if not sign_in_result['success']:
+                    flash('Login failed. Check your credentials.', 'danger')
+                    return render_template('login.html')
+
+                user = User.query.join(UserProfile).filter(func.lower(UserProfile.email) == email.lower()).first()
+                if user and sign_in_result.get('user_id') and user.supabase_uid != sign_in_result['user_id']:
+                    user.supabase_uid = sign_in_result['user_id']
+                    db.session.commit()
+
+                is_valid_login = user is not None
+            else:
+                user = User.query.filter(func.lower(User.username) == username.lower()).first()
+                is_valid_login = bool(user and check_password_hash(user.password, password))
+
+            if is_valid_login:
                 login_user(user)
                 # Log the login action
                 try:
@@ -68,10 +103,10 @@ def login():
 @auth.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form.get('username')
+        username = (request.form.get('username') or '').strip()
         password = request.form.get('password')
         role = request.form.get('role')
-        full_name = request.form.get('full_name')
+        full_name = (request.form.get('full_name') or '').strip()
 
         register_number = request.form.get('register_number')
         course = request.form.get('course')
@@ -82,8 +117,8 @@ def register():
         shop_name = request.form.get('shop_name')
         owner_name = request.form.get('owner_name')
 
-        mobile_number = request.form.get('mobile_number')
-        email = request.form.get('email')
+        mobile_number = (request.form.get('mobile_number') or '').strip()
+        email = (request.form.get('email') or '').strip().lower()
 
         if role not in ['student', 'lecturer', 'merchant', 'bank']:
             flash('Invalid role selected.', 'danger')
@@ -112,10 +147,26 @@ def register():
         if User.query.filter_by(username=username).first():
             flash('Username already exists.', 'warning')
             return redirect(url_for('auth.register'))
+
+        supabase_uid = None
+        if supabase_auth.enabled:
+            sign_up_result = supabase_auth.sign_up_email(
+                email=email,
+                password=password,
+                metadata={
+                    'username': username,
+                    'role': role,
+                    'full_name': full_name,
+                },
+            )
+            if not sign_up_result['success']:
+                flash(f"Registration failed: {sign_up_result['error']}", 'danger')
+                return redirect(url_for('auth.register'))
+            supabase_uid = sign_up_result.get('user_id')
             
         hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
 
-        new_user = User(username=username, password=hashed_password, role=role)
+        new_user = User(username=username, supabase_uid=supabase_uid, password=hashed_password, role=role)
         db.session.add(new_user)
         db.session.flush()
 

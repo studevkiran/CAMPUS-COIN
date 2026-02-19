@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-10">
+    <h1 class="text-4xl font-black mb-3">Refund & Cancellation Policy</h1>
+    <p class="text-gray-400 mb-8">Effective Date: 19 February 2026</p>
+
+    <div class="glass-panel p-6 rounded-2xl space-y-6 text-gray-300 leading-relaxed">
+        <section>
+            <h2 class="text-xl font-bold text-white mb-2">1. MET Top-up Policy</h2>
+            <p>Once a payment is successfully captured and MET is credited to a wallet, the transaction is considered completed.</p>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-bold text-white mb-2">2. Failed Transactions</h2>
+            <p>If payment fails or is not captured, MET will not be credited. Any debit handling is subject to Razorpay and banking timelines.</p>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-bold text-white mb-2">3. Refund Eligibility</h2>
+            <p>Refund requests may be reviewed only for duplicate charges or proven technical errors. Approved refunds are processed to the original payment method.</p>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-bold text-white mb-2">4. Cancellation</h2>
+            <p>Users can cancel checkout before payment completion. Completed and verified top-up transactions cannot be cancelled automatically.</p>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-bold text-white mb-2">5. Support</h2>
+            <p>For billing help, contact <span class="text-theme-yellow">studev.kiran@gmail.com</span> with payment ID and registered email.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}

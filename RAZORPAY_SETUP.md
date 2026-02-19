@@ -15,6 +15,49 @@
 3. Go to **Settings** → **API Keys** → **Generate Live Key**
 4. Copy your **Live Key ID** and **Live Key Secret**
 
+### When can I generate official live keys?
+- You can generate **live API keys only after website approval + account activation**.
+- Before approval, use **test mode** keys for integration and demo flow.
+
+---
+
+## ✅ Website Approval (Important for Live Keys)
+
+Razorpay typically checks these points before approving live usage:
+
+1. Your website is **live and functional**.
+2. Product/service information is clearly visible.
+3. Business name is consistent across pages and policies.
+
+### For this project demo (CampusCoin / MET)
+Use one consistent public-facing name across all pages, for example:
+- **Business name:** `CampusCoin MET`
+- **Razorpay login email:** `studev.kiran@gmail.com`
+- **Support phone on website:** `+91 9353 469919`
+
+Ensure this same name appears in:
+- Home page branding
+- Terms & Conditions page
+- Privacy Policy page
+- Refund/Cancellation policy (if applicable)
+- Contact/Support section
+
+### Minimum pages to keep live for approval
+- Home page (project purpose + what users can pay for)
+- Pricing/Packages page (your MET top-up plans)
+- Contact page (email + phone)
+- Privacy Policy
+- Terms & Conditions
+- Refund/Cancellation Policy
+
+### Can I use same API key on multiple websites?
+- Razorpay keys are generally account-level and can work across approved properties.
+- Additional websites should still be related to the same business model and may require review.
+
+### Can I add another website later?
+- Yes, after your primary site is live/approved.
+- If replacing the old site, update website details in Razorpay dashboard.
+
 ---
 
 ## 🔧 Local Development Setup

@@ -98,6 +98,22 @@ main = Blueprint('main', __name__)
 def index():
     return render_template('index.html')
 
+@main.route('/privacy-policy')
+def privacy_policy():
+    return render_template('privacy_policy.html')
+
+@main.route('/terms-and-conditions')
+def terms_and_conditions():
+    return render_template('terms_and_conditions.html')
+
+@main.route('/refund-cancellation-policy')
+def refund_cancellation_policy():
+    return render_template('refund_cancellation_policy.html')
+
+@main.route('/contact-support')
+def contact_support():
+    return render_template('contact_support.html')
+
 @main.route('/health')
 def health():
     """Health check endpoint for debugging"""

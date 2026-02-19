@@ -277,8 +277,16 @@
     </main>
 
     <!-- Minimal Footer -->
-    <footer class="py-8 text-center text-gray-600 text-sm">
-        <p>&copy; 2025 CampusCoin. Built for the Future.</p>
+    <footer class="py-8 text-center text-gray-600 text-sm border-t border-theme-black-border mt-8">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-3 text-xs sm:text-sm">
+                <a href="{{ url_for('main.privacy_policy') }}" class="hover:text-theme-yellow transition">Privacy Policy</a>
+                <a href="{{ url_for('main.terms_and_conditions') }}" class="hover:text-theme-yellow transition">Terms & Conditions</a>
+                <a href="{{ url_for('main.refund_cancellation_policy') }}" class="hover:text-theme-yellow transition">Refund & Cancellation</a>
+                <a href="{{ url_for('main.contact_support') }}" class="hover:text-theme-yellow transition">Contact Support</a>
+            </div>
+            <p>&copy; 2026 CampusCoin MET. Built for the Future.</p>
+        </div>
     </footer>
 
     <!-- Mobile Menu JavaScript -->
