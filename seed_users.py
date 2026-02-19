@@ -7,7 +7,7 @@ def seed_users():
         # Define users: (Username, Role)
         users = [
             # Bank
-            ("Central Bank", "bank"),
+            ("Blockchain Centre", "bank"),
             
             # Lecturers (including former Principal - now Senior Lecturer)
             ("Dr. Chandrajit Mohan", "lecturer"),

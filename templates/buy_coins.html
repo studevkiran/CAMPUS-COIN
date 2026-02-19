@@ -5,9 +5,9 @@
     <!-- Header -->
     <div class="text-center mb-12">
         <h1 class="text-4xl sm:text-5xl font-black mb-4">
-            Buy <span class="text-theme-yellow">Coins</span>
+            Buy <span class="text-theme-yellow">MET</span>
         </h1>
-        <p class="text-gray-400 text-base sm:text-lg">Choose a package and top up your Campus Coin wallet</p>
+        <p class="text-gray-400 text-base sm:text-lg">Choose a package and top up your MET wallet</p>
         
         <!-- Mode Toggle Slider -->
         <div class="mt-8 inline-block w-full sm:w-auto px-4 sm:px-0">
@@ -51,7 +51,7 @@
                 <h3 class="text-2xl font-bold mb-2">{{ package.name }}</h3>
                 <div class="text-5xl font-black text-theme-yellow mb-4">
                     {{ package.coins }}
-                    <span class="text-sm text-gray-400 block mt-1">coins</span>
+                    <span class="text-sm text-gray-400 block mt-1">MET</span>
                 </div>
                 <div class="text-3xl font-bold mb-6">
                     ₹{{ package.amount }}
@@ -103,7 +103,7 @@
             <p class="text-gray-300">⚠️ You are in <span class="text-green-400 font-bold">LIVE MODE</span>. Real money will be charged from your account.</p>
             <p class="text-gray-400">✓ Use your actual debit/credit card, UPI, or net banking</p>
             <p class="text-gray-400">✓ Payments are processed securely via Razorpay</p>
-            <p class="text-gray-400">✓ Coins will be credited immediately after successful payment</p>
+            <p class="text-gray-400">✓ MET will be credited immediately after successful payment</p>
         </div>
     </div>
 
@@ -217,7 +217,7 @@ function verifyPayment(response) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alert('🎉 ' + data.message + '\nNew Balance: ' + data.new_balance + ' coins');
+            alert('🎉 ' + data.message + '\nNew Balance: ' + data.new_balance + ' MET');
             window.location.reload();
         } else {
             alert('Payment verification failed: ' + data.error);

@@ -45,19 +45,19 @@ Objective of the Project
 The main objectives of this project are:
 1. To develop a secure, blockchain-based web application ("CampusCoin") that digitizes academic rewards.
 2. To implement a decentralized ledger system that ensures all reward transactions are transparent, immutable, and easily verifiable by faculty and students.
-3. To create a role-based environment (Central Bank/Admin, Lecturers, Students, Merchants) mimicking a real-world token economy.
+3. To create a role-based environment (Blockchain Centre/Admin, Lecturers, Students, Merchants) mimicking a real-world token economy.
 4. To provide an engaging platform where students can view their accumulated "wealth" (credits) and redeem them for academic perks.
 
 Proposed Solution / Project Description
 The proposed solution is **CampusCoin**, a private blockchain application designed for the educational ecosystem.
 - **User Interface:** A responsive web dashboard built with HTML/CSS (Flask Templates) that provides distinct views for Students, Lecturers, and Administrators. It allows real-time viewing of wallet balances and transaction history.
 - **Token Economy:**
-    - **Central Bank (Admin):** Mints new coins and allocates budgets to Lecturers.
+    - **Blockchain Centre (Admin):** Mints new coins and allocates budgets to Lecturers.
     - **Lecturers:** Award coins to students for specific achievements (assignments, attendance).
     - **Students:** Receive coins and can spend them at campus "Merchants" (e.g., canteen, library).
 - **Blockchain Core:** The backend utilizes a custom Python blockchain implementation. It features SHA-256 hashing to link blocks, a Proof-of-Work (PoW) mechanism to simulate mining, and a peer-to-peer network simulation to demonstrate distributed consensus concepts.
 - **Multi-Sig Approval Flow:** To prevent misuse, the system implements a strict approval workflow for coinage:
-    1. **Minting:** Central Bank mints coins to a Reserve.
+    1. **Minting:** Blockchain Centre mints coins to a Reserve.
     2. **Request:** Lecturer requests funds for specific students/events.
     3. **Academic Approval:** Principal signs off on the academic validity.
     4. **Financial Release:** Bank validates signatures and releases funds to students.

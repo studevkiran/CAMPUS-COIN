@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, User, AuditLog
+from models import db, User, AuditLog, UserProfile
 
 from functools import wraps
 
@@ -45,7 +45,7 @@ def login():
                 # Check for approval (skip for Bank/Admin to avoid lockout if they are the first user)
                 if user.role != 'bank' and not user.is_approved:
                     logout_user()
-                    flash('Account pending Bank approval. Please wait for verification.', 'warning')
+                    flash('Account pending Blockchain Centre approval. Please wait for verification.', 'warning')
                     return redirect(url_for('auth.login'))
                 
                 if user.role == 'bank':
@@ -70,7 +70,44 @@ def register():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
-        role = request.form.get('role') # In real app, role selection should be restricted
+        role = request.form.get('role')
+        full_name = request.form.get('full_name')
+
+        register_number = request.form.get('register_number')
+        course = request.form.get('course')
+
+        department = request.form.get('department')
+        employee_id = request.form.get('employee_id')
+
+        shop_name = request.form.get('shop_name')
+        owner_name = request.form.get('owner_name')
+
+        mobile_number = request.form.get('mobile_number')
+        email = request.form.get('email')
+
+        if role not in ['student', 'lecturer', 'merchant', 'bank']:
+            flash('Invalid role selected.', 'danger')
+            return redirect(url_for('auth.register'))
+
+        if not all([username, password, full_name, mobile_number, email]):
+            flash('Please fill all required fields.', 'warning')
+            return redirect(url_for('auth.register'))
+
+        if role == 'student' and (not register_number or not course):
+            flash('Register number and course are required for students.', 'warning')
+            return redirect(url_for('auth.register'))
+
+        if role == 'lecturer' and (not department or not employee_id):
+            flash('Department and employee ID are required for faculty.', 'warning')
+            return redirect(url_for('auth.register'))
+
+        if role == 'merchant' and (not shop_name or not owner_name):
+            flash('Shop name and owner name are required for merchants.', 'warning')
+            return redirect(url_for('auth.register'))
+
+        if UserProfile.query.filter_by(email=email).first():
+            flash('Email already registered.', 'warning')
+            return redirect(url_for('auth.register'))
         
         if User.query.filter_by(username=username).first():
             flash('Username already exists.', 'warning')
@@ -80,9 +117,24 @@ def register():
 
         new_user = User(username=username, password=hashed_password, role=role)
         db.session.add(new_user)
+        db.session.flush()
+
+        new_profile = UserProfile(
+            user_id=new_user.id,
+            full_name=full_name,
+            register_number=register_number if role == 'student' else None,
+            course=course if role == 'student' else None,
+            department=department if role == 'lecturer' else None,
+            employee_id=employee_id if role == 'lecturer' else None,
+            shop_name=shop_name if role == 'merchant' else None,
+            owner_name=owner_name if role == 'merchant' else None,
+            mobile_number=mobile_number,
+            email=email
+        )
+        db.session.add(new_profile)
         db.session.commit()
         
-        flash('Account created! Pending Bank approval. Please wait.', 'info')
+        flash('Account created! Pending Blockchain Centre approval. Please wait.', 'info')
         return redirect(url_for('auth.login'))
         
     return render_template('register.html')

@@ -171,7 +171,7 @@
                     Console</a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="hover:text-theme-yellow transition">Wallet</a>
-                <a href="{{ url_for('payment.buy_coins') }}" class="hover:text-theme-yellow transition">💰 Buy Coins</a>
+                <a href="{{ url_for('payment.buy_coins') }}" class="hover:text-theme-yellow transition">💰 Buy MET</a>
                 {% endif %}
                 <span class="text-gray-600">|</span>
                 <a href="{{ url_for('auth.logout') }}" class="text-gray-400 hover:text-white transition">Logout</a>
@@ -220,7 +220,7 @@
                 </a>
                 <a href="{{ url_for('payment.buy_coins') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
                     <span class="text-xl">💰</span>
-                    Buy Coins
+                    Buy MET
                 </a>
                 {% endif %}
                 <div class="border-t border-gray-700 my-2"></div>

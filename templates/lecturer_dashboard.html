@@ -8,7 +8,7 @@
     </div>
     <div class="sm:text-right">
         <div class="text-xs text-gray-600 uppercase">Department Budget</div>
-        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ coins }} CC</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ coins }} MET</div>
     </div>
 </div>
 
@@ -28,7 +28,7 @@
             </div>
             <div>
                 <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reward Amount
-                    (CC)</label>
+                    (MET)</label>
                 <input type="number" name="amount" placeholder="50" required
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
@@ -56,7 +56,7 @@
                     <p class="text-white font-bold">To: {{ tx.to }}</p>
                     <p class="text-xs text-gray-500">Reward</p>
                 </div>
-                <span class="text-red-400 font-bold">-{{ tx.amount }} CC</span>
+                <span class="text-red-400 font-bold">-{{ tx.amount }} MET</span>
             </div>
             {% endif %}
             {% endfor %}

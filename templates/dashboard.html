@@ -43,7 +43,7 @@
                 <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Total Balance</p>
                 <div class="text-5xl font-bold text-white tracking-tight flex items-baseline gap-2">
                     {{ coins }}
-                    <span class="text-lg text-theme-yellow font-normal">CC</span>
+                    <span class="text-lg text-theme-yellow font-normal">MET</span>
                 </div>
             </div>
 
@@ -67,7 +67,7 @@
             <div
                 class="w-10 h-10 rounded-full bg-yellow-700/20 flex items-center justify-center text-yellow-600 group-hover:scale-110 transition">
                 💰</div>
-            <span class="text-sm font-semibold">Buy Coins</span>
+            <span class="text-sm font-semibold">Buy MET</span>
         </a>
         <button
             class="glass-panel p-4 rounded-2xl flex flex-col items-center gap-3 hover:bg-theme-black-surface transition group">
@@ -94,9 +94,22 @@
     <div class="glass-panel p-6 rounded-2xl mb-12 border-t-2 border-theme-yellow relative overflow-hidden">
         <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
         <h3 class="text-xl font-bold mb-4 flex items-center gap-2">💸 Pay Merchant</h3>
+        <div class="mb-4 p-4 bg-theme-black-surface rounded-xl border border-theme-black-border">
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                <p class="text-sm text-gray-400">Scan merchant QR to auto-fill payment recipient.</p>
+                <button type="button" onclick="toggleScanner()"
+                    class="bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-4 rounded-lg text-sm transition">
+                    Scan Merchant QR
+                </button>
+            </div>
+            <div id="scanner-wrapper" class="hidden mt-4">
+                <div id="qr-reader" class="rounded-xl overflow-hidden"></div>
+                <p class="text-xs text-gray-500 mt-2">Expected QR format: <span class="text-theme-yellow">merchant:MerchantName</span></p>
+            </div>
+        </div>
         <form action="{{ url_for('main.student_dashboard') }}" method="POST" class="flex flex-col sm:flex-row gap-4">
             <input type="hidden" name="action" value="pay">
-            <input type="text" name="recipient" placeholder="Merchant Name (e.g. Canteen)" required
+            <input type="text" id="recipient" name="recipient" placeholder="Merchant Name (e.g. Canteen)" required
                 class="flex-grow bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition w-full sm:w-auto">
             <input type="number" name="amount" placeholder="Amount" required
                 class="bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition w-full sm:w-24">
@@ -105,6 +118,13 @@
                 Pay
             </button>
         </form>
+
+        <div class="mt-3 text-xs text-gray-500">
+            Available merchants:
+            {% for merchant in merchants %}
+            <span class="text-gray-300">{{ merchant.username }}{% if not loop.last %}, {% endif %}</span>
+            {% endfor %}
+        </div>
     </div>
 
     <!-- Transaction History (Ledger for Student) -->
@@ -129,7 +149,7 @@
                 </div>
                 <div class="text-right">
                     <p class="font-bold {% if tx.to == name %}text-green-400{% else %}text-white{% endif %}">
-                        {% if tx.to == name %}+{% else %}-{% endif %}{{ tx.amount }} CC
+                        {% if tx.to == name %}+{% else %}-{% endif %}{{ tx.amount }} MET
                     </p>
                     <p class="text-[10px] text-gray-600 font-mono">Block #{{ block.index }}</p>
                 </div>
@@ -140,10 +160,56 @@
         </div>
         {% else %}
         <div class="p-8 text-center text-gray-500">
-            <p>No transactions yet. Start being awesome to earn coins!</p>
+            <p>No transactions yet. Start being awesome to earn MET!</p>
         </div>
         {% endif %}
     </div>
 
 </div>
+
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    let scannerActive = false;
+    let html5QrCode = null;
+
+    function handleQrText(decodedText) {
+        if (!decodedText) return;
+        if (decodedText.toLowerCase().startsWith('merchant:')) {
+            const merchantName = decodedText.substring('merchant:'.length).trim();
+            document.getElementById('recipient').value = merchantName;
+            stopScanner();
+        }
+    }
+
+    async function toggleScanner() {
+        if (scannerActive) {
+            await stopScanner();
+            return;
+        }
+
+        document.getElementById('scanner-wrapper').classList.remove('hidden');
+        html5QrCode = new Html5Qrcode('qr-reader');
+
+        try {
+            await html5QrCode.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: 220 },
+                handleQrText
+            );
+            scannerActive = true;
+        } catch (error) {
+            console.error(error);
+            alert('Unable to start scanner. Please allow camera permission.');
+        }
+    }
+
+    async function stopScanner() {
+        if (html5QrCode && scannerActive) {
+            await html5QrCode.stop();
+            await html5QrCode.clear();
+        }
+        scannerActive = false;
+        document.getElementById('scanner-wrapper').classList.add('hidden');
+    }
+</script>
 {% endblock %}

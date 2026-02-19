@@ -3,12 +3,27 @@
 {% block content %}
 <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-        <h1 class="text-3xl font-bold text-white">🏬 Central Bank Reserve</h1>
+        <h1 class="text-3xl font-bold text-white">🏬 Blockchain Centre Dashboard</h1>
         <p class="text-gray-500 text-sm mt-1">Status: <span class="text-green-400 font-bold">● Operational</span></p>
     </div>
     <div class="sm:text-right">
-        <div class="text-xs text-gray-600 uppercase">Total Supply</div>
-        <div class="text-2xl font-mono font-bold text-theme-yellow">∞ CC</div>
+        <div class="text-xs text-gray-600 uppercase">Minting Authority</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">∞ MET</div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Pending User Approvals</p>
+        <p class="text-2xl font-bold text-white mt-2">{{ pending_users|length }}</p>
+    </div>
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Pending Reward Requests</p>
+        <p class="text-2xl font-bold text-white mt-2">{{ pending_requests|length }}</p>
+    </div>
+    <div class="glass-panel p-4 rounded-xl">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Reserve Node</p>
+        <p class="text-2xl font-bold text-theme-yellow mt-2">Active</p>
     </div>
 </div>
 
@@ -16,7 +31,7 @@
     <!-- Minting Console -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
         <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🖨️ Mint & Allocate Budget</h3>
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🖨️ Mint & Allocate MET</h3>
 
         <form action="{{ url_for('main.bank_dashboard') }}" method="POST" class="space-y-4">
             <input type="hidden" name="action" value="mint">
@@ -27,7 +42,7 @@
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
             <div>
-                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Amount (CC)</label>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Amount (MET)</label>
                 <input type="number" name="amount" placeholder="5000" required
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
@@ -40,11 +55,11 @@
 
     <!-- Recent Transfers -->
     <div class="glass-panel p-6 rounded-2xl">
-        <h3 class="text-xl font-bold mb-6">📜 Allocation Log</h3>
+        <h3 class="text-xl font-bold mb-6">📜 Minting & Top-up Ledger</h3>
         <div class="divide-y divide-theme-black-border">
             {% for block in blockchain[::-1] %}
             {% for tx in block.transactions %}
-            {% if tx['from'] == 'Central Bank' or tx['from'] == name %}
+            {% if tx['from'] == 'Blockchain Centre' or tx['from'] == 'Blockchain Centre Reserve' or tx['from'] == name %}
             <div class="py-3 flex justify-between items-center">
                 <div>
                     <p class="text-white font-bold">To: {{ tx.to }}</p>
@@ -58,17 +73,21 @@
                         {% endif %}
                     </p>
                 </div>
-                <span class="text-theme-yellow font-bold">+{{ tx.amount }} CC</span>
+                <span class="text-theme-yellow font-bold">+{{ tx.amount }} MET</span>
             </div>
             {% endif %}
             {% endfor %}
             {% endfor %}
+
+            {% if blockchain|length == 1 %}
+            <div class="py-6 text-center text-gray-500">No reserve activity yet.</div>
+            {% endif %}
         </div>
     </div>
 </div>
 
 <div class="mt-8 glass-panel p-6 rounded-2xl border-t-2 border-green-500">
-    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">� Pending Lecturer Reward Requests</h3>
+    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">⏳ Pending Lecturer Reward Requests</h3>
 
     {% if pending_requests %}
     <div class="overflow-x-auto">
@@ -88,7 +107,7 @@
                 <tr class="group hover:bg-white/5 transition">
                     <td class="py-4 px-4 text-white font-bold">{{ req.lecturer.username }}</td>
                     <td class="py-4 px-4 text-gray-300">{{ req.student.username }}</td>
-                    <td class="py-4 px-4 text-theme-yellow font-mono">{{ req.amount }} CC</td>
+                    <td class="py-4 px-4 text-theme-yellow font-mono">{{ req.amount }} MET</td>
                     <td class="py-4 px-4 text-gray-400 italic">{{ req.reason }}</td>
                     <td class="py-4 px-4 text-xs text-gray-500">{{ req.timestamp.strftime('%Y-%m-%d') }}</td>
                     <td class="py-4 px-4 text-right">
@@ -118,7 +137,9 @@
             <thead>
                 <tr class="text-gray-400 border-b border-theme-black-border">
                     <th class="pb-3 px-4">Username</th>
+                    <th class="pb-3 px-4">Name</th>
                     <th class="pb-3 px-4">Role</th>
+                    <th class="pb-3 px-4">Contact</th>
                     <th class="pb-3 px-4 text-right">Action</th>
                 </tr>
             </thead>
@@ -126,7 +147,9 @@
                 {% for user in pending_users %}
                 <tr class="group hover:bg-white/5 transition">
                     <td class="py-4 px-4 text-white font-bold">{{ user.username }}</td>
+                    <td class="py-4 px-4 text-gray-300">{{ user.profile.full_name if user.profile else '-' }}</td>
                     <td class="py-4 px-4 text-gray-300 capitalize">{{ user.role }}</td>
+                    <td class="py-4 px-4 text-gray-400 text-sm">{{ user.profile.email if user.profile else '-' }}</td>
                     <td class="py-4 px-4 text-right">
                         <a href="{{ url_for('main.approve_user', user_id=user.id) }}"
                             class="inline-block bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
@@ -141,6 +164,66 @@
     {% else %}
     <div class="text-center py-8 text-gray-500">
         <p>No pending approvals. All good! 👍</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="mt-8 glass-panel p-6 rounded-2xl border-t-2 border-purple-500">
+    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🧾 Account Management</h3>
+
+    {% if managed_accounts %}
+    <div class="space-y-4">
+        {% for account in managed_accounts %}
+        <details class="bg-theme-black-surface border border-theme-black-border rounded-xl p-4">
+            <summary class="cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <span class="font-bold text-white">{{ account.username }} <span class="text-xs text-gray-500">({{ 'faculty' if account.role == 'lecturer' else account.role }})</span></span>
+                <span class="text-xs {{ 'text-green-400' if account.is_approved else 'text-yellow-400' }}">{{ 'Approved' if account.is_approved else 'Pending' }}</span>
+            </summary>
+
+            <div class="mt-4 pt-4 border-t border-theme-black-border">
+                <form action="{{ url_for('main.update_account', user_id=account.id) }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input type="text" name="full_name" value="{{ account.profile.full_name if account.profile else account.username }}" placeholder="Full name"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+
+                    {% if account.role == 'student' %}
+                    <input type="text" name="register_number" value="{{ account.profile.register_number if account.profile else '' }}" placeholder="Register number"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    <input type="text" name="course" value="{{ account.profile.course if account.profile else '' }}" placeholder="Course"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    {% elif account.role == 'lecturer' %}
+                    <input type="text" name="department" value="{{ account.profile.department if account.profile else '' }}" placeholder="Department"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    <input type="text" name="employee_id" value="{{ account.profile.employee_id if account.profile else '' }}" placeholder="Employee ID"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    {% elif account.role == 'merchant' %}
+                    <input type="text" name="shop_name" value="{{ account.profile.shop_name if account.profile else '' }}" placeholder="Shop name"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    <input type="text" name="owner_name" value="{{ account.profile.owner_name if account.profile else '' }}" placeholder="Owner name"
+                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
+                    {% endif %}
+
+                    <div class="md:col-span-2 flex flex-wrap gap-3 pt-2">
+                        <button type="submit" class="bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-4 rounded-lg text-sm">Update</button>
+                        {% if not account.is_approved %}
+                        <a href="{{ url_for('main.approve_user', user_id=account.id) }}" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg text-sm">Approve</a>
+                        {% endif %}
+                    </div>
+                </form>
+
+                <form class="mt-3" action="{{ url_for('main.delete_account', user_id=account.id) }}" method="POST" onsubmit="return confirm('Delete this account permanently?');">
+                    <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-4 rounded-lg text-sm">Delete</button>
+                </form>
+            </div>
+        </details>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-gray-500">
+        <p>No accounts available to manage.</p>
     </div>
     {% endif %}
 </div>

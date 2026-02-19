@@ -36,7 +36,7 @@ def test():
     resp = opener.open(f"{base_url}/login", data=data) 
     content = resp.read().decode()
     
-    if "Pending Bank approval" in content:
+    if "Pending Blockchain Centre approval" in content:
         print("PASS 1: Pending message found.")
     elif "dashboard" not in resp.geturl():
         print("PASS 1: Stayed on Login/Register page (implies access denied). checking content...")

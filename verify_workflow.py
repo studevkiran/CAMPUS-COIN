@@ -30,7 +30,7 @@ def test_workflow():
         "password": "password123"
     })
     
-    if "Pending Bank approval" in resp.text:
+    if "Pending Blockchain Centre approval" in resp.text:
         print("PASS: Pending message found.")
     else:
         # It might be in flash message.

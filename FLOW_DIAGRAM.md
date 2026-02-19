@@ -45,7 +45,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant Bank as Central Bank (Finance)
+    participant Bank as Blockchain Centre (Finance)
     participant Reserve as Reserve Contract
     participant Lecturer
     participant Principal as Academic Authority

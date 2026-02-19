@@ -1,6 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest
+from models import db, User, AuditLog, TransactionRequest, UserProfile
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
@@ -138,8 +138,12 @@ def student_dashboard():
         if action == 'pay':
             recipient = request.form.get('recipient')
             amount = int(request.form.get('amount'))
+
+            if amount <= 0:
+                flash('Amount must be greater than zero.', 'danger')
+                return redirect(url_for('main.student_dashboard'))
             
-            merchant = User.query.filter_by(username=recipient).first()
+            merchant = User.query.filter_by(username=recipient, role='merchant').first()
             
             if current_user.coins < amount:
                 flash('Insufficient Funds!', 'danger')
@@ -160,17 +164,18 @@ def student_dashboard():
                 merchant.coins += amount
                 db.session.commit()
                 
-                flash(f'Paid {amount} CC to {recipient}.', 'success')
+                flash(f'Paid {amount} MET to {recipient}.', 'success')
             else:
                 flash('Merchant not found.', 'danger')
 
-    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+    merchants = User.query.filter_by(role='merchant', is_approved=True).all()
+    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain, merchants=merchants)
 
 @main.route('/bank', methods=['GET', 'POST'])
 @login_required
 def bank_dashboard():
     if current_user.role != 'bank':
-        flash('Access Restricted: Central Bank Only.', 'danger')
+        flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
     
     if request.method == 'POST':
@@ -182,12 +187,12 @@ def bank_dashboard():
             amount = int(request.form.get('amount'))
             user = User.query.filter_by(username=recipient).first()
             if user:
-                tx_data = { "to": recipient, "from": "Central Bank", "amount": amount, "type": "MINT_ALLOCATION", "timestamp": time.time() }
+                tx_data = { "to": recipient, "from": "Blockchain Centre", "amount": amount, "type": "MINT_ALLOCATION", "timestamp": time.time() }
                 edu_chain.create_transaction(tx_data)
-                edu_chain.mine_pending_transactions(mining_reward_address="Central Bank Reserve")
+                edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
                 user.coins += amount
                 db.session.commit()
-                flash(f'Minted {amount} CC to {recipient}.', 'success')
+                flash(f'Minted {amount} MET to {recipient}.', 'success')
             else:
                 flash('Recipient not found.', 'danger')
 
@@ -196,11 +201,20 @@ def bank_dashboard():
 
     pending_users = User.query.filter_by(is_approved=False).all()
     pending_users = [u for u in pending_users if u.role != 'bank']
+
+    managed_accounts = User.query.filter(User.role.in_(['student', 'lecturer', 'merchant'])).all()
     
     # Fetch Pending Requests for Approval
     pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
 
-    return render_template('bank_dashboard.html', name=current_user.username, blockchain=edu_chain.chain, pending_users=pending_users, pending_requests=pending_requests)
+    return render_template(
+        'bank_dashboard.html',
+        name=current_user.username,
+        blockchain=edu_chain.chain,
+        pending_users=pending_users,
+        pending_requests=pending_requests,
+        managed_accounts=managed_accounts
+    )
 
 @main.route('/bank/approve/<int:user_id>')
 @login_required
@@ -213,6 +227,59 @@ def approve_user(user_id):
         flash(f'User {user.username} approved.', 'success')
     return redirect(url_for('main.bank_dashboard'))
 
+@main.route('/bank/account/<int:user_id>/update', methods=['POST'])
+@login_required
+def update_account(user_id):
+    if current_user.role != 'bank':
+        return redirect(url_for('main.index'))
+
+    user = User.query.get(user_id)
+    if not user:
+        flash('User not found.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
+
+    profile = user.profile
+    if not profile:
+        profile = UserProfile(user_id=user.id, full_name=user.username, mobile_number='0000000000', email=f"{user.username.lower().replace(' ', '')}@campus.edu")
+        db.session.add(profile)
+
+    profile.full_name = request.form.get('full_name', profile.full_name)
+    profile.register_number = request.form.get('register_number') or None
+    profile.course = request.form.get('course') or None
+    profile.department = request.form.get('department') or None
+    profile.employee_id = request.form.get('employee_id') or None
+    profile.shop_name = request.form.get('shop_name') or None
+    profile.owner_name = request.form.get('owner_name') or None
+    profile.mobile_number = request.form.get('mobile_number', profile.mobile_number)
+    profile.email = request.form.get('email', profile.email)
+
+    db.session.commit()
+    flash(f'Account details updated for {user.username}.', 'success')
+    return redirect(url_for('main.bank_dashboard'))
+
+@main.route('/bank/account/<int:user_id>/delete', methods=['POST'])
+@login_required
+def delete_account(user_id):
+    if current_user.role != 'bank':
+        return redirect(url_for('main.index'))
+
+    user = User.query.get(user_id)
+    if not user:
+        flash('User not found.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
+
+    if user.role == 'bank':
+        flash('Blockchain Centre account cannot be deleted.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
+
+    if user.profile:
+        db.session.delete(user.profile)
+    db.session.delete(user)
+    db.session.commit()
+
+    flash('Account deleted successfully.', 'success')
+    return redirect(url_for('main.bank_dashboard'))
+
 @main.route('/bank/approve-request/<int:request_id>')
 @login_required
 def bank_approve_request(request_id):
@@ -223,7 +290,7 @@ def bank_approve_request(request_id):
         # Execute the transfer immediately
         tx_data = {
             "to": req.student.username,
-            "from": "Central Bank",
+            "from": "Blockchain Centre",
             "amount": req.amount,
             "type": "LECTURER_REWARD",
             "reason": req.reason,
@@ -231,7 +298,7 @@ def bank_approve_request(request_id):
             "timestamp": time.time()
         }
         edu_chain.create_transaction(tx_data)
-        edu_chain.mine_pending_transactions(mining_reward_address="Central Bank")
+        edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre")
         
         # Credit coins to student
         req.student.coins += req.amount
@@ -239,7 +306,7 @@ def bank_approve_request(request_id):
         # Mark as completed
         req.status = 'APPROVED'
         db.session.commit()
-        flash(f'Approved & Released: {req.amount} CC to {req.student.username}', 'success')
+        flash(f'Approved & Released: {req.amount} MET to {req.student.username}', 'success')
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/lecturer', methods=['GET', 'POST'])
@@ -268,7 +335,7 @@ def lecturer_dashboard():
             db.session.add(new_req)
             db.session.commit()
             
-            flash(f'Request for {amount} CC submitted to Bank for approval.', 'info')
+            flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
         else:
             flash('Student not found.', 'danger')
 

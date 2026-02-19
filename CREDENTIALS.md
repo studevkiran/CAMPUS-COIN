@@ -8,7 +8,7 @@ All users have the default password: **123456**
 - Dr. Chandrajit Mohan
 
 ### Bank
-- Central Bank
+- Blockchain Centre
 
 ### Lecturers
 - Arvind G

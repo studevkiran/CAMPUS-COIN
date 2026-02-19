@@ -86,7 +86,7 @@ Should redirect to dashboard (HTTP 302).
 ### Quick Test Users:
 - **Student:** Student 1
 - **Lecturer:** Arvind G
-- **Bank:** Central Bank
+- **Bank:** Blockchain Centre
 - **Principal:** Dr. Chandrajit Mohan
 - **Merchant:** Library
 

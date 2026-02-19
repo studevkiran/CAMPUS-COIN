@@ -12,6 +12,29 @@ class User(db.Model, UserMixin):
     coins = db.Column(db.Integer, default=0)
     is_approved = db.Column(db.Boolean, default=False)
 
+class UserProfile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
+    full_name = db.Column(db.String(150), nullable=False)
+
+    # Student fields
+    register_number = db.Column(db.String(100), nullable=True)
+    course = db.Column(db.String(50), nullable=True)
+
+    # Faculty fields
+    department = db.Column(db.String(100), nullable=True)
+    employee_id = db.Column(db.String(100), nullable=True)
+
+    # Merchant fields
+    shop_name = db.Column(db.String(150), nullable=True)
+    owner_name = db.Column(db.String(150), nullable=True)
+
+    # Shared contact fields
+    mobile_number = db.Column(db.String(20), nullable=False)
+    email = db.Column(db.String(150), nullable=False)
+
+    user = db.relationship('User', backref=db.backref('profile', uselist=False, lazy=True))
+
 class AuditLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)

@@ -23,7 +23,7 @@ After adding both, click "Redeploy" to apply the changes.
 ## Login Credentials (After Deployment)
 
 ### Admin/Bank
-- Username: `Central Bank`
+- Username: `Blockchain Centre`
 - Password: `password`
 
 ### Principal

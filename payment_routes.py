@@ -5,7 +5,7 @@ Handles coin purchases via Razorpay gateway
 
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, User, Payment, AuditLog
+from models import db, User, Payment, AuditLog, UserProfile
 from razorpay_service import RazorpayService
 from blockchain import Blockchain
 from datetime import datetime
@@ -97,10 +97,10 @@ def create_order():
             'currency': 'INR',
             'key_id': result['key_id'],
             'name': 'CampusCoin',
-            'description': f"{package['name']} - {coins} Coins ({requested_mode.upper()} MODE)",
+            'description': f"{package['name']} - {coins} MET ({requested_mode.upper()} MODE)",
             'prefill': {
                 'name': current_user.username,
-                'email': f"{current_user.username.lower().replace(' ', '')}@campus.edu"
+                'email': current_user.profile.email if current_user.profile else f"{current_user.username.lower().replace(' ', '')}@campus.edu"
             }
         })
     
@@ -161,7 +161,7 @@ def verify_payment():
         # Record top-up in blockchain ledger so it appears in bank logs
         tx_data = {
             "to": current_user.username,
-            "from": "Central Bank",
+            "from": "Blockchain Centre",
             "amount": payment_record.coins,
             "type": "TOPUP_PURCHASE",
             "payment_id": razorpay_payment_id,
@@ -169,13 +169,13 @@ def verify_payment():
             "timestamp": datetime.utcnow().timestamp()
         }
         edu_chain.create_transaction(tx_data)
-        edu_chain.mine_pending_transactions(mining_reward_address="Central Bank Reserve")
+        edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
         
         # Log the transaction
         audit_log = AuditLog(
             user_id=current_user.id,
             action='COINS_PURCHASED',
-            details=f"Purchased {payment_record.coins} coins for ₹{payment_record.amount} "
+            details=f"Purchased {payment_record.coins} MET for ₹{payment_record.amount} "
                    f"(Payment ID: {razorpay_payment_id}, Mode: {payment_record.payment_mode})"
         )
         db.session.add(audit_log)
@@ -185,7 +185,7 @@ def verify_payment():
             'success': True,
             'coins_credited': payment_record.coins,
             'new_balance': current_user.coins,
-            'message': f'Successfully purchased {payment_record.coins} coins!'
+            'message': f'Successfully purchased {payment_record.coins} MET!'
         })
     
     except Exception as e:
