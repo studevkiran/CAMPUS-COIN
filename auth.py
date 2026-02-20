@@ -92,13 +92,16 @@ def login():
                 return redirect(url_for('main.student_dashboard'))
             else:
                 flash('Login failed. Check your credentials.', 'danger')
+                return render_template('login.html', supabase_enabled=supabase_auth.enabled)
         except Exception as e:
             print(f"Login error: {str(e)}")
             import traceback
             traceback.print_exc()
             flash('An error occurred during login. Please try again.', 'danger')
-            
             return render_template('login.html', supabase_enabled=supabase_auth.enabled)
+    
+    # GET request - render login page
+    return render_template('login.html', supabase_enabled=supabase_auth.enabled)
 
 @auth.route('/register', methods=['GET', 'POST'])
 def register():
