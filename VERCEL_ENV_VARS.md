@@ -79,6 +79,91 @@ python3 migrate_supabase_uid.py
 
 ---
 
+## WhatsApp Notifications (Optional - Enhances User Experience)
+
+CampusCoin can send WhatsApp confirmations for:
+- ✅ Account approval notifications
+- ✅ Payment confirmations (coin purchases)
+- ✅ Merchant payment receipts
+- ✅ Lecturer reward approvals
+
+### Choose Your Provider
+
+**Option 1: Infobip (Global, Good for Testing)**
+- Free trial: 100 messages
+- Cost after: ~$0.05/message
+- Sign up: https://www.infobip.com/
+
+```bash
+WHATSAPP_PROVIDER=infobip
+INFOBIP_API_KEY=your_api_key_here
+INFOBIP_BASE_URL=api.infobip.com
+INFOBIP_WHATSAPP_NUMBER=919980557785  # Your WhatsApp Business number
+INFOBIP_TEMPLATE_NAME=campuscoin_notification
+BASE_URL=https://campus-coin-kohl.vercel.app
+```
+
+**Option 2: Gupshup (India, Better for Production)**
+- Cost: ₹0.25-0.35/message
+- Fast approval (2-4 hours)
+- Sign up: https://www.gupshup.io/
+
+```bash
+WHATSAPP_PROVIDER=gupshup
+GUPSHUP_API_KEY=your_gupshup_api_key
+GUPSHUP_APP_NAME=your_app_name
+GUPSHUP_TEMPLATE_ID=campuscoin_notification
+BASE_URL=https://campus-coin-kohl.vercel.app
+```
+
+### Setup Steps
+
+1. **Sign up** with chosen provider (Infobip or Gupshup)
+2. **Create WhatsApp template** (see template examples below)
+3. **Wait for Meta/WhatsApp approval** (24-48 hours)
+4. **Add environment variables** to Vercel
+5. **Test** with your mobile number
+
+### Template Examples
+
+**Template Name:** `campuscoin_notification`
+
+**For Approval:**
+```
+✅ ACCOUNT APPROVED
+
+Hi {{1}},
+Your CampusCoin account has been approved!
+
+Username: {{2}}
+Role: {{3}}
+
+Login now: {{4}}
+```
+
+**For Payment:**
+```
+💰 PAYMENT RECEIVED
+
+Hi {{1}},
+You received {{2}} MET tokens!
+
+From: {{3}}
+New Balance: {{4}} MET
+
+View dashboard: {{5}}
+```
+
+### Notes
+
+- WhatsApp notifications are **optional** - CampusCoin works fine without them
+- If not configured, notifications are skipped (non-blocking)
+- Rate limited to 30 messages/minute automatically
+- All notifications include retry logic (3 attempts)
+- Budget estimate: ₹1,000 for ~3,000 notifications with Gupshup
+
+---
+
 ## Login Credentials (After Deployment)
 
 ### Admin/Bank

@@ -4,6 +4,7 @@ from models import db, User, AuditLog, TransactionRequest, UserProfile
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
+from whatsapp_service import whatsapp_service
 from sqlalchemy import inspect, text
 import os
 import time
@@ -212,6 +213,20 @@ def student_dashboard():
                 db.session.commit()
                 
                 flash(f'Paid {amount} MET to {recipient}.', 'success')
+                
+                # 3. Send WhatsApp notification to merchant (non-blocking)
+                try:
+                    if merchant.profile and merchant.profile.mobile_number:
+                        whatsapp_service.send_merchant_payment_notification({
+                            'merchant_name': merchant.profile.full_name or merchant.username,
+                            'mobile': merchant.profile.mobile_number,
+                            'amount': amount,
+                            'customer_name': current_user.profile.full_name if current_user.profile else current_user.username,
+                            'new_balance': merchant.coins,
+                            'transaction_id': f'TXN{int(time.time())}'
+                        })
+                except Exception as whatsapp_error:
+                    print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
             else:
                 flash('Merchant not found.', 'danger')
 
@@ -272,6 +287,19 @@ def approve_user(user_id):
         user.is_approved = True
         db.session.commit()
         flash(f'User {user.username} approved.', 'success')
+        
+        # Send WhatsApp confirmation (non-blocking)
+        try:
+            if user.profile and user.profile.mobile_number:
+                whatsapp_service.send_approval_confirmation({
+                    'name': user.profile.full_name or user.username,
+                    'username': user.username,
+                    'mobile': user.profile.mobile_number,
+                    'role': user.role
+                })
+        except Exception as whatsapp_error:
+            print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
+    
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/bank/account/<int:user_id>/update', methods=['POST'])
@@ -354,6 +382,19 @@ def bank_approve_request(request_id):
         req.status = 'APPROVED'
         db.session.commit()
         flash(f'Approved & Released: {req.amount} MET to {req.student.username}', 'success')
+        
+        # Send WhatsApp notification to student (non-blocking)
+        try:
+            if req.student.profile and req.student.profile.mobile_number:
+                whatsapp_service.send_lecturer_reward_notification({
+                    'name': req.student.profile.full_name or req.student.username,
+                    'mobile': req.student.profile.mobile_number,
+                    'amount': req.amount,
+                    'reason': req.reason,
+                    'new_balance': req.student.coins
+                })
+        except Exception as whatsapp_error:
+            print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/lecturer', methods=['GET', 'POST'])

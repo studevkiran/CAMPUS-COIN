@@ -8,6 +8,7 @@ from flask_login import login_required, current_user
 from models import db, User, Payment, AuditLog, UserProfile
 from razorpay_service import RazorpayService
 from blockchain import Blockchain
+from whatsapp_service import whatsapp_service
 from datetime import datetime
 import hmac
 import hashlib
@@ -180,6 +181,20 @@ def verify_payment():
         )
         db.session.add(audit_log)
         db.session.commit()
+        
+        # Send WhatsApp confirmation (non-blocking)
+        try:
+            if current_user.profile and current_user.profile.mobile_number:
+                whatsapp_service.send_payment_confirmation({
+                    'name': current_user.profile.full_name or current_user.username,
+                    'mobile': current_user.profile.mobile_number,
+                    'amount': payment_record.coins,
+                    'from_user': 'Razorpay Purchase',
+                    'new_balance': current_user.coins,
+                    'transaction_id': razorpay_payment_id
+                })
+        except Exception as whatsapp_error:
+            print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
         
         return jsonify({
             'success': True,
