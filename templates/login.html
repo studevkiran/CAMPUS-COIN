@@ -6,9 +6,32 @@
         <!-- Decoration -->
         <div class="absolute -top-10 -right-10 w-32 h-32 bg-theme-yellow rounded-full blur-[60px] opacity-20"></div>
 
-        <h2 class="text-3xl font-bold mb-6 text-center">Welcome Back</h2>
-
         <h2 class="text-3xl font-bold mb-6 text-center">🔐 Secure Login</h2>
+
+        {% if supabase_enabled %}
+        <p class="text-center text-gray-500 mb-6 text-sm">Use your registered email (or username) and password.</p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4">
+            <div>
+                <label class="block text-gray-500 text-xs font-bold mb-1 uppercase">Username or Email</label>
+                <input type="text" name="username" id="username" required
+                    class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none focus:border-theme-yellow"
+                    placeholder="Enter username or registered email">
+            </div>
+
+            <div>
+                <label class="block text-gray-500 text-xs font-bold mb-1 uppercase">Password</label>
+                <input type="password" name="password" id="password" required
+                    class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none focus:border-theme-yellow"
+                    placeholder="••••••••">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.2)] mt-2">
+                Sign In
+            </button>
+        </form>
+        {% else %}
 
         <!-- Role Selection -->
         <div class="mb-6">
@@ -106,6 +129,7 @@
             // Default select Student
             setRole('student');
         </script>
+        {% endif %}
 
         <p class="mt-6 text-center text-gray-500 text-sm">
             Don't have an account? <a href="{{ url_for('auth.register') }}"

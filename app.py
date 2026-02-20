@@ -4,6 +4,7 @@ from models import db, User, AuditLog, TransactionRequest, UserProfile
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
+from sqlalchemy import inspect, text
 import os
 import time
 from dotenv import load_dotenv
@@ -65,10 +66,40 @@ else:
 
 db.init_app(app)
 
+
+def ensure_schema_compatibility():
+    """Add newly introduced columns to existing databases without manual migrations."""
+    inspector = inspect(db.engine)
+
+    try:
+        tables = inspector.get_table_names()
+
+        if 'user' in tables:
+            user_columns = [column['name'] for column in inspector.get_columns('user')]
+            if 'supabase_uid' not in user_columns:
+                db.session.execute(text("ALTER TABLE \"user\" ADD COLUMN supabase_uid VARCHAR(80)"))
+
+        if 'user_profile' in tables:
+            profile_columns = [column['name'] for column in inspector.get_columns('user_profile')]
+            if 'department' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN department VARCHAR(100)"))
+            if 'employee_id' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN employee_id VARCHAR(100)"))
+            if 'shop_name' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN shop_name VARCHAR(150)"))
+            if 'owner_name' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
+
+        db.session.commit()
+    except Exception as schema_error:
+        db.session.rollback()
+        print(f"Schema compatibility note: {schema_error}")
+
 # Create tables if they don't exist (for serverless environments)
 with app.app_context():
     try:
         db.create_all()
+        ensure_schema_compatibility()
     except Exception as e:
         print(f"Database initialization note: {e}")
 

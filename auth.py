@@ -40,7 +40,7 @@ def login():
             
             if not username or not password:
                 flash('Please provide both username and password.', 'danger')
-                return render_template('login.html')
+                return render_template('login.html', supabase_enabled=supabase_auth.enabled)
             
             user = None
             is_valid_login = False
@@ -49,12 +49,12 @@ def login():
                 email = _resolve_email_for_login(username)
                 if not email:
                     flash('No account found for the provided username/email.', 'danger')
-                    return render_template('login.html')
+                    return render_template('login.html', supabase_enabled=supabase_auth.enabled)
 
                 sign_in_result = supabase_auth.sign_in_email(email, password)
                 if not sign_in_result['success']:
                     flash('Login failed. Check your credentials.', 'danger')
-                    return render_template('login.html')
+                    return render_template('login.html', supabase_enabled=supabase_auth.enabled)
 
                 user = User.query.join(UserProfile).filter(func.lower(UserProfile.email) == email.lower()).first()
                 if user and sign_in_result.get('user_id') and user.supabase_uid != sign_in_result['user_id']:
@@ -98,7 +98,7 @@ def login():
             traceback.print_exc()
             flash('An error occurred during login. Please try again.', 'danger')
             
-    return render_template('login.html')
+            return render_template('login.html', supabase_enabled=supabase_auth.enabled)
 
 @auth.route('/register', methods=['GET', 'POST'])
 def register():
