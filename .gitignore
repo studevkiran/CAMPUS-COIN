@@ -10,6 +10,8 @@ venv/
 # Environment variables
 .env
 .env.local
+.env.whatsapp.test
+*.env.test
 
 # Flask / SQLite local data
 instance/*.sqlite
