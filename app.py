@@ -130,6 +130,11 @@ main = Blueprint('main', __name__)
 def index():
     return render_template('index.html')
 
+@main.route('/setup')
+def setup_database():
+    """Quick database setup page for first-time deployment"""
+    return render_template('setup_database.html')
+
 @main.route('/privacy-policy')
 def privacy_policy():
     return render_template('privacy_policy.html')
@@ -219,19 +224,29 @@ def seed_database_now():
             
             existing_user = User.query.filter_by(username=username).first()
             if not existing_user:
+                # Set initial coins for Blockchain Centre (Chirag Modi)
+                initial_coins = 10000 if username == "Chirag Modi" else 0
+                
                 new_user = User(
                     username=username,
                     password=hashed_pw,
                     role=role,
+                    coins=initial_coins,
                     is_approved=True
                 )
                 db.session.add(new_user)
-                created.append(f"{username} ({role})")
+                coins_msg = f" + {initial_coins} MET" if initial_coins > 0 else ""
+                created.append(f"{username} ({role}){coins_msg}")
             else:
                 if custom_password:
                     existing_user.password = hashed_pw
                     existing_user.is_approved = True
-                    updated.append(f"{username} - password updated")
+                    # Also ensure Chirag Modi has initial coins if he exists
+                    if username == "Chirag Modi" and existing_user.coins == 0:
+                        existing_user.coins = 10000
+                        updated.append(f"{username} - password + 10000 MET coins")
+                    else:
+                        updated.append(f"{username} - password updated")
                 else:
                     existing.append(f"{username} ({role})")
         

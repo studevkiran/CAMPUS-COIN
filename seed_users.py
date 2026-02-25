@@ -7,9 +7,10 @@ def seed_users():
         # Define users: (Username, Role, Custom_Password)
         # Format: (username, role, password) - if password is None, use default
         users = [
-            # Bank Admin
+            # Bank Admin (Blockchain Centre Chairman)
             # ("Blockchain Centre", "bank", None),  # REMOVED - Only Chirag Modi as admin
             ("Chirag Modi", "bank", "8080053822"),  # Bank Administrator - Custom password: his phone number
+            # Role: Blockchain Centre Chairman - Mints coins, manages all accounts, approves transactions
             
             # Lecturers (including former Principal - now Senior Lecturer)
             ("Dr. Chandrajit Mohan", "lecturer", None),
@@ -55,26 +56,39 @@ def seed_users():
             # Check if user exists
             existing_user = User.query.filter_by(username=username).first()
             if not existing_user:
+                # Set initial coins for Blockchain Centre (Chirag Modi)
+                initial_coins = 10000 if username == "Chirag Modi" else 0
+                
                 new_user = User(
                     username=username, 
                     password=hashed_pw, 
-                    role=role, 
+                    role=role,
+                    coins=initial_coins,
                     is_approved=True  # Auto-approve so they can login immediately
                 )
                 db.session.add(new_user)
-                print(f"   [+] Created {role}: {username} (password: {password_display})")
+                coins_msg = f" - {initial_coins} MET coins" if initial_coins > 0 else ""
+                print(f"   [+] Created {role}: {username} (password: {password_display}){coins_msg}")
             else:
                 # Update password if it's a custom one
                 if custom_password:
                     existing_user.password = hashed_pw
-                    print(f"   [↻] Updated {role}: {username} (password: {password_display})")
+                    # Also ensure Chirag Modi has initial coins if he exists
+                    if username == "Chirag Modi" and existing_user.coins == 0:
+                        existing_user.coins = 10000
+                        print(f"   [↻] Updated {role}: {username} (password: {password_display}) - Added 10000 MET coins")
+                    else:
+                        print(f"   [↻] Updated {role}: {username} (password: {password_display})")
                 else:
                     print(f"   [.] Exists {role}: {username}")
 
         db.session.commit()
         print("✅ Database Seeding Complete!")
         print("\n📋 Special Accounts:")
-        print("   • Chirag Modi (Bank Admin) - Password: 8080053822")
+        print("   • Chirag Modi (Blockchain Centre Chairman)")
+        print("     - Password: 8080053822")
+        print("     - Role: Mints coins, manages accounts, approves transactions")
+        print("     - Initial Reserve: 10,000 MET coins")
 
 if __name__ == '__main__':
     seed_users()
