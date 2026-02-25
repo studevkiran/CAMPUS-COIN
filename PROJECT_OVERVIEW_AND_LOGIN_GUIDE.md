@@ -365,9 +365,15 @@ http://localhost:5000
 - Should redirect to: `/lecturer`
 - Should see: Students dropdown, reward form, blockchain
 
-**Test 3: Bank Login**
+**Test 3: Bank Login (Option 1)**
 - Username: **Blockchain Centre**
 - Password: **123456**
+- Should redirect to: `/bank`
+- Should see: Pending users, pending requests, account management
+
+**Test 3: Bank Login (Option 2) - Chirag Modi**
+- Username: **Chirag Modi**
+- Password: **8080053822** (his phone number)
 - Should redirect to: `/bank`
 - Should see: Pending users, pending requests, account management
 
@@ -515,17 +521,19 @@ BASE_URL=https://campus-coin-kohl.vercel.app
 ## 📞 QUICK REFERENCE
 
 ### All Login Credentials
-**Default Password for ALL users:** `123456`
+**Default Password for ALL users:** `123456`  
+**Exception:** Chirag Modi uses `8080053822` (his phone number)
 
-| Role | Username | Dashboard URL |
-|------|----------|---------------|
-| Bank | Blockchain Centre | `/bank` |
-| Lecturer | Dr. Chandrajit Mohan | `/lecturer` |
-| Lecturer | Arvind G | `/lecturer` |
-| Student | KIRAN | `/dashboard` |
-| Student | Vidyashree C | `/dashboard` |
-| Merchant | Library | `/merchant` |
-| Merchant | Canteen | `/merchant` |
+| Role | Username | Password | Dashboard URL |
+|------|----------|----------|---------------|
+| Bank | Blockchain Centre | 123456 | `/bank` |
+| Bank | Chirag Modi | 8080053822 | `/bank` |
+| Lecturer | Dr. Chandrajit Mohan | 123456 | `/lecturer` |
+| Lecturer | Arvind G | 123456 | `/lecturer` |
+| Student | KIRAN | 123456 | `/dashboard` |
+| Student | Vidyashree C | 123456 | `/dashboard` |
+| Merchant | Library | 123456 | `/merchant` |
+| Merchant | Canteen | 123456 | `/merchant` |
 
 ### Important Files
 - **Login logic:** `auth.py`
