@@ -172,54 +172,185 @@
     <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🧾 Account Management</h3>
 
     {% if managed_accounts %}
-    <div class="space-y-4">
-        {% for account in managed_accounts %}
-        <details class="bg-theme-black-surface border border-theme-black-border rounded-xl p-4">
-            <summary class="cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span class="font-bold text-white">{{ account.username }} <span class="text-xs text-gray-500">({{ 'faculty' if account.role == 'lecturer' else account.role }})</span></span>
-                <span class="text-xs {{ 'text-green-400' if account.is_approved else 'text-yellow-400' }}">{{ 'Approved' if account.is_approved else 'Pending' }}</span>
-            </summary>
-
-            <div class="mt-4 pt-4 border-t border-theme-black-border">
-                <form action="{{ url_for('main.update_account', user_id=account.id) }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <input type="text" name="full_name" value="{{ account.profile.full_name if account.profile else account.username }}" placeholder="Full name"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-
-                    {% if account.role == 'student' %}
-                    <input type="text" name="register_number" value="{{ account.profile.register_number if account.profile else '' }}" placeholder="Register number"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    <input type="text" name="course" value="{{ account.profile.course if account.profile else '' }}" placeholder="Course"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    {% elif account.role == 'lecturer' %}
-                    <input type="text" name="department" value="{{ account.profile.department if account.profile else '' }}" placeholder="Department"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    <input type="text" name="employee_id" value="{{ account.profile.employee_id if account.profile else '' }}" placeholder="Employee ID"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    {% elif account.role == 'merchant' %}
-                    <input type="text" name="shop_name" value="{{ account.profile.shop_name if account.profile else '' }}" placeholder="Shop name"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    <input type="text" name="owner_name" value="{{ account.profile.owner_name if account.profile else '' }}" placeholder="Owner name"
-                        class="bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white">
-                    {% endif %}
-
-                    <div class="md:col-span-2 flex flex-wrap gap-3 pt-2">
-                        <button type="submit" class="bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-4 rounded-lg text-sm">Update</button>
-                        {% if not account.is_approved %}
-                        <a href="{{ url_for('main.approve_user', user_id=account.id) }}" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg text-sm">Approve</a>
-                        {% endif %}
-                    </div>
-                </form>
-
-                <form class="mt-3" action="{{ url_for('main.delete_account', user_id=account.id) }}" method="POST" onsubmit="return confirm('Delete this account permanently?');">
-                    <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-4 rounded-lg text-sm">Delete</button>
-                </form>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- FACULTY Section -->
+        <div class="bg-theme-black-surface border border-blue-500/30 rounded-2xl p-5 relative overflow-hidden">
+            <div class="absolute -top-8 -right-8 w-24 h-24 bg-blue-500 rounded-full blur-[50px] opacity-10"></div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                    <span class="text-xl">👨‍🏫</span>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-lg">Faculty</h4>
+                    <p class="text-xs text-gray-500">{{ managed_accounts|selectattr('role', 'equalto', 'lecturer')|list|length }} members</p>
+                </div>
             </div>
-        </details>
-        {% endfor %}
+            
+            <div class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                {% for account in managed_accounts %}
+                {% if account.role == 'lecturer' %}
+                <details class="bg-black/30 border border-theme-black-border rounded-xl p-3 group">
+                    <summary class="cursor-pointer flex items-center justify-between">
+                        <span class="font-bold text-white text-sm">{{ account.username }}</span>
+                        <span class="text-xs px-2 py-1 rounded-full {{ 'bg-green-500/20 text-green-400' if account.is_approved else 'bg-yellow-500/20 text-yellow-400' }}">
+                            {{ 'Approved' if account.is_approved else 'Pending' }}
+                        </span>
+                    </summary>
+
+                    <div class="mt-3 pt-3 border-t border-theme-black-border">
+                        <form action="{{ url_for('main.update_account', user_id=account.id) }}" method="POST" class="space-y-2">
+                            <input type="text" name="full_name" value="{{ account.profile.full_name if account.profile else account.username }}" placeholder="Full name"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="department" value="{{ account.profile.department if account.profile else '' }}" placeholder="Department"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="employee_id" value="{{ account.profile.employee_id if account.profile else '' }}" placeholder="Employee ID"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <button type="submit" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-2 px-3 rounded-lg text-xs">Update</button>
+                                {% if not account.is_approved %}
+                                <a href="{{ url_for('main.approve_user', user_id=account.id) }}" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Approve</a>
+                                {% endif %}
+                            </div>
+                        </form>
+
+                        <form class="mt-2" action="{{ url_for('main.delete_account', user_id=account.id) }}" method="POST" onsubmit="return confirm('Delete this account permanently?');">
+                            <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Delete</button>
+                        </form>
+                    </div>
+                </details>
+                {% endif %}
+                {% endfor %}
+                
+                {% if managed_accounts|selectattr('role', 'equalto', 'lecturer')|list|length == 0 %}
+                <div class="text-center py-6 text-gray-500 text-sm">No faculty accounts</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- STUDENTS Section -->
+        <div class="bg-theme-black-surface border border-green-500/30 rounded-2xl p-5 relative overflow-hidden">
+            <div class="absolute -top-8 -right-8 w-24 h-24 bg-green-500 rounded-full blur-[50px] opacity-10"></div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <span class="text-xl">🎓</span>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-lg">Students</h4>
+                    <p class="text-xs text-gray-500">{{ managed_accounts|selectattr('role', 'equalto', 'student')|list|length }} members</p>
+                </div>
+            </div>
+            
+            <div class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                {% for account in managed_accounts %}
+                {% if account.role == 'student' %}
+                <details class="bg-black/30 border border-theme-black-border rounded-xl p-3 group">
+                    <summary class="cursor-pointer flex items-center justify-between">
+                        <span class="font-bold text-white text-sm">{{ account.username }}</span>
+                        <span class="text-xs px-2 py-1 rounded-full {{ 'bg-green-500/20 text-green-400' if account.is_approved else 'bg-yellow-500/20 text-yellow-400' }}">
+                            {{ 'Approved' if account.is_approved else 'Pending' }}
+                        </span>
+                    </summary>
+
+                    <div class="mt-3 pt-3 border-t border-theme-black-border">
+                        <form action="{{ url_for('main.update_account', user_id=account.id) }}" method="POST" class="space-y-2">
+                            <input type="text" name="full_name" value="{{ account.profile.full_name if account.profile else account.username }}" placeholder="Full name"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="register_number" value="{{ account.profile.register_number if account.profile else '' }}" placeholder="Register number"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="course" value="{{ account.profile.course if account.profile else '' }}" placeholder="Course"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <button type="submit" class="bg-green-500 hover:bg-green-400 text-white font-bold py-2 px-3 rounded-lg text-xs">Update</button>
+                                {% if not account.is_approved %}
+                                <a href="{{ url_for('main.approve_user', user_id=account.id) }}" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Approve</a>
+                                {% endif %}
+                            </div>
+                        </form>
+
+                        <form class="mt-2" action="{{ url_for('main.delete_account', user_id=account.id) }}" method="POST" onsubmit="return confirm('Delete this account permanently?');">
+                            <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Delete</button>
+                        </form>
+                    </div>
+                </details>
+                {% endif %}
+                {% endfor %}
+                
+                {% if managed_accounts|selectattr('role', 'equalto', 'student')|list|length == 0 %}
+                <div class="text-center py-6 text-gray-500 text-sm">No student accounts</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- MERCHANTS Section -->
+        <div class="bg-theme-black-surface border border-purple-500/30 rounded-2xl p-5 relative overflow-hidden">
+            <div class="absolute -top-8 -right-8 w-24 h-24 bg-purple-500 rounded-full blur-[50px] opacity-10"></div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
+                    <span class="text-xl">🏪</span>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-lg">Merchants</h4>
+                    <p class="text-xs text-gray-500">{{ managed_accounts|selectattr('role', 'equalto', 'merchant')|list|length }} members</p>
+                </div>
+            </div>
+            
+            <div class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                {% for account in managed_accounts %}
+                {% if account.role == 'merchant' %}
+                <details class="bg-black/30 border border-theme-black-border rounded-xl p-3 group">
+                    <summary class="cursor-pointer flex items-center justify-between">
+                        <span class="font-bold text-white text-sm">{{ account.username }}</span>
+                        <span class="text-xs px-2 py-1 rounded-full {{ 'bg-green-500/20 text-green-400' if account.is_approved else 'bg-yellow-500/20 text-yellow-400' }}">
+                            {{ 'Approved' if account.is_approved else 'Pending' }}
+                        </span>
+                    </summary>
+
+                    <div class="mt-3 pt-3 border-t border-theme-black-border">
+                        <form action="{{ url_for('main.update_account', user_id=account.id) }}" method="POST" class="space-y-2">
+                            <input type="text" name="full_name" value="{{ account.profile.full_name if account.profile else account.username }}" placeholder="Full name"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="shop_name" value="{{ account.profile.shop_name if account.profile else '' }}" placeholder="Shop name"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                            <input type="text" name="owner_name" value="{{ account.profile.owner_name if account.profile else '' }}" placeholder="Owner name"
+                                class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <button type="submit" class="bg-purple-500 hover:bg-purple-400 text-white font-bold py-2 px-3 rounded-lg text-xs">Update</button>
+                                {% if not account.is_approved %}
+                                <a href="{{ url_for('main.approve_user', user_id=account.id) }}" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Approve</a>
+                                {% endif %}
+                            </div>
+                        </form>
+
+                        <form class="mt-2" action="{{ url_for('main.delete_account', user_id=account.id) }}" method="POST" onsubmit="return confirm('Delete this account permanently?');">
+                            <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-3 rounded-lg text-xs">Delete</button>
+                        </form>
+                    </div>
+                </details>
+                {% endif %}
+                {% endfor %}
+                
+                {% if managed_accounts|selectattr('role', 'equalto', 'merchant')|list|length == 0 %}
+                <div class="text-center py-6 text-gray-500 text-sm">No merchant accounts</div>
+                {% endif %}
+            </div>
+        </div>
+
     </div>
     {% else %}
     <div class="text-center py-8 text-gray-500">
