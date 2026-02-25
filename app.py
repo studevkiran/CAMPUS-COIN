@@ -171,6 +171,106 @@ def health():
         }
     }
 
+@main.route('/admin/seed-database')
+def seed_database_now():
+    """One-time endpoint to seed database with users"""
+    from werkzeug.security import generate_password_hash
+    try:
+        # Define users same as seed_users.py
+        users = [
+            ("Chirag Modi", "bank", "8080053822"),
+            ("Dr. Chandrajit Mohan", "lecturer", None),
+            ("Arvind G", "lecturer", None),
+            ("Shivaprasad D L", "lecturer", None),
+            ("Suchithra N", "lecturer", None),
+            ("Minu B V", "lecturer", None),
+            ("Yashaswini K", "lecturer", None),
+            ("Abhilasha C", "lecturer", None),
+            ("Yashaswini B", "lecturer", None),
+            ("KIRAN", "student", None),
+            ("Vidyashree C", "student", None),
+            ("Sunil V", "student", None),
+            ("Kushal", "student", None),
+            ("Rudani Jay Kumar", "student", None),
+            ("Library", "merchant", None),
+            ("Canteen", "merchant", None),
+            ("Stationary", "merchant", None),
+            ("Event", "merchant", None)
+        ]
+        
+        default_password = "123456"
+        default_hashed = generate_password_hash(default_password, method='pbkdf2:sha256')
+        
+        created = []
+        updated = []
+        existing = []
+        
+        for user_data in users:
+            username = user_data[0]
+            role = user_data[1]
+            custom_password = user_data[2] if len(user_data) > 2 else None
+            
+            if custom_password:
+                hashed_pw = generate_password_hash(custom_password, method='pbkdf2:sha256')
+                password_display = custom_password
+            else:
+                hashed_pw = default_hashed
+                password_display = default_password
+            
+            existing_user = User.query.filter_by(username=username).first()
+            if not existing_user:
+                new_user = User(
+                    username=username,
+                    password=hashed_pw,
+                    role=role,
+                    is_approved=True
+                )
+                db.session.add(new_user)
+                created.append(f"{username} ({role})")
+            else:
+                if custom_password:
+                    existing_user.password = hashed_pw
+                    existing_user.is_approved = True
+                    updated.append(f"{username} - password updated")
+                else:
+                    existing.append(f"{username} ({role})")
+        
+        db.session.commit()
+        
+        return {
+            'status': 'success',
+            'message': 'Database seeded successfully!',
+            'created': created,
+            'updated': updated,
+            'already_existed': existing,
+            'total_users': User.query.count(),
+            'next_step': 'Go to /login and try: Chirag Modi / 8080053822'
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        return {'status': 'error', 'message': str(e)}, 500
+
+@main.route('/admin/check-users')
+def check_users():
+    """Debug endpoint to check what users exist"""
+    try:
+        all_users = User.query.all()
+        chirag = User.query.filter_by(username='Chirag Modi').first()
+        
+        return {
+            'total_users': len(all_users),
+            'users': [{'username': u.username, 'role': u.role, 'approved': u.is_approved} for u in all_users],
+            'chirag_modi_exists': chirag is not None,
+            'chirag_details': {
+                'username': chirag.username,
+                'role': chirag.role,
+                'approved': chirag.is_approved
+            } if chirag else None
+        }
+    except Exception as e:
+        return {'status': 'error', 'message': str(e)}, 500
+
 
 @main.route('/dashboard', methods=['GET', 'POST'])
 @login_required
