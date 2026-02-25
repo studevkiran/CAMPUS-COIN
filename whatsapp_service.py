@@ -89,29 +89,25 @@ class WhatsAppService:
         try:
             phone = self.format_phone_number(user_data.get('mobile'))
             name = user_data.get('name')
-            username = user_data.get('username')
-            role = user_data.get('role', 'User')
             
-            message = f"""✅ *ACCOUNT APPROVED*
-
-Hi {name}, 👋
-
-Your CampusCoin account has been approved by the Blockchain Centre!
-
-📋 *Account Details:*
-👤 Name: {name}
-🆔 Username: {username}
-👔 Role: {role.title()}
-
-🔗 Login now: {self.base_url}/login
-
-Welcome to CampusCoin MET! 🪙"""
-            
-            return self._send_message(phone, name, message, 'approval')
+            # Pass full user_data to template method
+            return self._send_message_template(phone, user_data, 'approval')
             
         except Exception as e:
             logger.error(f"❌ Error sending approval confirmation: {str(e)}")
             return {'success': False, 'error': str(e)}
+    
+    def _send_message_template(self, phone, user_data, message_type):
+        """Internal method to send template message via configured provider"""
+        logger.info(f"📱 Sending {message_type} WhatsApp template to {phone}")
+        
+        # Apply rate limiting
+        self.rate_limiter.wait()
+        
+        if self.provider == 'infobip':
+            return self._send_template_infobip(phone, user_data, message_type)
+        else:
+            return {'success': False, 'error': 'Template not supported for this provider'}
     
     def send_payment_confirmation(self, transaction_data):
         """Send WhatsApp when student receives MET tokens"""
@@ -121,29 +117,9 @@ Welcome to CampusCoin MET! 🪙"""
         
         try:
             phone = self.format_phone_number(transaction_data.get('mobile'))
-            name = transaction_data.get('name')
-            amount = transaction_data.get('amount', 0)
-            from_user = transaction_data.get('from_user', 'Blockchain Centre')
-            new_balance = transaction_data.get('new_balance', 0)
-            transaction_id = transaction_data.get('transaction_id', 'N/A')
             
-            message = f"""💰 *PAYMENT RECEIVED*
-
-Hi {name}, 👋
-
-You have received MET tokens!
-
-📋 *Transaction Details:*
-💵 Amount: {amount} MET
-👤 From: {from_user}
-🆔 Transaction ID: {transaction_id}
-💼 New Balance: {new_balance} MET
-
-🔗 View dashboard: {self.base_url}/dashboard
-
-Thank you for using CampusCoin MET! 🪙"""
-            
-            return self._send_message(phone, name, message, 'payment')
+            # Use template API
+            return self._send_message_template(phone, transaction_data, 'payment')
             
         except Exception as e:
             logger.error(f"❌ Error sending payment confirmation: {str(e)}")
@@ -157,29 +133,9 @@ Thank you for using CampusCoin MET! 🪙"""
         
         try:
             phone = self.format_phone_number(payment_data.get('mobile'))
-            merchant_name = payment_data.get('merchant_name')
-            amount = payment_data.get('amount', 0)
-            customer_name = payment_data.get('customer_name', 'Student')
-            new_balance = payment_data.get('new_balance', 0)
-            transaction_id = payment_data.get('transaction_id', 'N/A')
             
-            message = f"""🛒 *PAYMENT RECEIVED*
-
-Hi {merchant_name}, 👋
-
-You have received a payment in MET tokens!
-
-📋 *Transaction Details:*
-💵 Amount: {amount} MET
-👤 From: {customer_name}
-🆔 Transaction ID: {transaction_id}
-💼 New Balance: {new_balance} MET
-
-🔗 View dashboard: {self.base_url}/merchant-dashboard
-
-Thank you for accepting CampusCoin MET! 🪙"""
-            
-            return self._send_message(phone, merchant_name, message, 'merchant_payment')
+            # Use template API
+            return self._send_message_template(phone, payment_data, 'merchant_payment')
             
         except Exception as e:
             logger.error(f"❌ Error sending merchant payment notification: {str(e)}")
@@ -193,27 +149,9 @@ Thank you for accepting CampusCoin MET! 🪙"""
         
         try:
             phone = self.format_phone_number(reward_data.get('mobile'))
-            name = reward_data.get('name')
-            amount = reward_data.get('amount', 0)
-            reason = reward_data.get('reason', 'Outstanding work')
-            new_balance = reward_data.get('new_balance', 0)
             
-            message = f"""🎉 *REWARD APPROVED*
-
-Hi {name}, 👋
-
-Your reward request has been approved!
-
-📋 *Reward Details:*
-💵 Amount: {amount} MET
-📝 Reason: {reason}
-💼 New Balance: {new_balance} MET
-
-🔗 View dashboard: {self.base_url}/lecturer-dashboard
-
-Congratulations! 🎊"""
-            
-            return self._send_message(phone, name, message, 'reward')
+            # Use template API
+            return self._send_message_template(phone, reward_data, 'reward')
             
         except Exception as e:
             logger.error(f"❌ Error sending reward notification: {str(e)}")
@@ -234,7 +172,13 @@ Congratulations! 🎊"""
             return {'success': False, 'error': 'Unknown provider'}
     
     def _send_via_infobip(self, phone, name, message, message_type):
-        """Send via Infobip API with retry logic"""
+        """Send via Infobip API with retry logic - Using TEMPLATE messages"""
+        
+        # Use template API for approved templates
+        if message_type == 'approval':
+            return self._send_template_infobip(phone, name, message_type)
+        
+        # Fallback to text API for other message types (requires session)
         url = f"https://{self.infobip_base_url}/whatsapp/1/message/text"
         
         headers = {
@@ -291,6 +235,108 @@ Congratulations! 🎊"""
                 time.sleep(2 ** attempt)
         
         return {'success': False, 'error': 'Max retries exceeded'}
+    
+    def _send_template_infobip(self, phone, user_data, message_type):
+        """Send via Infobip Template API (for approved templates)"""
+        url = f"https://{self.infobip_base_url}/whatsapp/1/message/template"
+        
+        headers = {
+            'Authorization': f'App {self.infobip_api_key}',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+        
+        # Extract data based on message type
+        if message_type == 'approval':
+            name = user_data.get('name', 'User')
+            username = user_data.get('username', 'N/A')
+            role = user_data.get('role', 'User')
+            
+            template_name = 'campuscoin_approval'
+            placeholders = [name, username, role]
+            image_url = 'https://res.cloudinary.com/dnai1dz03/image/upload/v1771841905/Gemini_Generated_Image_29dz3i29dz3i29dz_1_ackg52.png'
+            
+        elif message_type == 'payment':
+            name = user_data.get('name', 'User')
+            amount = str(user_data.get('amount', 0))
+            from_user = user_data.get('from_user', 'System')
+            txn_id = user_data.get('transaction_id', 'N/A')
+            balance = str(user_data.get('new_balance', 0))
+            
+            template_name = 'campuscoin_payment'
+            placeholders = [name, amount, from_user, txn_id, balance]
+            image_url = 'https://res.cloudinary.com/dnai1dz03/image/upload/v1771841912/Gemini_Generated_Image_nli0p7nli0p7nli0_1_1_aoemtr.png'
+            
+        elif message_type == 'merchant_payment':
+            merchant_name = user_data.get('merchant_name', 'Merchant')
+            amount = str(user_data.get('amount', 0))
+            customer_name = user_data.get('customer_name', 'Student')
+            txn_id = user_data.get('transaction_id', 'N/A')
+            balance = str(user_data.get('new_balance', 0))
+            
+            template_name = 'campuscoin_merchant'
+            placeholders = [merchant_name, amount, customer_name, txn_id, balance]
+            image_url = 'https://res.cloudinary.com/dnai1dz03/image/upload/v1771841912/Gemini_Generated_Image_nli0p7nli0p7nli0_1_1_aoemtr.png'
+            
+        elif message_type == 'reward':
+            name = user_data.get('name', 'User')
+            amount = str(user_data.get('amount', 0))
+            reason = user_data.get('reason', 'Outstanding work')
+            balance = str(user_data.get('new_balance', 0))
+            
+            template_name = 'campuscoin_reward'
+            placeholders = [name, amount, reason, balance]
+            image_url = 'https://res.cloudinary.com/dnai1dz03/image/upload/v1771841905/Gemini_Generated_Image_29dz3i29dz3i29dz_1_ackg52.png'
+            
+        else:
+            return {'success': False, 'error': f'Template not configured for message type: {message_type}'}
+        
+        # Build template data with IMAGE header
+        template_data = {
+            'header': {
+                'type': 'IMAGE',
+                'mediaUrl': image_url
+            },
+            'body': {
+                'placeholders': placeholders
+            }
+        }
+        
+        payload = {
+            'messages': [{
+                'from': self.infobip_whatsapp_number,
+                'to': phone,
+                'content': {
+                    'templateName': template_name,
+                    'templateData': template_data,
+                    'language': 'en'
+                }
+            }]
+        }
+        
+        try:
+            response = requests.post(url, json=payload, headers=headers, timeout=10)
+            result = response.json()
+            
+            logger.info(f"📥 Infobip Template Response Status: {response.status_code}")
+            
+            if not response.ok:
+                error_msg = result.get('requestError', {}).get('serviceException', {}).get('text', 'Unknown error')
+                raise Exception(f"Infobip Template API error: {error_msg}")
+            
+            logger.info(f"✅ WhatsApp template '{template_name}' sent successfully via Infobip")
+            return {
+                'success': True,
+                'provider': 'infobip',
+                'to': phone,
+                'message_type': message_type,
+                'template': template_name,
+                'response': result
+            }
+            
+        except Exception as e:
+            logger.error(f"❌ Template send failed: {str(e)}")
+            return {'success': False, 'error': str(e)}
     
     def _send_via_gupshup(self, phone, name, message, message_type):
         """Send via Gupshup API"""
