@@ -7,9 +7,9 @@ def seed_users():
         # Define users: (Username, Role, Custom_Password)
         # Format: (username, role, password) - if password is None, use default
         users = [
-            # Bank Admins
-            ("Blockchain Centre", "bank", None),
-            ("Chirag Modi", "bank", "8080053822"),  # Custom password: his phone number
+            # Bank Admin
+            # ("Blockchain Centre", "bank", None),  # REMOVED - Only Chirag Modi as admin
+            ("Chirag Modi", "bank", "8080053822"),  # Bank Administrator - Custom password: his phone number
             
             # Lecturers (including former Principal - now Senior Lecturer)
             ("Dr. Chandrajit Mohan", "lecturer", None),
