@@ -627,16 +627,16 @@ def lecturer_dashboard():
             else:
                 # Create blockchain transaction
                 tx_data = {
-                    \"to\": student.username,
-                    \"from\": current_user.username,
-                    \"amount\": amount,
-                    \"type\": \"LECTURER_REWARD\",
-                    \"reason\": reason,
-                    \"lecturer\": current_user.username,
-                    \"timestamp\": time.time()
+                    "to": student.username,
+                    "from": current_user.username,
+                    "amount": amount,
+                    "type": "LECTURER_REWARD",
+                    "reason": reason,
+                    "lecturer": current_user.username,
+                    "timestamp": time.time()
                 }
                 get_blockchain().create_transaction(tx_data)
-                get_blockchain().mine_pending_transactions(mining_reward_address=\"Blockchain Centre\")
+                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
                 
                 # Update balances
                 current_user.coins -= amount
