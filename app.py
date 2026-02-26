@@ -369,20 +369,29 @@ def bank_dashboard():
     if request.method == 'POST':
         action = request.form.get('action')
         
-        # Action: Direct Mint (Legacy/Emergency)
-        if action == 'mint':
-            recipient = request.form.get('recipient')
+        # Action: Mint to Reserve (Central Bank Authority)
+        if action == 'mint_reserve':
             amount = int(request.form.get('amount'))
-            user = User.query.filter_by(username=recipient).first()
-            if user:
-                tx_data = { "to": recipient, "from": "Blockchain Centre", "amount": amount, "type": "MINT_ALLOCATION", "timestamp": time.time() }
-                edu_chain.create_transaction(tx_data)
-                edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
-                user.coins += amount
-                db.session.commit()
-                flash(f'Minted {amount} MET to {recipient}.', 'success')
-            else:
-                flash('Recipient not found.', 'danger')
+            purpose = request.form.get('purpose', 'Reserve Expansion')
+            
+            # Create blockchain transaction showing mint
+            tx_data = { 
+                "to": current_user.username, 
+                "from": "MINT", 
+                "amount": amount, 
+                "type": "MINT_TO_RESERVE",
+                "purpose": purpose,
+                "timestamp": time.time() 
+            }
+            edu_chain.create_transaction(tx_data)
+            edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+            
+            # Increase bank reserve
+            current_user.coins += amount
+            db.session.commit()
+            
+            flash(f'✅ Successfully minted {amount} MET to reserve. Purpose: {purpose}', 'success')
+            return redirect(url_for('main.bank_dashboard'))
 
         # Action: Release Funds for Approved Request
         # Removed 'release' action - now handled by approve-request route

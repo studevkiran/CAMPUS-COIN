@@ -54,6 +54,10 @@
         <ul class="text-sm text-gray-400 space-y-2">
             <li class="flex items-start gap-2">
                 <span class="text-green-400 mt-1">✓</span>
+                <span><strong>Minting Authority:</strong> Blockchain Centre can mint new coins to increase reserve (no payment required)</span>
+            </li>
+            <li class="flex items-start gap-2">
+                <span class="text-green-400 mt-1">✓</span>
                 <span><strong>Purchase Validation:</strong> Students can only buy coins if Bank Reserve ≥ Purchase Amount</span>
             </li>
             <li class="flex items-start gap-2">
@@ -98,49 +102,61 @@
     <!-- Minting Console -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
         <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🖨️ Mint & Allocate MET</h3>
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">🖨️ Mint New MET Coins</h3>
+        <p class="text-gray-400 text-sm mb-4">Create new coins and add them to your reserve. No payment required - you are the central authority.</p>
 
         <form action="{{ url_for('main.bank_dashboard') }}" method="POST" class="space-y-4">
-            <input type="hidden" name="action" value="mint">
+            <input type="hidden" name="action" value="mint_reserve">
             <div>
-                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Lecturer
-                    Username</label>
-                <input type="text" name="recipient" placeholder="e.g. ProfSmith" required
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Mint Amount (MET)</label>
+                <input type="number" name="amount" placeholder="e.g. 5000" required min="1" step="1"
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
             <div>
-                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Amount (MET)</label>
-                <input type="number" name="amount" placeholder="5000" required
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Purpose (Optional)</label>
+                <input type="text" name="purpose" placeholder="e.g. Reserve Expansion"
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
             <button type="submit"
                 class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.2)]">
-                Authorize Transfer
+                🖨️ Mint to Reserve
             </button>
         </form>
     </div>
 
-    <!-- Recent Transfers -->
+    <!-- Recent Reserve Activity -->
     <div class="glass-panel p-6 rounded-2xl">
-        <h3 class="text-xl font-bold mb-6">📜 Minting & Top-up Ledger</h3>
-        <div class="divide-y divide-theme-black-border">
-            {% for block in blockchain[::-1] %}
+        <h3 class="text-xl font-bold mb-6">📜 Recent Reserve Activities</h3>
+        <div class="divide-y divide-theme-black-border max-h-96 overflow-y-auto">
+            {% for block in blockchain[::-1][:5] %}
             {% for tx in block.transactions %}
-            {% if tx['from'] == 'Blockchain Centre' or tx['from'] == 'Blockchain Centre Reserve' or tx['from'] == name %}
+            {% if (tx['from'] == 'MINT' and tx['to'] == name) or (tx['from'] == name) or tx.get('type') == 'TOPUP_PURCHASE' %}
             <div class="py-3 flex justify-between items-center">
                 <div>
-                    <p class="text-white font-bold">To: {{ tx.to }}</p>
+                    <p class="text-white font-bold">
+                        {% if tx['from'] == 'MINT' %}
+                        <span class="text-green-400">🖨️ MINTED</span> +{{ tx.amount }} MET
+                        {% elif tx.get('type') == 'TOPUP_PURCHASE' %}
+                        <span class="text-blue-400">💰 PURCHASE</span> {{ tx.to }}
+                        {% else %}
+                        <span class="text-purple-400">📤 SENT</span> {{ tx.to }}
+                        {% endif %}
+                    </p>
                     <p class="text-xs text-gray-500">
-                        {% if tx.get('type') == 'TOPUP_PURCHASE' %}
-                        Wallet Top-up
+                        {% if tx.get('purpose') %}
+                        {{ tx.get('purpose') }}
+                        {% elif tx.get('type') == 'TOPUP_PURCHASE' %}
+                        Student Purchase (-{{ tx.amount }} from reserve)
                         {% elif tx.get('type') == 'LECTURER_REWARD' %}
                         Lecturer Reward
                         {% else %}
-                        MINT Allocation
+                        Reserve Transaction
                         {% endif %}
                     </p>
                 </div>
-                <span class="text-theme-yellow font-bold">+{{ tx.amount }} MET</span>
+                <span class="{% if tx['from'] == 'MINT' %}text-green-400{% elif tx['from'] == name %}text-red-400{% else %}text-blue-400{% endif %} font-bold font-mono">
+                    {% if tx['from'] == 'MINT' %}+{% elif tx['from'] == name %}-{% else %}-{% endif %}{{ tx.amount }} MET
+                </span>
             </div>
             {% endif %}
             {% endfor %}
