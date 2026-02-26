@@ -35,8 +35,7 @@ COIN_PACKAGES = {
 @login_required
 def buy_coins():
     """Display coin purchase page"""
-    return render_template('buy_coins.html', 
-                         packages=COIN_PACKAGES)
+    return render_template('buy_coins.html')
 
 @payment.route('/create-order', methods=['POST'])
 @login_required
