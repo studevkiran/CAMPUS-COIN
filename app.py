@@ -378,94 +378,101 @@ def bank_dashboard():
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
     
-    if request.method == 'POST':
-        action = request.form.get('action')
-        
-        # Action: Mint to Reserve (Central Bank Authority)
-        if action == 'mint_reserve':
-            amount = int(request.form.get('amount'))
-            purpose = request.form.get('purpose', 'Reserve Expansion')
-            
-            # Create blockchain transaction showing mint
-            tx_data = { 
-                "to": current_user.username, 
-                "from": "MINT", 
-                "amount": amount, 
-                "type": "MINT_TO_RESERVE",
-                "purpose": purpose,
-                "timestamp": time.time() 
-            }
-            get_blockchain().create_transaction(tx_data)
-            get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
-            
-            # Increase bank reserve
-            current_user.coins += amount
-            db.session.commit()
-            
-            flash(f'✅ Successfully minted {amount} MET to reserve. Purpose: {purpose}', 'success')
-            return redirect(url_for('main.bank_dashboard'))
-
-        # Action: Release Funds for Approved Request
-        # Removed 'release' action - now handled by approve-request route
-
-    pending_users = User.query.filter_by(is_approved=False).all()
-    pending_users = [u for u in pending_users if u.role != 'bank']
-
-    managed_accounts = User.query.filter(User.role.in_(['student', 'lecturer', 'merchant'])).all()
-    
-    # Fetch Pending Requests for Approval
-    pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
-    
-    # Fetch Pending Settlement Requests from Merchants
     try:
-        from models import SettlementRequest
-        pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
-    except Exception as e:
-        # Table doesn't exist yet - graceful degradation
+        if request.method == 'POST':
+            action = request.form.get('action')
+            
+            # Action: Mint to Reserve (Central Bank Authority)
+            if action == 'mint_reserve':
+                amount = int(request.form.get('amount'))
+                purpose = request.form.get('purpose', 'Reserve Expansion')
+                
+                # Create blockchain transaction showing mint
+                tx_data = { 
+                    "to": current_user.username, 
+                    "from": "MINT", 
+                    "amount": amount, 
+                    "type": "MINT_TO_RESERVE",
+                    "purpose": purpose,
+                    "timestamp": time.time() 
+                }
+                get_blockchain().create_transaction(tx_data)
+                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+                
+                # Increase bank reserve
+                current_user.coins += amount
+                db.session.commit()
+                
+                flash(f'✅ Successfully minted {amount} MET to reserve. Purpose: {purpose}', 'success')
+                return redirect(url_for('main.bank_dashboard'))
+
+            # Action: Release Funds for Approved Request
+            # Removed 'release' action - now handled by approve-request route
+
+        pending_users = User.query.filter_by(is_approved=False).all()
+        pending_users = [u for u in pending_users if u.role != 'bank']
+
+        managed_accounts = User.query.filter(User.role.in_(['student', 'lecturer', 'merchant'])).all()
+        
+        # Fetch Pending Requests for Approval
+        pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
+        
+        # Fetch Pending Settlement Requests from Merchants
         pending_settlements = []
-        print(f"SettlementRequest table not found: {e}")
+        try:
+            from models import SettlementRequest
+            pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
+        except Exception as e:
+            # Table doesn't exist yet - graceful degradation
+            print(f"SettlementRequest table not found: {e}")
 
-    # 📊 SMART CONTRACT DATA
-    bank_reserve = current_user.coins  # Chirag Modi's reserve
-    all_users = User.query.all()
-    
-    # Calculate circulating supply (all coins in user wallets except bank)
-    circulating_supply = sum(user.coins for user in all_users if user.role != 'bank')
-    
-    # Total supply = Reserve + Circulating
-    total_supply = bank_reserve + circulating_supply
-    
-    # Calculate total transactions on blockchain
-    total_transactions = sum(len(block.transactions) for block in get_blockchain().chain)
-    
-    # Calculate user distribution
-    student_count = len([u for u in all_users if u.role == 'student'])
-    lecturer_count = len([u for u in all_users if u.role == 'lecturer'])
-    merchant_count = len([u for u in all_users if u.role == 'merchant'])
-    
-    smart_contract = {
-        'bank_reserve': bank_reserve,
-        'circulating_supply': circulating_supply,
-        'total_supply': total_supply,
-        'total_transactions': total_transactions,
-        'total_users': len(all_users) - 1,  # Exclude bank itself
-        'students': student_count,
-        'lecturers': lecturer_count,
-        'merchants': merchant_count,
-        'blockchain_height': len(get_blockchain().chain),
-        'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
-    }
+        # 📊 SMART CONTRACT DATA
+        bank_reserve = current_user.coins  # Chirag Modi's reserve
+        all_users = User.query.all()
+        
+        # Calculate circulating supply (all coins in user wallets except bank)
+        circulating_supply = sum(user.coins for user in all_users if user.role != 'bank')
+        
+        # Total supply = Reserve + Circulating
+        total_supply = bank_reserve + circulating_supply
+        
+        # Calculate total transactions on blockchain
+        total_transactions = sum(len(block.transactions) for block in get_blockchain().chain)
+        
+        # Calculate user distribution
+        student_count = len([u for u in all_users if u.role == 'student'])
+        lecturer_count = len([u for u in all_users if u.role == 'lecturer'])
+        merchant_count = len([u for u in all_users if u.role == 'merchant'])
+        
+        smart_contract = {
+            'bank_reserve': bank_reserve,
+            'circulating_supply': circulating_supply,
+            'total_supply': total_supply,
+            'total_transactions': total_transactions,
+            'total_users': len(all_users) - 1,  # Exclude bank itself
+            'students': student_count,
+            'lecturers': lecturer_count,
+            'merchants': merchant_count,
+            'blockchain_height': len(get_blockchain().chain),
+            'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
+        }
 
-    return render_template(
-        'bank_dashboard.html',
-        name=current_user.username,
-        blockchain=get_blockchain().chain,
-        pending_users=pending_users,
-        pending_requests=pending_requests,
-        pending_settlements=pending_settlements,
-        managed_accounts=managed_accounts,
-        smart_contract=smart_contract
-    )
+        return render_template(
+            'bank_dashboard.html',
+            name=current_user.username,
+            blockchain=get_blockchain().chain,
+            pending_users=pending_users,
+            pending_requests=pending_requests,
+            pending_settlements=pending_settlements,
+            managed_accounts=managed_accounts,
+            smart_contract=smart_contract
+        )
+    except Exception as e:
+        print(f"Bank dashboard error: {e}")
+        import traceback
+        traceback.print_exc()
+        flash('An error occurred loading the bank dashboard. Please try again.', 'danger')
+        return redirect(url_for('main.index'))
 
 @main.route('/bank/approve/<int:user_id>')
 @login_required
