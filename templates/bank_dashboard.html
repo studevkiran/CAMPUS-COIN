@@ -278,13 +278,23 @@
                         <td class="py-4 px-4 text-gray-400 italic">{{ req.reason }}</td>
                         <td class="py-4 px-4 text-xs text-gray-500">{{ req.timestamp.strftime('%Y-%m-%d') }}</td>
                         <td class="py-4 px-4 text-right">
-                            <a href="{{ url_for('main.bank_approve_request', request_id=req.id) }}"
-                                class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                Approve
-                            </a>
+                            <div class="flex gap-2 justify-end">
+                                <a href="{{ url_for('main.bank_approve_request', request_id=req.id) }}"
+                                    class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Approve
+                                </a>
+                                <a href="{{ url_for('main.bank_reject_request', request_id=req.id) }}"
+                                    onclick="return confirm('Reject this reward request?')"
+                                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-red-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                    Reject
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -319,13 +329,23 @@
                         <th class="pb-3 px-4">Role</th>
                         <th class="pb-3 px-4">Contact</th>
                         <th class="pb-3 px-4 text-right">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% for user in pending_users %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-4 px-4 text-white font-bold">{{ user.username }}</td>
-                        <td class="py-4 px-4 text-gray-300">{{ user.profile.full_name if user.profile else '-' }}</td>
+                    </tr>div class="flex gap-2 justify-end">
+                                <a href="{{ url_for('main.approve_user', user_id=user.id) }}"
+                                    class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Approve
+                                </a>
+                                <a href="{{ url_for('main.reject_user', user_id=user.id) }}"
+                                    onclick="return confirm('Reject and delete this user account?')"
+                                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-red-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                    Reject
+                                </a>
+                            </divss="py-4 px-4 text-gray-300">{{ user.profile.full_name if user.profile else '-' }}</td>
                         <td class="py-4 px-4 text-gray-300 capitalize">{{ user.role }}</td>
                         <td class="py-4 px-4 text-gray-400 text-sm">{{ user.profile.email if user.profile else '-' }}</td>
                         <td class="py-4 px-4 text-right">

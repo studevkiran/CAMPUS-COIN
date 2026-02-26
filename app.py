@@ -481,6 +481,19 @@ def approve_user(user_id):
     
     return redirect(url_for('main.bank_dashboard'))
 
+@main.route('/bank/reject/<int:user_id>')
+@login_required
+def reject_user(user_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index'))
+    user = User.query.get(user_id)
+    if user:
+        # Delete the user account (rejection)
+        username = user.username
+        db.session.delete(user)
+        db.session.commit()
+        flash(f'User {username} has been rejected and removed.', 'warning')
+    return redirect(url_for('main.bank_dashboard'))
+
 @main.route('/bank/account/<int:user_id>/update', methods=['POST'])
 @login_required
 def update_account(user_id):
@@ -576,6 +589,18 @@ def bank_approve_request(request_id):
             print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
     return redirect(url_for('main.bank_dashboard'))
 
+@main.route('/bank/reject-request/<int:request_id>')
+@login_required
+def bank_reject_request(request_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index'))
+    
+    req = TransactionRequest.query.get(request_id)
+    if req and req.status == 'PENDING':
+        req.status = 'REJECTED'
+        db.session.commit()
+        flash(f'Rejected: {req.amount} MET request from {req.lecturer.username} for {req.student.username}', 'warning')
+    return redirect(url_for('main.bank_dashboard'))
+
 @main.route('/lecturer', methods=['GET', 'POST'])
 @login_required
 def lecturer_dashboard():
@@ -584,14 +609,43 @@ def lecturer_dashboard():
         return redirect(url_for('main.index'))
 
     if request.method == 'POST':
+        action = request.form.get('action', 'reward')  # Default to request approval flow
         recipient = request.form.get('recipient')
         amount = int(request.form.get('amount'))
-        reason = request.form.get('reason')
+        reason = request.form.get('reason', '')
         
         student = User.query.filter_by(username=recipient).first()
         
-        if student:
-            # NEW FLOW: Create Request instead of direct transfer
+        if not student:
+            flash('Student not found.', 'danger')
+        elif student.role != 'student':
+            flash('Recipient must be a student.', 'danger')
+        elif action == 'reward_direct':
+            # NEW: Direct blockchain payment from lecturer's coins
+            if current_user.coins < amount:
+                flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
+            else:
+                # Create blockchain transaction
+                tx_data = {
+                    \"to\": student.username,
+                    \"from\": current_user.username,
+                    \"amount\": amount,
+                    \"type\": \"LECTURER_REWARD\",
+                    \"reason\": reason,
+                    \"lecturer\": current_user.username,
+                    \"timestamp\": time.time()
+                }
+                get_blockchain().create_transaction(tx_data)
+                get_blockchain().mine_pending_transactions(mining_reward_address=\"Blockchain Centre\")
+                
+                # Update balances
+                current_user.coins -= amount
+                student.coins += amount
+                db.session.commit()
+                
+                flash(f'Successfully rewarded {amount} MET to {student.username}!', 'success')
+        else:
+            # EXISTING: Create Request for Blockchain Centre approval
             new_req = TransactionRequest(
                 lecturer_id=current_user.id,
                 student_id=student.id,
@@ -603,8 +657,6 @@ def lecturer_dashboard():
             db.session.commit()
             
             flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
-        else:
-            flash('Student not found.', 'danger')
 
     return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain)
 
