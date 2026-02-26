@@ -15,14 +15,12 @@ import hashlib
 
 payment = Blueprint('payment', __name__)
 
-# Blockchain instance (lazily initialized with database persistence)
-_blockchain = None
+# Blockchain instance (will be loaded from DB within request context)
+_blockchain = Blockchain(db=db)
 
 def get_blockchain():
-    """Get or create blockchain instance with database persistence"""
-    global _blockchain
-    if _blockchain is None:
-        _blockchain = Blockchain(db=db)
+    """Get blockchain instance and ensure it's loaded from database"""
+    _blockchain.ensure_loaded()
     return _blockchain
 
 # Coin packages (amount in INR → coins)

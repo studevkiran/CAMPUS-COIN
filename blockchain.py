@@ -31,33 +31,39 @@ class Block:
 class Blockchain:
     def __init__(self, db=None):
         self.db = db  # Database connection for persistence
-        self.chain = []
+        self.chain = [self.create_genesis_block()]
         self.difficulty = 3
         self.pending_transactions = []
         self.mining_reward = 10
-        
-        # Load blockchain from database if available
-        if self.db:
+        self._loaded_from_db = False
+
+    def create_genesis_block(self):
+        return Block(0, time.time(), [], "0")
+    
+    def ensure_loaded(self):
+        """Lazy load blockchain from database on first access within request context"""
+        if not self._loaded_from_db and self.db:
             try:
                 self._load_from_database()
+                self._loaded_from_db = True
             except Exception as e:
-                print(f"Blockchain DB load failed (will use genesis): {e}")
-                # Fallback to genesis block if database loading fails
-                self.chain = [self.create_genesis_block()]
-        else:
-            # Fallback to in-memory genesis block
-            self.chain = [self.create_genesis_block()]
-
-    def try:
+                print(f"Blockchain DB load failed (using genesis): {e}")
+                self._loaded_from_db = True  # Don't retry forever
+    
+    def _load_from_database(self):
+        """Load blockchain from database - only called within request context"""
+        try:
             from models import BlockchainTransaction
             
             # Get all saved blocks from database
             saved_blocks = BlockchainTransaction.query.order_by(BlockchainTransaction.block_index).all()
             
             if not saved_blocks:
-                # No blockchain in database, create genesis block
-                self.chain = [self.create_genesis_block()]
+                # No blockchain in database, keep genesis block
+                print("No blockchain data in database, starting fresh")
                 return
+            
+            print(f"Loading {len(saved_blocks)} blockchain transactions from database...")
             
             # Reconstruct blockchain from database
             blocks_dict = {}
@@ -72,11 +78,7 @@ class Blockchain:
                 blocks_dict[saved_block.block_index]['transactions'].append(saved_block.to_dict())
             
             # Create Block objects
-            if 0 not in blocks_dict:
-                self.chain = [self.create_genesis_block()]
-            else:
-                self.chain = []
-            
+            self.chain = []
             for index in sorted(blocks_dict.keys()):
                 if index == 0:
                     self.chain.append(self.create_genesis_block())
@@ -90,35 +92,16 @@ class Blockchain:
                     )
                     block.hash = block_data['hash']
                     self.chain.append(block)
+                    
+            if not self.chain:
+                self.chain = [self.create_genesis_block()]
+            
+            print(f"Successfully loaded {len(self.chain)} blocks from database")
         except Exception as e:
             print(f"Error loading blockchain from database: {e}")
-            # Fallback to genesis block on any error
-            self.chain = [self.create_genesis_block()]
-                    'hash': saved_block.block_hash,
-                    'previous_hash': saved_block.previous_hash,
-                    'timestamp': saved_block.timestamp
-                }
-            blocks_dict[saved_block.block_index]['transactions'].append(saved_block.to_dict())
-        
-        # Create Block objects
-        if 0 not in blocks_dict:
-            self.chain = [self.create_genesis_block()]
-        else:
-            self.chain = []
-        
-        for index in sorted(blocks_dict.keys()):
-            if index == 0:
-                self.chain.append(self.create_genesis_block())
-            else:
-                block_data = blocks_dict[index]
-                block = Block(
-                    index=index,
-                    timestamp=block_data['timestamp'],
-                    transactions=block_data['transactions'],
-                    previous_hash=block_data['previous_hash']
-                )
-                block.hash = block_data['hash']
-                self.chain.append(block)
+            import traceback
+            traceback.print_exc()
+            # Keep genesis block on any error
     
     def _save_block_to_database(self, block):
         """Save a mined block to the database"""
@@ -152,6 +135,9 @@ class Blockchain:
         return self.chain[-1]
 
     def mine_pending_transactions(self, mining_reward_address):
+        # Ensure blockchain is loaded from database first
+        self.ensure_loaded()
+        
         # In a real crypto, miners select transactions. Here we take all.
         # Add a reward transaction for the miner
         reward_tx = {

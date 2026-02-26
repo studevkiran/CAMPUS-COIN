@@ -131,14 +131,12 @@ def format_timestamp(timestamp):
 # Initialize Network Simulator
 net_sim = NetworkSimulator()
 
-# Initialize Blockchain (will be loaded per-request with database persistence)
-edu_chain = None
+# Initialize Blockchain (in-memory, loads from DB on first use within request)
+edu_chain = Blockchain(db=db)
 
 def get_blockchain():
-    \"\"\"Get or create blockchain instance with database persistence\"\"\"
-    global edu_chain
-    if edu_chain is None:
-        edu_chain = Blockchain(db=db)
+    """Get blockchain instance and ensure it's loaded from database"""
+    edu_chain.ensure_loaded()
     return edu_chain
 
 app.register_blueprint(auth_blueprint)
