@@ -417,8 +417,13 @@ def bank_dashboard():
     pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
     
     # Fetch Pending Settlement Requests from Merchants
-    from models import SettlementRequest
-    pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
+    try:
+        from models import SettlementRequest
+        pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
+    except Exception as e:
+        # Table doesn't exist yet - graceful degradation
+        pending_settlements = []
+        print(f"SettlementRequest table not found: {e}")
 
     # 📊 SMART CONTRACT DATA
     bank_reserve = current_user.coins  # Chirag Modi's reserve
@@ -611,8 +616,16 @@ def bank_reject_request(request_id):
 def bank_approve_settlement(settlement_id):
     if current_user.role != 'bank': return redirect(url_for('main.index'))
     
-    from models import SettlementRequest
-    settlement = SettlementRequest.query.get(settlement_id)
+    try:
+        from models import SettlementRequest
+        settlement = SettlementRequest.query.get(settlement_id)
+    except Exception as e:
+        flash('Settlement feature not available yet.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
+    
+    if not settlement:
+        flash('Settlement request not found.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
     
     if settlement and settlement.status == 'PENDING':
         merchant = settlement.merchant
@@ -652,8 +665,16 @@ def bank_approve_settlement(settlement_id):
 def bank_reject_settlement(settlement_id):
     if current_user.role != 'bank': return redirect(url_for('main.index'))
     
-    from models import SettlementRequest
-    settlement = SettlementRequest.query.get(settlement_id)
+    try:
+        from models import SettlementRequest
+        settlement = SettlementRequest.query.get(settlement_id)
+    except Exception as e:
+        flash('Settlement feature not available yet.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
+    
+    if not settlement:
+        flash('Settlement request not found.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
     
     if settlement and settlement.status == 'PENDING':
         settlement.status = 'REJECTED'
@@ -774,8 +795,14 @@ def merchant_dashboard():
         flash('Access Denied.', 'danger')
         return redirect(url_for('main.index'))
     
-    from models import SettlementRequest
-    settlement_requests = SettlementRequest.query.filter_by(merchant_id=current_user.id).order_by(SettlementRequest.timestamp.desc()).all()
+    # Fetch settlement requests with error handling
+    try:
+        from models import SettlementRequest
+        settlement_requests = SettlementRequest.query.filter_by(merchant_id=current_user.id).order_by(SettlementRequest.timestamp.desc()).all()
+    except Exception as e:
+        # Table doesn't exist yet - graceful degradation
+        settlement_requests = []
+        print(f"SettlementRequest table not found: {e}")
     
     return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, settlement_requests=settlement_requests)
 
@@ -786,7 +813,11 @@ def merchant_settlement():
         flash('Access Denied.', 'danger')
         return redirect(url_for('main.index'))
     
-    from models import SettlementRequest
+    try:
+        from models import SettlementRequest
+    except Exception as e:
+        flash('Settlement feature not available yet. Please contact administrator.', 'danger')
+        return redirect(url_for('main.merchant_dashboard'))
     
     amount = int(request.form.get('amount'))
     notes = request.form.get('notes', '')
