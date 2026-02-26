@@ -115,7 +115,7 @@ def create_order():
             'currency': 'INR',
             'key_id': result['key_id'],
             'name': 'CampusCoin',
-            'description': f"{package['name']} - {coins} MET ({requested_mode.upper()} MODE)",
+            'description': f"{package_name} - {coins} MET ({requested_mode.upper()} MODE)",
             'prefill': {
                 'name': current_user.username,
                 'email': current_user.profile.email if current_user.profile else f"{current_user.username.lower().replace(' ', '')}@campus.edu"
