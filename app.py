@@ -378,6 +378,12 @@ def bank_dashboard():
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
     
+    pending_settlements = []
+    pending_users = []
+    pending_requests = []
+    managed_accounts = []
+    smart_contract = {}
+    
     try:
         if request.method == 'POST':
             action = request.form.get('action')
@@ -406,40 +412,39 @@ def bank_dashboard():
                 flash(f'✅ Successfully minted {amount} MET to reserve. Purpose: {purpose}', 'success')
                 return redirect(url_for('main.bank_dashboard'))
 
-            # Action: Release Funds for Approved Request
-            # Removed 'release' action - now handled by approve-request route
-
+        # Query database
+        print("Fetching pending users...")
         pending_users = User.query.filter_by(is_approved=False).all()
         pending_users = [u for u in pending_users if u.role != 'bank']
-
+        
+        print("Fetching managed accounts...")
         managed_accounts = User.query.filter(User.role.in_(['student', 'lecturer', 'merchant'])).all()
         
-        # Fetch Pending Requests for Approval
+        print("Fetching pending requests...")
         pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
         
         # Fetch Pending Settlement Requests from Merchants
-        pending_settlements = []
+        print("Fetching pending settlements...")
         try:
             from models import SettlementRequest
             pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
+            print(f"Found {len(pending_settlements)} pending settlements")
         except Exception as e:
-            # Table doesn't exist yet - graceful degradation
-            print(f"SettlementRequest table not found: {e}")
+            print(f"SettlementRequest table not found (expected): {e}")
+            pending_settlements = []
 
         # 📊 SMART CONTRACT DATA
-        bank_reserve = current_user.coins  # Chirag Modi's reserve
+        print("Calculating smart contract data...")
+        bank_reserve = current_user.coins
         all_users = User.query.all()
         
-        # Calculate circulating supply (all coins in user wallets except bank)
         circulating_supply = sum(user.coins for user in all_users if user.role != 'bank')
-        
-        # Total supply = Reserve + Circulating
         total_supply = bank_reserve + circulating_supply
         
-        # Calculate total transactions on blockchain
-        total_transactions = sum(len(block.transactions) for block in get_blockchain().chain)
+        print("Getting blockchain data...")
+        blockchain = get_blockchain()
+        total_transactions = sum(len(block.transactions) for block in blockchain.chain)
         
-        # Calculate user distribution
         student_count = len([u for u in all_users if u.role == 'student'])
         lecturer_count = len([u for u in all_users if u.role == 'lecturer'])
         merchant_count = len([u for u in all_users if u.role == 'merchant'])
@@ -449,18 +454,19 @@ def bank_dashboard():
             'circulating_supply': circulating_supply,
             'total_supply': total_supply,
             'total_transactions': total_transactions,
-            'total_users': len(all_users) - 1,  # Exclude bank itself
+            'total_users': len(all_users) - 1,
             'students': student_count,
             'lecturers': lecturer_count,
             'merchants': merchant_count,
-            'blockchain_height': len(get_blockchain().chain),
+            'blockchain_height': len(blockchain.chain),
             'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
         }
-
+        
+        print("Rendering template...")
         return render_template(
             'bank_dashboard.html',
             name=current_user.username,
-            blockchain=get_blockchain().chain,
+            blockchain=blockchain.chain,
             pending_users=pending_users,
             pending_requests=pending_requests,
             pending_settlements=pending_settlements,
@@ -468,10 +474,21 @@ def bank_dashboard():
             smart_contract=smart_contract
         )
     except Exception as e:
-        print(f"Bank dashboard error: {e}")
         import traceback
-        traceback.print_exc()
-        flash('An error occurred loading the bank dashboard. Please try again.', 'danger')
+        error_details = traceback.format_exc()
+        print(f"=== BANK DASHBOARD ERROR ===")
+        print(f"Error: {e}")
+        print(f"Traceback:\n{error_details}")
+        print(f"===========================")
+        
+        # Try to provide more context
+        try:
+            print(f"Current user: {current_user.username if current_user else 'None'}")
+            print(f"Current user role: {current_user.role if current_user else 'None'}")
+        except:
+            pass
+            
+        flash(f'Bank dashboard error: {str(e)}. Please contact administrator.', 'danger')
         return redirect(url_for('main.index'))
 
 @main.route('/bank/approve/<int:user_id>')
