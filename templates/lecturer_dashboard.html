@@ -26,6 +26,12 @@
             </svg>
             Direct Reward
         </button>
+        <button onclick="showTab('spend-coins')" id="tab-spend-coins" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Spend Coins
+        </button>
         <button onclick="showTab('reward-request')" id="tab-reward-request" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -78,7 +84,63 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
-                Send Reward Now
+     SPEND COINS TAB -->
+<div id="content-spend-coins" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-cyan-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-cyan-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+            </svg>
+            Pay Merchant (Canteen, Store, etc.)
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Use your MET balance to purchase items from campus merchants.</p>
+
+        <div class="mb-4 p-4 bg-theme-black-surface rounded-xl border border-theme-black-border">
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                <p class="text-sm text-gray-400">Scan merchant QR to auto-fill payment recipient.</p>
+                <button type="button" onclick="toggleScanner()"
+                    class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition">
+                    📷 Scan QR
+                </button>
+            </div>
+            <div id="scanner-wrapper" class="hidden mt-4">
+                <div id="qr-reader" class="rounded-xl overflow-hidden"></div>
+                <p class="text-xs text-gray-500 mt-2">Expected QR format: <span class="text-cyan-400">merchant:MerchantName</span></p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="pay">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Merchant Name</label>
+                <input type="text" id="recipient" name="recipient" placeholder="e.g. Canteen" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-cyan-400 transition">
+                <p class="text-xs text-gray-500 mt-1">
+                    Available merchants:
+                    {% for merchant in merchants %}
+                    <span class="text-gray-300">{{ merchant.username }}{% if not loop.last %}, {% endif %}</span>
+                    {% endfor %}
+                </p>
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Amount (MET)</label>
+                <input type="number" name="amount" placeholder="Amount to pay" min="1" max="{{ coins }}" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-cyan-400 transition">
+                <p class="text-xs text-gray-500 mt-1">Available: {{ coins }} MET</p>
+            </div>
+            <button type="submit"
+                class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Pay Now
+            </button>
+        </form>
+    </div>
+</div>
+
+<!--            Send Reward Now
             </button>
         </form>
     </div>
@@ -92,15 +154,23 @@
             <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            Request Approval from Blockchain Centre
-        </h3>
-        <p class="text-gray-400 text-sm mb-6">Submit a reward request that requires Blockchain Centre approval before transfer.</p>
-
-        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
-            <input type="hidden" name="action" value="reward">
-            <div>
-                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Student ID / Username</label>
-                <input type="text" name="recipient" placeholder="e.g. StudentJohn" required
+            Request Approval from Blockchain or tx['to'] == name %}
+                    {% set found_transactions = true %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-4 px-4 text-white font-bold">{{ tx.to if tx['from'] == name else tx['from'] }}</td>
+                        <td class="py-4 px-4 {% if tx['from'] == name %}text-red-400{% else %}text-green-400{% endif %} font-mono font-bold">
+                            {{ '-' if tx['from'] == name else '+' }}{{ tx.amount }} MET
+                        </td>
+                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', tx.type) }}</td>
+                        <td class="py-4 px-4">
+                            {% if tx.type == 'LECTURER_REWARD' %}
+                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
+                            {% elif tx.type == 'PAYMENT' %}
+                            <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 font-bold">PAYMENT</span>
+                            {% else %}
+                            <span class="text-xs px-3 py-1 rounded-full bg-gray-500/20 text-gray-400 font-bold">{{ tx.type }}</span>
+                            {% endif %}
+                <input type="text"transactionsient" placeholder="e.g. StudentJohn" required
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
             </div>
             <div>
@@ -110,7 +180,56 @@
             </div>
             <div>
                 <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reason</label>
-                <input type="text" name="reason" placeholder="e.g. Outstanding project work" required
+        src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+let scannerActive = false;
+let html5QrCode = null;
+
+function handleQrText(decodedText) {
+    if (!decodedText) return;
+    if (decodedText.toLowerCase().startsWith('merchant:')) {
+        const merchantName = decodedText.substring('merchant:'.length).trim();
+        document.getElementById('recipient').value = merchantName;
+        stopScanner();
+    }
+}
+
+async function toggleScanner() {
+    if (scannerActive) {
+        await stopScanner();
+        return;
+    }
+
+    document.getElementById('scanner-wrapper').classList.remove('hidden');
+    html5QrCode = new Html5Qrcode('qr-reader');
+
+    try {
+        await html5QrCode.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: 220 },
+            handleQrText
+        );
+        scannerActive = true;
+    } catch (error) {
+        console.error('Scanner error:', error);
+        alert('Unable to access camera. Please check permissions or enter merchant name manually.');
+        document.getElementById('scanner-wrapper').classList.add('hidden');
+    }
+}
+
+async function stopScanner() {
+    if (html5QrCode && scannerActive) {
+        try {
+            await html5QrCode.stop();
+            await html5QrCode.clear();
+        } catch (e) {
+            console.error('Error stopping scanner:', e);
+        }
+        scannerActive = false;
+        document.getElementById('scanner-wrapper').classList.add('hidden');
+    }
+}
+        <input type="text" name="reason" placeholder="e.g. Outstanding project work" required
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
             </div>
             <button type="submit"

@@ -614,51 +614,96 @@ def lecturer_dashboard():
         amount = int(request.form.get('amount'))
         reason = request.form.get('reason', '')
         
-        student = User.query.filter_by(username=recipient).first()
-        
-        if not student:
-            flash('Student not found.', 'danger')
-        elif student.role != 'student':
-            flash('Recipient must be a student.', 'danger')
-        elif action == 'reward_direct':
-            # NEW: Direct blockchain payment from lecturer's coins
-            if current_user.coins < amount:
-                flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
+        if action == 'pay':
+            # NEW: Pay merchant like students do
+            if amount <= 0:
+                flash('Amount must be greater than zero.', 'danger')
             else:
-                # Create blockchain transaction
-                tx_data = {
-                    "to": student.username,
-                    "from": current_user.username,
-                    "amount": amount,
-                    "type": "LECTURER_REWARD",
-                    "reason": reason,
-                    "lecturer": current_user.username,
-                    "timestamp": time.time()
-                }
-                get_blockchain().create_transaction(tx_data)
-                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+                merchant = User.query.filter_by(username=recipient, role='merchant').first()
                 
-                # Update balances
-                current_user.coins -= amount
-                student.coins += amount
+                if current_user.coins < amount:
+                    flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
+                elif merchant:
+                    # Create blockchain transaction
+                    tx_data = {
+                        "to": recipient,
+                        "from": current_user.username,
+                        "amount": amount,
+                        "type": "PAYMENT",
+                        "timestamp": time.time()
+                    }
+                    get_blockchain().create_transaction(tx_data)
+                    get_blockchain().mine_pending_transactions(mining_reward_address="System")
+                    
+                    # Update balances
+                    current_user.coins -= amount
+                    merchant.coins += amount
+                    db.session.commit()
+                    
+                    flash(f'Successfully paid {amount} MET to {recipient}!', 'success')
+                    
+                    # Send WhatsApp notification to merchant (non-blocking)
+                    try:
+                        if merchant.profile and merchant.profile.mobile_number:
+                            whatsapp_service.send_merchant_payment_notification({
+                                'merchant_name': merchant.profile.full_name or merchant.username,
+                                'mobile': merchant.profile.mobile_number,
+                                'amount': amount,
+                                'customer_name': current_user.profile.full_name if current_user.profile else current_user.username,
+                                'new_balance': merchant.coins,
+                                'transaction_id': f'TXN{int(time.time())}'
+                            })
+                    except Exception as whatsapp_error:
+                        print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
+                else:
+                    flash('Merchant not found.', 'danger')
+        else:
+            student = User.query.filter_by(username=recipient).first()
+            
+            if not student:
+                flash('Student not found.', 'danger')
+            elif student.role != 'student':
+                flash('Recipient must be a student.', 'danger')
+            elif action == 'reward_direct':
+                # Direct blockchain payment from lecturer's coins
+                if current_user.coins < amount:
+                    flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
+                else:
+                    # Create blockchain transaction
+                    tx_data = {
+                        "to": student.username,
+                        "from": current_user.username,
+                        "amount": amount,
+                        "type": "LECTURER_REWARD",
+                        "reason": reason,
+                        "lecturer": current_user.username,
+                        "timestamp": time.time()
+                    }
+                    get_blockchain().create_transaction(tx_data)
+                    get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+                    
+                    # Update balances
+                    current_user.coins -= amount
+                    student.coins += amount
+                    db.session.commit()
+                    
+                    flash(f'Successfully rewarded {amount} MET to {student.username}!', 'success')
+            else:
+                # EXISTING: Create Request for Blockchain Centre approval
+                new_req = TransactionRequest(
+                    lecturer_id=current_user.id,
+                    student_id=student.id,
+                    amount=amount,
+                    reason=reason,
+                    status='PENDING'
+                )
+                db.session.add(new_req)
                 db.session.commit()
                 
-                flash(f'Successfully rewarded {amount} MET to {student.username}!', 'success')
-        else:
-            # EXISTING: Create Request for Blockchain Centre approval
-            new_req = TransactionRequest(
-                lecturer_id=current_user.id,
-                student_id=student.id,
-                amount=amount,
-                reason=reason,
-                status='PENDING'
-            )
-            db.session.add(new_req)
-            db.session.commit()
-            
-            flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
+                flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
 
-    return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain)
+    merchants = User.query.filter_by(role='merchant', is_approved=True).all()
+    return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
 
 @main.route('/merchant')
 @login_required
