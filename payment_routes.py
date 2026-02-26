@@ -14,7 +14,16 @@ import hmac
 import hashlib
 
 payment = Blueprint('payment', __name__)
-edu_chain = Blockchain()
+
+# Blockchain instance (lazily initialized with database persistence)
+_blockchain = None
+
+def get_blockchain():
+    """Get or create blockchain instance with database persistence"""
+    global _blockchain
+    if _blockchain is None:
+        _blockchain = Blockchain(db=db)
+    return _blockchain
 
 # Coin packages (amount in INR → coins)
 COIN_PACKAGES = {
@@ -185,8 +194,8 @@ def verify_payment():
             "bank_reserve_before": bank_user.coins + payment_record.coins,
             "bank_reserve_after": bank_user.coins
         }
-        edu_chain.create_transaction(tx_data)
-        edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+        get_blockchain().create_transaction(tx_data)
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
         
         # Log the transaction
         audit_log = AuditLog(

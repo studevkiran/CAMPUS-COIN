@@ -128,9 +128,18 @@ def format_timestamp(timestamp):
     except:
         return '-'
 
-# Initialize Blockchain & Network (with database persistence)
-edu_chain = Blockchain(db=db)
+# Initialize Network Simulator
 net_sim = NetworkSimulator()
+
+# Initialize Blockchain (will be loaded per-request with database persistence)
+edu_chain = None
+
+def get_blockchain():
+    \"\"\"Get or create blockchain instance with database persistence\"\"\"
+    global edu_chain
+    if edu_chain is None:
+        edu_chain = Blockchain(db=db)
+    return edu_chain
 
 app.register_blueprint(auth_blueprint)
 
@@ -335,8 +344,8 @@ def student_dashboard():
                     "type": "PAYMENT",
                     "timestamp": time.time()
                 }
-                edu_chain.create_transaction(tx_data)
-                edu_chain.mine_pending_transactions(mining_reward_address="System")
+                get_blockchain().create_transaction(tx_data)
+                get_blockchain().mine_pending_transactions(mining_reward_address="System")
                 
                 # 2. Update Balances
                 current_user.coins -= amount
@@ -362,7 +371,7 @@ def student_dashboard():
                 flash('Merchant not found.', 'danger')
 
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
-    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain, merchants=merchants)
+    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
 
 @main.route('/bank', methods=['GET', 'POST'])
 @login_required
@@ -388,8 +397,8 @@ def bank_dashboard():
                 "purpose": purpose,
                 "timestamp": time.time() 
             }
-            edu_chain.create_transaction(tx_data)
-            edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+            get_blockchain().create_transaction(tx_data)
+            get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
             
             # Increase bank reserve
             current_user.coins += amount
@@ -420,7 +429,7 @@ def bank_dashboard():
     total_supply = bank_reserve + circulating_supply
     
     # Calculate total transactions on blockchain
-    total_transactions = sum(len(block.transactions) for block in edu_chain.chain)
+    total_transactions = sum(len(block.transactions) for block in get_blockchain().chain)
     
     # Calculate user distribution
     student_count = len([u for u in all_users if u.role == 'student'])
@@ -436,14 +445,14 @@ def bank_dashboard():
         'students': student_count,
         'lecturers': lecturer_count,
         'merchants': merchant_count,
-        'blockchain_height': len(edu_chain.chain),
+        'blockchain_height': len(get_blockchain().chain),
         'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
     }
 
     return render_template(
         'bank_dashboard.html',
         name=current_user.username,
-        blockchain=edu_chain.chain,
+        blockchain=get_blockchain().chain,
         pending_users=pending_users,
         pending_requests=pending_requests,
         managed_accounts=managed_accounts,
@@ -544,8 +553,8 @@ def bank_approve_request(request_id):
             "lecturer": req.lecturer.username,
             "timestamp": time.time()
         }
-        edu_chain.create_transaction(tx_data)
-        edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre")
+        get_blockchain().create_transaction(tx_data)
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
         
         # Credit coins to student
         req.student.coins += req.amount
@@ -599,7 +608,7 @@ def lecturer_dashboard():
         else:
             flash('Student not found.', 'danger')
 
-    return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+    return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain)
 
 @main.route('/merchant')
 @login_required
@@ -607,7 +616,7 @@ def merchant_dashboard():
     if current_user.role != 'merchant':
         flash('Access Denied.', 'danger')
         return redirect(url_for('main.index'))
-    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=edu_chain.chain)
+    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain)
 
 @main.route('/admin', methods=['GET', 'POST'])
 @login_required
@@ -620,13 +629,13 @@ def admin_dashboard():
         flash('Unauthorized access!', 'danger')
         return redirect(url_for('main.student_dashboard'))
     
-    return render_template('admin.html', chain=edu_chain.chain, stats=net_sim.get_network_stats(), pending=edu_chain.pending_transactions)
+    return render_template('admin.html', chain=get_blockchain().chain, stats=net_sim.get_network_stats(), pending=get_blockchain().pending_transactions)
 
 
 
 @main.route('/verify-chain')
 def verify_chain():
-    is_valid = edu_chain.is_chain_valid()
+    is_valid = get_blockchain().is_chain_valid()
     return f"Blockchain Integrity: {'VALID' if is_valid else 'COMPROMISED'}"
 
 app.register_blueprint(main)
