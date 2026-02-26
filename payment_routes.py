@@ -45,6 +45,7 @@ def create_order():
     try:
         data = request.get_json()
         package_id = data.get('package')
+        custom_amount = data.get('amount')  # NEW: Support custom amounts
         requested_mode = data.get('mode', 'test')  # Get mode from frontend
         
         # Validate mode
@@ -57,12 +58,22 @@ def create_order():
         except ValueError as e:
             return jsonify({'success': False, 'error': f'{requested_mode.title()} mode not configured: {str(e)}'}), 500
         
-        if package_id not in COIN_PACKAGES:
-            return jsonify({'success': False, 'error': 'Invalid package'}), 400
-        
-        package = COIN_PACKAGES[package_id]
-        amount = package['amount']
-        coins = package['coins']
+        # NEW: Handle custom amount or package
+        if custom_amount:
+            # Custom amount purchase (1:1 ratio)
+            amount = int(custom_amount)
+            if amount < 1 or amount > 100000:
+                return jsonify({'success': False, 'error': 'Amount must be between ₹1 and ₹100,000'}), 400
+            coins = amount  # 1:1 exchange rate
+            package_name = f'Custom Purchase: {coins} MET'
+        elif package_id and package_id in COIN_PACKAGES:
+            # Package purchase
+            package = COIN_PACKAGES[package_id]
+            amount = package['amount']
+            coins = package['coins']
+            package_name = package['name']
+        else:
+            return jsonify({'success': False, 'error': 'Invalid package or amount'}), 400
         
         # Create receipt ID
         receipt_id = f"CC_{current_user.id}_{datetime.now().strftime('%Y%m%d%H%M%S')}"
@@ -74,7 +85,7 @@ def create_order():
             notes={
                 'user_id': current_user.id,
                 'username': current_user.username,
-                'package': package_id,
+                'package': package_id if package_id else 'custom',
                 'coins': coins,
                 'mode': requested_mode
             }
@@ -92,7 +103,7 @@ def create_order():
             currency='INR',
             status='PENDING',
             payment_mode=requested_mode,  # Use requested mode
-            notes=f"Package: {package['name']}"
+            notes=package_name
         )
         db.session.add(payment_record)
         db.session.commit()
