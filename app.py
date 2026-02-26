@@ -112,6 +112,17 @@ login_manager.init_app(app)
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+# Custom Jinja2 Filter for Timestamp Formatting
+from datetime import datetime as dt
+
+@app.template_filter('format_timestamp')
+def format_timestamp(timestamp):
+    """Convert Unix timestamp to readable date"""
+    try:
+        return dt.fromtimestamp(float(timestamp)).strftime('%Y-%m-%d %H:%M:%S')
+    except:
+        return '-'
+
 # Initialize Blockchain & Network
 edu_chain = Blockchain()
 net_sim = NetworkSimulator()
@@ -384,13 +395,45 @@ def bank_dashboard():
     # Fetch Pending Requests for Approval
     pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
 
+    # 📊 SMART CONTRACT DATA
+    bank_reserve = current_user.coins  # Chirag Modi's reserve
+    all_users = User.query.all()
+    
+    # Calculate circulating supply (all coins in user wallets except bank)
+    circulating_supply = sum(user.coins for user in all_users if user.role != 'bank')
+    
+    # Total supply = Reserve + Circulating
+    total_supply = bank_reserve + circulating_supply
+    
+    # Calculate total transactions on blockchain
+    total_transactions = sum(len(block.transactions) for block in edu_chain.chain)
+    
+    # Calculate user distribution
+    student_count = len([u for u in all_users if u.role == 'student'])
+    lecturer_count = len([u for u in all_users if u.role == 'lecturer'])
+    merchant_count = len([u for u in all_users if u.role == 'merchant'])
+    
+    smart_contract = {
+        'bank_reserve': bank_reserve,
+        'circulating_supply': circulating_supply,
+        'total_supply': total_supply,
+        'total_transactions': total_transactions,
+        'total_users': len(all_users) - 1,  # Exclude bank itself
+        'students': student_count,
+        'lecturers': lecturer_count,
+        'merchants': merchant_count,
+        'blockchain_height': len(edu_chain.chain),
+        'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
+    }
+
     return render_template(
         'bank_dashboard.html',
         name=current_user.username,
         blockchain=edu_chain.chain,
         pending_users=pending_users,
         pending_requests=pending_requests,
-        managed_accounts=managed_accounts
+        managed_accounts=managed_accounts,
+        smart_contract=smart_contract
     )
 
 @main.route('/bank/approve/<int:user_id>')

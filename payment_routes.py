@@ -156,6 +156,20 @@ def verify_payment():
         payment_record.status = 'SUCCESS'
         payment_record.paid_at = datetime.utcnow()
         
+        # 🔒 SMART CONTRACT: Check if Blockchain Centre has enough reserve
+        bank_user = User.query.filter_by(role='bank').first()
+        if not bank_user or bank_user.coins < payment_record.coins:
+            payment_record.status = 'FAILED'
+            payment_record.notes = f'Insufficient reserve: Bank has {bank_user.coins if bank_user else 0} MET, needed {payment_record.coins} MET'
+            db.session.commit()
+            return jsonify({
+                'success': False, 
+                'error': f'⚠️ Insufficient Blockchain Centre Reserve!\n\nBank Reserve: {bank_user.coins if bank_user else 0} MET\nRequired: {payment_record.coins} MET\n\nPlease contact administrator.'
+            }), 400
+        
+        # Deduct from Blockchain Centre reserve (smart contract execution)
+        bank_user.coins -= payment_record.coins
+        
         # Credit coins to user
         current_user.coins += payment_record.coins
 
@@ -167,7 +181,9 @@ def verify_payment():
             "type": "TOPUP_PURCHASE",
             "payment_id": razorpay_payment_id,
             "mode": payment_record.payment_mode,
-            "timestamp": datetime.utcnow().timestamp()
+            "timestamp": datetime.utcnow().timestamp(),
+            "bank_reserve_before": bank_user.coins + payment_record.coins,
+            "bank_reserve_after": bank_user.coins
         }
         edu_chain.create_transaction(tx_data)
         edu_chain.mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")

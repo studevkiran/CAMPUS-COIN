@@ -7,9 +7,76 @@
         <p class="text-gray-500 text-sm mt-1">Status: <span class="text-green-400 font-bold">● Operational</span></p>
     </div>
     <div class="sm:text-right">
-        <div class="text-xs text-gray-600 uppercase">Minting Authority</div>
-        <div class="text-2xl font-mono font-bold text-theme-yellow">∞ MET</div>
+        <div class="text-xs text-gray-600 uppercase">Your Reserve</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ smart_contract.bank_reserve }} MET</div>
     </div>
+</div>
+
+<!-- 📜 SMART CONTRACT PANEL -->
+<div class="mb-8 glass-panel p-6 rounded-2xl border-t-2 border-cyan-500 relative overflow-hidden">
+    <div class="absolute inset-0 bg-cyan-500/5 -z-10"></div>
+    <div class="flex items-center justify-between mb-6">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+            <span class="text-2xl">📜</span>
+            Smart Contract - CampusCoin Economy
+        </h3>
+        <span class="text-xs px-3 py-1 bg-green-500/20 text-green-400 rounded-full font-bold">ACTIVE</span>
+    </div>
+    
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-black/30 p-4 rounded-xl border border-theme-black-border">
+            <p class="text-xs text-gray-500 uppercase mb-1">Bank Reserve</p>
+            <p class="text-2xl font-bold text-theme-yellow">{{ smart_contract.bank_reserve }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ smart_contract.reserve_percentage }}% of supply</p>
+        </div>
+        
+        <div class="bg-black/30 p-4 rounded-xl border border-theme-black-border">
+            <p class="text-xs text-gray-500 uppercase mb-1">Circulating Supply</p>
+            <p class="text-2xl font-bold text-green-400">{{ smart_contract.circulating_supply }}</p>
+            <p class="text-xs text-gray-400 mt-1">In user wallets</p>
+        </div>
+        
+        <div class="bg-black/30 p-4 rounded-xl border border-theme-black-border">
+            <p class="text-xs text-gray-500 uppercase mb-1">Total Supply</p>
+            <p class="text-2xl font-bold text-white">{{ smart_contract.total_supply }}</p>
+            <p class="text-xs text-gray-400 mt-1">MET coins total</p>
+        </div>
+        
+        <div class="bg-black/30 p-4 rounded-xl border border-theme-black-border">
+            <p class="text-xs text-gray-500 uppercase mb-1">Blockchain Height</p>
+            <p class="text-2xl font-bold text-cyan-400">{{ smart_contract.blockchain_height }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ smart_contract.total_transactions }} transactions</p>
+        </div>
+    </div>
+    
+    <div class="bg-black/50 p-4 rounded-xl border border-cyan-500/30">
+        <p class="text-sm text-gray-300 mb-3"><span class="font-bold text-cyan-400">Contract Rules:</span></p>
+        <ul class="text-sm text-gray-400 space-y-2">
+            <li class="flex items-start gap-2">
+                <span class="text-green-400 mt-1">✓</span>
+                <span><strong>Purchase Validation:</strong> Students can only buy coins if Bank Reserve ≥ Purchase Amount</span>
+            </li>
+            <li class="flex items-start gap-2">
+                <span class="text-green-400 mt-1">✓</span>
+                <span><strong>Reserve Deduction:</strong> Every purchase automatically deducts from Bank Reserve</span>
+            </li>
+            <li class="flex items-start gap-2">
+                <span class="text-green-400 mt-1">✓</span>
+                <span><strong>Immutable Ledger:</strong> All transactions recorded on blockchain (cannot be altered)</span>
+            </li>
+            <li class="flex items-start gap-2">
+                <span class="text-green-400 mt-1">✓</span>
+                <span><strong>Network Stats:</strong> {{ smart_contract.students }} Students | {{ smart_contract.lecturers }} Faculty | {{ smart_contract.merchants }} Merchants</span>
+            </li>
+        </ul>
+    </div>
+    
+    {% if smart_contract.bank_reserve < 100 %}
+    <div class="mt-4 bg-red-500/10 border border-red-500/30 p-4 rounded-xl">
+        <p class="text-red-400 text-sm font-bold">⚠️ LOW RESERVE WARNING</p>
+        <p class="text-red-300 text-xs mt-1">Your reserve is below 100 MET. Consider minting more coins to prevent purchase failures.</p>
+    </div>
+    {% endif %}
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -357,5 +424,90 @@
         <p>No accounts available to manage.</p>
     </div>
     {% endif %}
+</div>
+
+<!-- 📖 COMPLETE BLOCKCHAIN LEDGER -->
+<div class="mt-8 glass-panel p-6 rounded-2xl border-t-2 border-indigo-500">
+    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+        <span class="text-2xl">📖</span>
+        Complete Blockchain Ledger
+    </h3>
+    
+    <div class="mb-4 flex items-center justify-between">
+        <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
+        <button onclick="document.getElementById('ledger-table').classList.toggle('hidden')" class="text-xs px-3 py-1 bg-indigo-500/20 text-indigo-400 rounded-lg hover:bg-indigo-500/30 transition">
+            Toggle View
+        </button>
+    </div>
+    
+    <div id="ledger-table" class="overflow-x-auto max-h-[600px] overflow-y-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
+                <tr class="text-gray-400">
+                    <th class="pb-3 px-3">Block #</th>
+                    <th class="pb-3 px-3">Type</th>
+                    <th class="pb-3 px-3">From</th>
+                    <th class="pb-3 px-3">To</th>
+                    <th class="pb-3 px-3">Amount</th>
+                    <th class="pb-3 px-3">Details</th>
+                    <th class="pb-3 px-3">Timestamp</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-theme-black-border">
+                {% for block in blockchain %}
+                {% for tx in block.transactions %}
+                <tr class="group hover:bg-white/5 transition">
+                    <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ loop.revindex0 + loop.index0 }}</td>
+                    <td class="py-3 px-3">
+                        {% if tx.get('type') == 'TOPUP_PURCHASE' %}
+                        <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
+                        {% elif tx.get('type') == 'LECTURER_REWARD' %}
+                        <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
+                        {% elif tx.get('type') == 'MINT_ALLOCATION' %}
+                        <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
+                        {% else %}
+                        <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] else 'text-white' }}">
+                        {{ tx['from'] }}
+                    </td>
+                    <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
+                    <td class="py-3 px-3 font-mono font-bold text-green-400">+{{ tx.amount }} MET</td>
+                    <td class="py-3 px-3 text-xs text-gray-500">
+                        {% if tx.get('payment_id') %}
+                        Payment: {{ tx.payment_id[:20] }}...
+                        {% elif tx.get('reason') %}
+                        {{ tx.reason }}
+                        {% else %}
+                        P2P Transfer
+                        {% endif %}
+                    </td>
+                    <td class="py-3 px-3 text-xs text-gray-500">
+                        {% if tx.get('timestamp') %}
+                        {{ (tx.timestamp | int) | format_timestamp }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% endfor %}
+                
+                {% if blockchain|length == 1 %}
+                <tr>
+                    <td colspan="7" class="py-8 text-center text-gray-500">Genesis block only - no transactions yet.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
+        <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
+        <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
+        <p class="text-xs text-gray-500">✓ Each block contains hash of previous block (immutable chain)</p>
+        <p class="text-xs text-gray-500">✓ Proof-of-Work consensus ensures data integrity</p>
+    </div>
 </div>
 {% endblock %}
