@@ -197,32 +197,6 @@ def verify_payment():
         }
         get_blockchain().create_transaction(tx_data)
         get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
-            db.session.commit()
-            return jsonify({
-                'success': False, 
-                'error': f'⚠️ Insufficient Blockchain Centre Reserve!\n\nBank Reserve: {bank_user.coins if bank_user else 0} MET\nRequired: {payment_record.coins} MET\n\nPlease contact administrator.'
-            }), 400
-        
-        # Deduct from Blockchain Centre reserve (smart contract execution)
-        bank_user.coins -= payment_record.coins
-        
-        # Credit coins to user
-        current_user.coins += payment_record.coins
-
-        # Record top-up in blockchain ledger so it appears in bank logs
-        tx_data = {
-            "to": current_user.username,
-            "from": "Blockchain Centre",
-            "amount": payment_record.coins,
-            "type": "TOPUP_PURCHASE",
-            "payment_id": razorpay_payment_id,
-            "mode": payment_record.payment_mode,
-            "timestamp": datetime.utcnow().timestamp(),
-            "bank_reserve_before": bank_user.coins + payment_record.coins,
-            "bank_reserve_after": bank_user.coins
-        }
-        get_blockchain().create_transaction(tx_data)
-        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
         
         # Credit coins to user (minted from purchase)
         current_user.coins += payment_record.coins
