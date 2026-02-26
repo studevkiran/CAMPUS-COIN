@@ -57,6 +57,18 @@ class TransactionRequest(db.Model):
     lecturer = db.relationship('User', foreign_keys=[lecturer_id], backref='requests_made')
     student = db.relationship('User', foreign_keys=[student_id], backref='requests_received')
 
+class SettlementRequest(db.Model):
+    """Track merchant settlement requests to blockchain center"""
+    id = db.Column(db.Integer, primary_key=True)
+    merchant_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    amount = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED'
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    processed_at = db.Column(db.DateTime, nullable=True)
+    notes = db.Column(db.Text, nullable=True)
+    
+    merchant = db.relationship('User', foreign_keys=[merchant_id], backref='settlement_requests')
+
 class Payment(db.Model):
     """Track Razorpay payments for coin purchases"""
     id = db.Column(db.Integer, primary_key=True)

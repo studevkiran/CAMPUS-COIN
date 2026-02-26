@@ -41,6 +41,15 @@
             <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_requests|length }}</span>
             {% endif %}
         </button>
+        <button onclick="showTab('settlements')" id="tab-settlements" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+            </svg>
+            Settlement Requests
+            {% if pending_settlements|length > 0 %}
+            <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_settlements|length }}</span>
+            {% endif %}
+        </button>
         <button onclick="showTab('approvals')" id="tab-approvals" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -304,6 +313,71 @@
         {% else %}
         <div class="text-center py-8 text-gray-500">
             <p>No pending reward requests. All clear!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- SETTLEMENT REQUESTS TAB -->
+<div id="content-settlements" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-cyan-500">
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+            </svg>
+            Pending Merchant Settlement Requests
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Merchants request to recycle their MET balance back to your reserve. Approve to transfer coins back into circulation.</p>
+
+        {% if pending_settlements %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="text-gray-400 border-b border-theme-black-border">
+                        <th class="pb-3 px-4">Merchant</th>
+                        <th class="pb-3 px-4">Amount</th>
+                        <th class="pb-3 px-4">Notes</th>
+                        <th class="pb-3 px-4">Requested</th>
+                        <th class="pb-3 px-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme-black-border">
+                    {% for settlement in pending_settlements %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-4 px-4 text-white font-bold">
+                            {{ settlement.merchant.username }}
+                            <p class="text-xs text-gray-500">Balance: {{ settlement.merchant.coins }} MET</p>
+                        </td>
+                        <td class="py-4 px-4 text-theme-yellow font-mono font-bold">{{ settlement.amount }} MET</td>
+                        <td class="py-4 px-4 text-gray-400 italic max-w-xs truncate">{{ settlement.notes or '-' }}</td>
+                        <td class="py-4 px-4 text-xs text-gray-500">{{ settlement.timestamp.strftime('%b %d, %Y %I:%M %p') }}</td>
+                        <td class="py-4 px-4 text-right">
+                            <div class="flex gap-2 justify-end">
+                                <a href="{{ url_for('main.bank_approve_settlement', settlement_id=settlement.id) }}"
+                                    class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Approve & Recycle
+                                </a>
+                                <a href="{{ url_for('main.bank_reject_settlement', settlement_id=settlement.id) }}"
+                                    onclick="return confirm('Reject this settlement request?')"
+                                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-red-500/20">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                    Reject
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-gray-500">
+            <p>No pending settlement requests. All clear!</p>
         </div>
         {% endif %}
     </div>

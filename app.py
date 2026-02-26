@@ -415,6 +415,10 @@ def bank_dashboard():
     
     # Fetch Pending Requests for Approval
     pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
+    
+    # Fetch Pending Settlement Requests from Merchants
+    from models import SettlementRequest
+    pending_settlements = SettlementRequest.query.filter_by(status='PENDING').all()
 
     # 📊 SMART CONTRACT DATA
     bank_reserve = current_user.coins  # Chirag Modi's reserve
@@ -453,6 +457,7 @@ def bank_dashboard():
         blockchain=get_blockchain().chain,
         pending_users=pending_users,
         pending_requests=pending_requests,
+        pending_settlements=pending_settlements,
         managed_accounts=managed_accounts,
         smart_contract=smart_contract
     )
@@ -592,13 +597,70 @@ def bank_approve_request(request_id):
 @main.route('/bank/reject-request/<int:request_id>')
 @login_required
 def bank_reject_request(request_id):
-    if current_user.role != 'bank': return redirect(url_for('main.index'))
+    if current_user.role != 'bank': return redirect(url_for('main.bank_dashboard'))
     
     req = TransactionRequest.query.get(request_id)
     if req and req.status == 'PENDING':
         req.status = 'REJECTED'
         db.session.commit()
         flash(f'Rejected: {req.amount} MET request from {req.lecturer.username} for {req.student.username}', 'warning')
+    return redirect(url_for('main.bank_dashboard'))
+
+@main.route('/bank/approve-settlement/<int:settlement_id>')
+@login_required
+def bank_approve_settlement(settlement_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index'))
+    
+    from models import SettlementRequest
+    settlement = SettlementRequest.query.get(settlement_id)
+    
+    if settlement and settlement.status == 'PENDING':
+        merchant = settlement.merchant
+        
+        # Check if merchant has enough coins
+        if merchant.coins < settlement.amount:
+            flash(f'Error: Merchant {merchant.username} has insufficient balance.', 'danger')
+            return redirect(url_for('main.bank_dashboard'))
+        
+        # Create blockchain transaction for settlement (coins recycled back to bank)
+        tx_data = {
+            "to": "Blockchain Centre",
+            "from": merchant.username,
+            "amount": settlement.amount,
+            "type": "SETTLEMENT",
+            "notes": settlement.notes or "Merchant settlement - coins recycled",
+            "timestamp": time.time()
+        }
+        get_blockchain().create_transaction(tx_data)
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+        
+        # Transfer coins from merchant to bank (recycling)
+        merchant.coins -= settlement.amount
+        current_user.coins += settlement.amount
+        
+        # Mark settlement as approved
+        settlement.status = 'APPROVED'
+        settlement.processed_at = dt.utcnow()
+        
+        db.session.commit()
+        flash(f'✅ Settlement Approved: {settlement.amount} MET recycled from {merchant.username} back to reserve.', 'success')
+    
+    return redirect(url_for('main.bank_dashboard'))
+
+@main.route('/bank/reject-settlement/<int:settlement_id>')
+@login_required
+def bank_reject_settlement(settlement_id):
+    if current_user.role != 'bank': return redirect(url_for('main.index'))
+    
+    from models import SettlementRequest
+    settlement = SettlementRequest.query.get(settlement_id)
+    
+    if settlement and settlement.status == 'PENDING':
+        settlement.status = 'REJECTED'
+        settlement.processed_at = dt.utcnow()
+        db.session.commit()
+        flash(f'❌ Settlement Rejected: {settlement.amount} MET request from {settlement.merchant.username}', 'warning')
+    
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/lecturer', methods=['GET', 'POST'])
@@ -711,7 +773,41 @@ def merchant_dashboard():
     if current_user.role != 'merchant':
         flash('Access Denied.', 'danger')
         return redirect(url_for('main.index'))
-    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain)
+    
+    from models import SettlementRequest
+    settlement_requests = SettlementRequest.query.filter_by(merchant_id=current_user.id).order_by(SettlementRequest.timestamp.desc()).all()
+    
+    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, settlement_requests=settlement_requests)
+
+@main.route('/merchant/settlement', methods=['POST'])
+@login_required
+def merchant_settlement():
+    if current_user.role != 'merchant':
+        flash('Access Denied.', 'danger')
+        return redirect(url_for('main.index'))
+    
+    from models import SettlementRequest
+    
+    amount = int(request.form.get('amount'))
+    notes = request.form.get('notes', '')
+    
+    if amount <= 0 or amount > current_user.coins:
+        flash('Invalid settlement amount.', 'danger')
+        return redirect(url_for('main.merchant_dashboard'))
+    
+    # Create settlement request
+    new_request = SettlementRequest(
+        merchant_id=current_user.id,
+        amount=amount,
+        notes=notes,
+        status='PENDING'
+    )
+    
+    db.session.add(new_request)
+    db.session.commit()
+    
+    flash(f'Settlement request for {amount} MET submitted to Blockchain Centre for approval.', 'success')
+    return redirect(url_for('main.merchant_dashboard'))
 
 @main.route('/admin', methods=['GET', 'POST'])
 @login_required
