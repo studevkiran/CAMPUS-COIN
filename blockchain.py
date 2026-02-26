@@ -29,14 +29,86 @@ class Block:
         print(f"Block Mined: {self.hash}")
 
 class Blockchain:
-    def __init__(self):
-        self.chain = [self.create_genesis_block()]
-        self.difficulty = 3 # Increased for "Testnet" feel (requires some CPU time)
+    def __init__(self, db=None):
+        self.db = db  # Database connection for persistence
+        self.chain = []
+        self.difficulty = 3
         self.pending_transactions = []
         self.mining_reward = 10
+        
+        # Load blockchain from database if available
+        if self.db:
+            self._load_from_database()
+        else:
+            # Fallback to in-memory genesis block
+            self.chain = [self.create_genesis_block()]
 
     def create_genesis_block(self):
         return Block(0, time.time(), [], "0")
+    
+    def _load_from_database(self):
+        """Load blockchain from database"""
+        from models import BlockchainTransaction
+        
+        # Get all saved blocks from database
+        saved_blocks = BlockchainTransaction.query.order_by(BlockchainTransaction.block_index).all()
+        
+        if not saved_blocks:
+            # No blockchain in database, create genesis block
+            self.chain = [self.create_genesis_block()]
+            return
+        
+        # Reconstruct blockchain from database
+        blocks_dict = {}
+        for saved_block in saved_blocks:
+            if saved_block.block_index not in blocks_dict:
+                blocks_dict[saved_block.block_index] = {
+                    'transactions': [],
+                    'hash': saved_block.block_hash,
+                    'previous_hash': saved_block.previous_hash,
+                    'timestamp': saved_block.timestamp
+                }
+            blocks_dict[saved_block.block_index]['transactions'].append(saved_block.to_dict())
+        
+        # Create Block objects
+        if 0 not in blocks_dict:
+            self.chain = [self.create_genesis_block()]
+        else:
+            self.chain = []
+        
+        for index in sorted(blocks_dict.keys()):
+            if index == 0:
+                self.chain.append(self.create_genesis_block())
+            else:
+                block_data = blocks_dict[index]
+                block = Block(
+                    index=index,
+                    timestamp=block_data['timestamp'],
+                    transactions=block_data['transactions'],
+                    previous_hash=block_data['previous_hash']
+                )
+                block.hash = block_data['hash']
+                self.chain.append(block)
+    
+    def _save_block_to_database(self, block):
+        """Save a mined block to the database"""
+        from models import BlockchainTransaction
+        
+        if not self.db:
+            return
+        
+        # Save each transaction in the block
+        for tx in block.transactions:
+            db_tx = BlockchainTransaction(
+                block_index=block.index,
+                transaction_data=json.dumps(tx),
+                block_hash=block.hash,
+                previous_hash=block.previous_hash,
+                timestamp=block.timestamp
+            )
+            self.db.session.add(db_tx)
+        
+        self.db.session.commit()
 
     def get_latest_block(self):
         return self.chain[-1]
@@ -64,6 +136,9 @@ class Blockchain:
 
         print("Block successfully mined!")
         self.chain.append(block)
+        
+        # Save block to database for persistence
+        self._save_block_to_database(block)
         
         # Reset pending transactions
         self.pending_transactions = []

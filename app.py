@@ -1,6 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile
+from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
@@ -90,6 +90,11 @@ def ensure_schema_compatibility():
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN shop_name VARCHAR(150)"))
             if 'owner_name' not in profile_columns:
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
+        
+        # Ensure blockchain_transaction table exists
+        if 'blockchain_transaction' not in tables:
+            print("Creating blockchain_transaction table...")
+            db.create_all()
 
         db.session.commit()
     except Exception as schema_error:
@@ -123,8 +128,8 @@ def format_timestamp(timestamp):
     except:
         return '-'
 
-# Initialize Blockchain & Network
-edu_chain = Blockchain()
+# Initialize Blockchain & Network (with database persistence)
+edu_chain = Blockchain(db=db)
 net_sim = NetworkSimulator()
 
 app.register_blueprint(auth_blueprint)

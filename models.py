@@ -85,3 +85,17 @@ class Payment(db.Model):
     notes = db.Column(db.Text, nullable=True)
     
     user = db.relationship('User', backref=db.backref('payments', lazy=True))
+
+class BlockchainTransaction(db.Model):
+    """Store blockchain transactions persistently"""
+    id = db.Column(db.Integer, primary_key=True)
+    block_index = db.Column(db.Integer, nullable=False)
+    transaction_data = db.Column(db.Text, nullable=False)  # JSON string of transaction
+    block_hash = db.Column(db.String(64), nullable=False)
+    previous_hash = db.Column(db.String(64), nullable=False)
+    timestamp = db.Column(db.Float, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def to_dict(self):
+        import json
+        return json.loads(self.transaction_data)
