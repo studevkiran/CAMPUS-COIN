@@ -173,11 +173,30 @@ def verify_payment():
         payment_record.status = 'SUCCESS'
         payment_record.paid_at = datetime.utcnow()
         
-        # 🔒 SMART CONTRACT: Check if Blockchain Centre has enough reserve
+        # � COIN PURCHASE: Mint new coins and transfer to user
+        # This is different from rewards - purchases increase total supply
         bank_user = User.query.filter_by(role='bank').first()
-        if not bank_user or bank_user.coins < payment_record.coins:
+        
+        if not bank_user:
             payment_record.status = 'FAILED'
-            payment_record.notes = f'Insufficient reserve: Bank has {bank_user.coins if bank_user else 0} MET, needed {payment_record.coins} MET'
+            payment_record.notes = 'Blockchain Centre not found'
+            db.session.commit()
+            return jsonify({'success': False, 'error': 'System error: Blockchain Centre not configured'}), 500
+        
+        # Create blockchain transaction for coin purchase
+        tx_data = {
+            "to": current_user.username,
+            "from": "Blockchain Centre",
+            "amount": payment_record.coins,
+            "type": "TOPUP_PURCHASE",
+            "payment_id": razorpay_payment_id,
+            "order_id": razorpay_order_id,
+            "fiat_amount": payment_record.amount,
+            "currency": payment_record.currency,
+            "timestamp": datetime.utcnow().timestamp()
+        }
+        get_blockchain().create_transaction(tx_data)
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
             db.session.commit()
             return jsonify({
                 'success': False, 
@@ -203,7 +222,16 @@ def verify_payment():
             "bank_reserve_after": bank_user.coins
         }
         get_blockchain().create_transaction(tx_data)
-        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+        
+        # Credit coins to user (minted from purchase)
+        current_user.coins += payment_record.coins
+        
+        # Mint coins to Blockchain Centre reserve (maintain reserve balance)
+        # This ensures the economic model stays balanced: purchases increase total supply
+        bank_user.coins += payment_record.coins
+        
+        db.session.commit()
         
         # Log the transaction
         audit_log = AuditLog(
