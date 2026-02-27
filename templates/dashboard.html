@@ -130,32 +130,28 @@
             </svg>
             Quick Payment
         </h3>
-        <div class="mb-4 p-4 bg-theme-black-surface rounded-xl border border-theme-black-border">
-            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-                <p class="text-sm text-gray-400">Scan QR code to auto-fill recipient</p>
-                <button type="button" onclick="toggleScanner()"
-                    class="bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-4 rounded-lg text-sm transition flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                    </svg>
-                    Scan QR
-                </button>
-            </div>
-            <div id="scanner-wrapper" class="hidden mt-4">
-                <div id="qr-reader" style="width:100%"></div>
-                <p class="text-xs text-gray-500 mt-2">Scanning... Point camera at QR code</p>
-            </div>
-        </div>
         <form action="{{ url_for('main.student_dashboard') }}" method="POST" class="flex flex-col sm:flex-row gap-4">
             <input type="hidden" name="action" value="pay">
-            <div class="flex-grow relative">
-                <input type="text" id="recipient" name="recipient" list="recipients" placeholder="Pay to (Merchants, Students, etc.)" required autocomplete="off"
-                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
-                <datalist id="recipients">
-                    {% for merchant in merchants %}
-                    <option value="{{ merchant.username }}">{{ merchant.username }} (Merchant)</option>
-                    {% endfor %}
-                </datalist>
+            <div class="flex-grow">
+                <div class="relative">
+                    <input type="text" id="recipient" name="recipient" list="recipients" placeholder="Pay to (Merchants, Students, etc.)" required autocomplete="off"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 pr-12 text-white focus:outline-none focus:border-theme-yellow transition">
+                    <button type="button" onclick="toggleScanner()" title="Scan QR Code"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-theme-yellow/20 hover:bg-theme-yellow/30 text-theme-yellow transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                        </svg>
+                    </button>
+                    <datalist id="recipients">
+                        {% for merchant in merchants %}
+                        <option value="{{ merchant.username }}">{{ merchant.username }} (Merchant)</option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div id="scanner-wrapper" class="hidden mt-3">
+                    <div id="qr-reader" class="rounded-xl overflow-hidden border-2 border-theme-yellow"></div>
+                    <p class="text-xs text-theme-yellow mt-2 text-center font-semibold">📷 Scanning... Point camera at QR code</p>
+                </div>
             </div>
             <input type="number" name="amount" placeholder="Amount" required min="1"
                 class="bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition w-full sm:w-24">
@@ -246,7 +242,7 @@
 
         const wrapper = document.getElementById('scanner-wrapper');
         wrapper.classList.remove('hidden');
-        wrapper.innerHTML = '<div id="qr-reader" style="width:100%"></div><p class="text-xs text-gray-500 mt-2">Scanning... Point camera at QR code</p>';
+        wrapper.innerHTML = '<div id="qr-reader" class="rounded-xl overflow-hidden border-2 border-theme-yellow" style="width:100%"></div><p class="text-xs text-theme-yellow mt-2 text-center font-semibold">📷 Scanning... Point camera at QR code</p>';
         
         html5QrCode = new Html5Qrcode('qr-reader');
 
@@ -254,8 +250,8 @@
             await html5QrCode.start(
                 { facingMode: 'environment' },
                 { 
-                    fps: 30,  // Increased from 10 for faster scanning
-                    qrbox: { width: 250, height: 250 },  // Larger scan area
+                    fps: 30,
+                    qrbox: { width: 250, height: 250 },
                     aspectRatio: 1.0
                 },
                 handleQrText,
@@ -265,8 +261,8 @@
             );
             scannerActive = true;
         } catch (error) {
-            console.error(error);
-            alert('Unable to start scanner. Please allow camera permission.');
+            console.error('Scanner error:', error);
+            alert('Unable to access camera. Please check permissions or enter recipient manually.');
             wrapper.classList.add('hidden');
         }
     }
