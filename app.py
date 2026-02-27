@@ -352,8 +352,9 @@ def student_dashboard():
                 
                 flash(f'Paid {amount} MET to {recipient}.', 'success')
                 
-                # 3. Send WhatsApp notification to merchant (non-blocking)
+                # 3. Send WhatsApp notifications (non-blocking)
                 try:
+                    # Notify merchant
                     if merchant.profile and merchant.profile.mobile_number:
                         whatsapp_service.send_merchant_payment_notification({
                             'merchant_name': merchant.profile.full_name or merchant.username,
@@ -362,6 +363,17 @@ def student_dashboard():
                             'customer_name': current_user.profile.full_name if current_user.profile else current_user.username,
                             'new_balance': merchant.coins,
                             'transaction_id': f'TXN{int(time.time())}'
+                        })
+                    
+                    # Notify student (sender)
+                    if current_user.profile and current_user.profile.mobile_number:
+                        whatsapp_service.send_payment_confirmation({
+                            'name': current_user.profile.full_name or current_user.username,
+                            'mobile': current_user.profile.mobile_number,
+                            'amount': amount,
+                            'from_user': recipient,
+                            'transaction_id': f'TXN{int(time.time())}',
+                            'new_balance': current_user.coins
                         })
                 except Exception as whatsapp_error:
                     print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")

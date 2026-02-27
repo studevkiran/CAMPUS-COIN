@@ -263,7 +263,7 @@ class WhatsAppService:
             txn_id = user_data.get('transaction_id', 'N/A')
             balance = str(user_data.get('new_balance', 0))
             
-            template_name = 'campuscoin_payment'
+            template_name = 'campuscoin_student_payment'  # Using approved template name
             placeholders = [name, amount, from_user, txn_id, balance]
             image_url = 'https://res.cloudinary.com/dnai1dz03/image/upload/v1771841912/Gemini_Generated_Image_nli0p7nli0p7nli0_1_1_aoemtr.png'
             
