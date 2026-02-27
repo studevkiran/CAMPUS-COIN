@@ -20,11 +20,17 @@
 <!-- MENU BAR NAVIGATION -->
 <div class="mb-6 glass-panel rounded-2xl p-2 overflow-x-auto">
     <div class="flex gap-2 min-w-max">
-        <button onclick="showTab('reward-direct')" id="tab-reward-direct" class="tab-button active px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+        <button onclick="showTab('buy-coins')" id="tab-buy-coins" class="tab-button active px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            Direct Reward
+            Buy Coins
+        </button>
+        <button onclick="showTab('reward-direct')" id="tab-reward-direct" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Reward Student
         </button>
         <button onclick="showTab('spend-coins')" id="tab-spend-coins" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -49,8 +55,50 @@
 
 <!-- TAB CONTENT AREAS -->
 
+<!-- BUY COINS TAB -->
+<div id="content-buy-coins" class="tab-content">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
+        <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Purchase MET Coins
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Top up your balance to reward students and pay merchants. Instant credit via Razorpay.</p>
+
+        <div class="text-center py-8">
+            <a href="{{ url_for('payment.buy_coins') }}"
+                class="inline-flex items-center gap-3 bg-gradient-yellow hover:opacity-90 text-black font-bold py-4 px-8 rounded-xl transition transform hover:scale-105 shadow-[0_0_20px_rgba(212,160,23,0.3)]">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Buy MET Coins Now
+            </a>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">💳</div>
+                <p class="text-white font-bold">Secure Payment</p>
+                <p class="text-xs text-gray-500 mt-1">Razorpay Gateway</p>
+            </div>
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">⚡</div>
+                <p class="text-white font-bold">Instant Credit</p>
+                <p class="text-xs text-gray-500 mt-1">Coins added immediately</p>
+            </div>
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">✅</div>
+                <p class="text-white font-bold">1:1 Exchange</p>
+                <p class="text-xs text-gray-500 mt-1">₹1 = 1 MET</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- DIRECT REWARD TAB -->
-<div id="content-reward-direct" class="tab-content">
+<div id="content-reward-direct" class="tab-content hidden">
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
         <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
         <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
