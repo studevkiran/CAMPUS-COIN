@@ -164,23 +164,15 @@
             <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            Request Approval from Blockchain or tx['to'] == name %}
-                    {% set found_transactions = true %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-4 px-4 text-white font-bold">{{ tx.to if tx['from'] == name else tx['from'] }}</td>
-                        <td class="py-4 px-4 {% if tx['from'] == name %}text-red-400{% else %}text-green-400{% endif %} font-mono font-bold">
-                            {{ '-' if tx['from'] == name else '+' }}{{ tx.amount }} MET
-                        </td>
-                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', tx.type) }}</td>
-                        <td class="py-4 px-4">
-                            {% if tx.type == 'LECTURER_REWARD' %}
-                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
-                            {% elif tx.type == 'PAYMENT' %}
-                            <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 font-bold">PAYMENT</span>
-                            {% else %}
-                            <span class="text-xs px-3 py-1 rounded-full bg-gray-500/20 text-gray-400 font-bold">{{ tx.type }}</span>
-                            {% endif %}
-                <input type="text"transactionsient" placeholder="e.g. StudentJohn" required
+            Request Approval from Blockchain Centre
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Submit a reward request that requires Blockchain Centre approval. Used for large amounts or special cases.</p>
+
+        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="reward_request">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Student ID / Username</label>
+                <input type="text" name="recipient" placeholder="e.g. StudentJohn" required
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
             </div>
             <div>
@@ -190,7 +182,73 @@
             </div>
             <div>
                 <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reason</label>
-        src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+                <textarea name="reason" placeholder="Explain why this reward should be approved..." rows="3" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition"></textarea>
+            </div>
+            <button type="submit"
+                class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-lg shadow-green-500/20 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Submit Request for Approval
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="content-history" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-purple-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-purple-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Your Reward History
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">All rewards you've sent to students recorded on the blockchain.</p>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="border-b-2 border-theme-black-border">
+                    <tr class="text-sm text-gray-500 uppercase tracking-wider">
+                        <th class="pb-3 px-4">Recipient</th>
+                        <th class="pb-3 px-4">Amount</th>
+                        <th class="pb-3 px-4">Reason</th>
+                        <th class="pb-3 px-4">Type</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme-black-border">
+                    {% set found_transactions = false %}
+                    {% for block in blockchain[::-1] %}
+                    {% for tx in block.transactions %}
+                    {% if tx['from'] == name %}
+                    {% set found_transactions = true %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-4 px-4 text-white font-bold">{{ tx.to }}</td>
+                        <td class="py-4 px-4 text-red-400 font-mono font-bold">-{{ tx.amount }} MET</td>
+                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', 'Reward') }}</td>
+                        <td class="py-4 px-4">
+                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                    {% if not found_transactions %}
+                    <tr>
+                        <td colspan="4" class="text-center py-8 text-gray-500">
+                            <p>No rewards sent yet.</p>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>
 let scannerActive = false;
 let html5QrCode = null;
@@ -230,8 +288,8 @@ async function toggleScanner() {
         await html5QrCode.start(
             { facingMode: 'environment' },
             { 
-                fps: 30,  // Increased from 10 for faster scanning
-                qrbox: { width: 250, height: 250 },  // Larger scan area
+                fps: 30,
+                qrbox: { width: 250, height: 250 },
                 aspectRatio: 1.0
             },
             handleQrText,
@@ -259,69 +317,7 @@ async function stopScanner() {
         document.getElementById('scanner-wrapper').classList.add('hidden');
     }
 }
-        <input type="text" name="reason" placeholder="e.g. Outstanding project work" required
-                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
-            </div>
-            <button type="submit"
-                class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-lg shadow-green-500/20 flex items-center justify-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                </svg>
-                Submit Request
-            </button>
-        </form>
-    </div>
-</div>
-
-<!-- HISTORY TAB -->
-<div id="content-history" class="tab-content hidden">
-    <div class="glass-panel p-6 rounded-2xl border-t-2 border-purple-500">
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-            </svg>
-            Sent Rewards History
-        </h3>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="text-gray-400 border-b border-theme-black-border">
-                        <th class="pb-3 px-4">Recipient</th>
-                        <th class="pb-3 px-4">Amount</th>
-                        <th class="pb-3 px-4">Reason</th>
-                        <th class="pb-3 px-4">Type</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% set found_transactions = false %}
-                    {% for block in blockchain[::-1] %}
-                    {% for tx in block.transactions %}
-                    {% if tx['from'] == name %}
-                    {% set found_transactions = true %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-4 px-4 text-white font-bold">{{ tx.to }}</td>
-                        <td class="py-4 px-4 text-red-400 font-mono font-bold">-{{ tx.amount }} MET</td>
-                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', 'Reward') }}</td>
-                        <td class="py-4 px-4">
-                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
-                        </td>
-                    </tr>
-                    {% endif %}
-                    {% endfor %}
-                    {% endfor %}
-                    {% if not found_transactions %}
-                    <tr>
-                        <td colspan="4" class="text-center py-8 text-gray-500">
-                            <p>No rewards sent yet.</p>
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+</script>
 
 <script>
 function showTab(tabName) {
