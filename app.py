@@ -343,7 +343,7 @@ def student_dashboard():
                     "timestamp": time.time()
                 }
                 get_blockchain().create_transaction(tx_data)
-                get_blockchain().mine_pending_transactions(mining_reward_address="System")
+                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
                 
                 # 2. Update Balances
                 current_user.coins -= amount
@@ -403,7 +403,7 @@ def bank_dashboard():
                     "timestamp": time.time() 
                 }
                 get_blockchain().create_transaction(tx_data)
-                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre Reserve")
+                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
                 
                 # Increase bank reserve
                 current_user.coins += amount
@@ -740,7 +740,7 @@ def lecturer_dashboard():
                         "timestamp": time.time()
                     }
                     get_blockchain().create_transaction(tx_data)
-                    get_blockchain().mine_pending_transactions(mining_reward_address="System")
+                    get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
                     
                     # Update balances
                     current_user.coins -= amount
