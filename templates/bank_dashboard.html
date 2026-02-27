@@ -688,20 +688,28 @@
                             <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
                             {% elif tx.get('type') == 'LECTURER_REWARD' %}
                             <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
-                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' %}
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
+                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
                             <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
                             {% else %}
                             <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
                             {% endif %}
                         </td>
                         <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
+                            {% if 'Mining Reward' in tx['from'] %}
+                            <span class="text-purple-400">⛏️ Mining Reward</span>
+                            {% else %}
                             {{ tx['from'] }}
+                            {% endif %}
                         </td>
                         <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
                         <td class="py-3 px-3 font-mono font-bold text-green-400">+{{ tx.amount }} MET</td>
                         <td class="py-3 px-3 text-xs text-gray-500">
                             {% if tx.get('payment_id') %}
                             Payment: {{ tx.payment_id[:20] }}...
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
                             {% elif tx.get('reason') %}
                             {{ tx.reason }}
                             {% elif tx.get('purpose') %}
