@@ -353,10 +353,13 @@ def student_dashboard():
                 flash(f'Paid {amount} MET to {recipient}.', 'success')
                 
                 # 3. Send WhatsApp notifications (non-blocking)
+                whatsapp_sent = False
                 try:
+                    # NOTE: Merchant notification uses 'campuscoin_merchant' template
+                    # which needs to be approved in Infobip dashboard before it will work
                     # Notify merchant
                     if merchant.profile and merchant.profile.mobile_number:
-                        whatsapp_service.send_merchant_payment_notification({
+                        result = whatsapp_service.send_merchant_payment_notification({
                             'merchant_name': merchant.profile.full_name or merchant.username,
                             'mobile': merchant.profile.mobile_number,
                             'amount': amount,
@@ -364,10 +367,12 @@ def student_dashboard():
                             'new_balance': merchant.coins,
                             'transaction_id': f'TXN{int(time.time())}'
                         })
+                        if result.get('success'):
+                            whatsapp_sent = True
                     
                     # Notify student (sender)
                     if current_user.profile and current_user.profile.mobile_number:
-                        whatsapp_service.send_payment_confirmation({
+                        result = whatsapp_service.send_payment_confirmation({
                             'name': current_user.profile.full_name or current_user.username,
                             'mobile': current_user.profile.mobile_number,
                             'amount': amount,
@@ -375,8 +380,20 @@ def student_dashboard():
                             'transaction_id': f'TXN{int(time.time())}',
                             'new_balance': current_user.coins
                         })
+                        if result.get('success'):
+                            whatsapp_sent = True
+                            flash('📱 WhatsApp confirmation sent!', 'info')
+                    
+                    # Check if WhatsApp was attempted but failed
+                    if not whatsapp_sent:
+                        if not current_user.profile or not current_user.profile.mobile_number:
+                            flash('⚠️ Add mobile number in profile to receive WhatsApp notifications', 'warning')
+                        else:
+                            flash('⚠️ WhatsApp notification unavailable', 'warning')
+                            
                 except Exception as whatsapp_error:
                     print(f"⚠️ WhatsApp notification failed (non-blocking): {whatsapp_error}")
+                    flash('⚠️ Payment successful but WhatsApp notification failed', 'warning')
             else:
                 flash('Merchant not found.', 'danger')
 
