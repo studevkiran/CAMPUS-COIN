@@ -50,26 +50,14 @@
             <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_settlements|length }}</span>
             {% endif %}
         </button>
-        <button onclick="showTab('approvals')" id="tab-approvals" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            Account Approvals
-            {% if pending_users|length > 0 %}
-            <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_users|length }}</span>
-            {% endif %}
-        </button>
         <button onclick="showTab('accounts')" id="tab-accounts" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
             </svg>
             Manage Accounts
-        </button>
-        <button onclick="showTab('ledger')" id="tab-ledger" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            Blockchain Ledger
+            {% if pending_users|length > 0 %}
+            <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_users|length }}</span>
+            {% endif %}
         </button>
     </div>
 </div>
@@ -164,6 +152,105 @@
         <div class="glass-panel p-4 rounded-xl">
             <p class="text-xs text-gray-500 uppercase tracking-wider">Reserve Node</p>
             <p class="text-2xl font-bold text-theme-yellow mt-2">Active</p>
+        </div>
+    </div>
+
+    <!-- BLOCKCHAIN LEDGER -->
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-indigo-500 mt-6">
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            Complete Blockchain Ledger
+        </h3>
+        
+        <div class="mb-4 flex items-center justify-between">
+            <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
+        </div>
+        
+        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
+                    <tr class="text-gray-400">
+                        <th class="pb-3 px-3">Block #</th>
+                        <th class="pb-3 px-3">Type</th>
+                        <th class="pb-3 px-3">From</th>
+                        <th class="pb-3 px-3">To</th>
+                        <th class="pb-3 px-3">Amount</th>
+                        <th class="pb-3 px-3">Details</th>
+                        <th class="pb-3 px-3">Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme-black-border">
+                    {% for block in blockchain %}
+                    {% for tx in block.transactions %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ block.index }}</td>
+                        <td class="py-3 px-3">
+                            {% if tx.get('type') == 'TOPUP_PURCHASE' %}
+                            <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
+                            {% elif tx.get('type') == 'LECTURER_REWARD' %}
+                            <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
+                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
+                            <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
+                            {% if 'Mining Reward' in tx['from'] %}
+                            <span class="text-purple-400">⛏️ Mining Reward</span>
+                            {% else %}
+                            {{ tx['from'] }}
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
+                        <td class="py-3 px-3 font-mono font-bold text-green-400">+{{ tx.amount }} MET</td>
+                        <td class="py-3 px-3 text-xs text-gray-500">
+                            {% if tx.get('payment_id') %}
+                            Payment: {{ tx.payment_id[:20] }}...
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
+                            {% elif tx.get('reason') %}
+                            {{ tx.reason }}
+                            {% elif tx.get('purpose') %}
+                            {{ tx.purpose }}
+                            {% else %}
+                            P2P Transfer
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-xs text-gray-500">
+                            {% if tx.get('timestamp') %}
+                            {{ (tx.timestamp | int) | format_timestamp }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                    
+                    {% if smart_contract.total_transactions == 0 %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-gray-500">
+                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                            <p>No transactions yet. Start by minting coins or approving student purchases.</p>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
+            <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
+            <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
+            <p class="text-xs text-gray-500">✓ Each block contains hash of previous block (immutable chain)</p>
+            <p class="text-xs text-gray-500">✓ Proof-of-Work consensus ensures data integrity</p>
         </div>
     </div>
 </div>
@@ -383,9 +470,10 @@
     </div>
 </div>
 
-<!-- ACCOUNT APPROVALS TAB -->
-<div id="content-approvals" class="tab-content hidden">
-    <div class="glass-panel p-6 rounded-2xl border-t-2 border-blue-500">
+<!-- MANAGE ACCOUNTS TAB -->
+<div id="content-accounts" class="tab-content hidden">
+    <!-- PENDING ACCOUNT APPROVALS -->
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-blue-500 mb-6">
         <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -442,10 +530,8 @@
         </div>
         {% endif %}
     </div>
-</div>
 
-<!-- MANAGE ACCOUNTS TAB -->
-<div id="content-accounts" class="tab-content hidden">
+    <!-- ACCOUNT MANAGEMENT -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-purple-500">
         <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -650,108 +736,6 @@
         {% endif %}
     </div>
 </div>
-
-<!-- BLOCKCHAIN LEDGER TAB -->
-<div id="content-ledger" class="tab-content hidden">
-    <div class="glass-panel p-6 rounded-2xl border-t-2 border-indigo-500">
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            Complete Blockchain Ledger
-        </h3>
-        
-        <div class="mb-4 flex items-center justify-between">
-            <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
-        </div>
-        
-        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
-                    <tr class="text-gray-400">
-                        <th class="pb-3 px-3">Block #</th>
-                        <th class="pb-3 px-3">Type</th>
-                        <th class="pb-3 px-3">From</th>
-                        <th class="pb-3 px-3">To</th>
-                        <th class="pb-3 px-3">Amount</th>
-                        <th class="pb-3 px-3">Details</th>
-                        <th class="pb-3 px-3">Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% for block in blockchain %}
-                    {% for tx in block.transactions %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ loop.revindex0 + loop.index0 }}</td>
-                        <td class="py-3 px-3">
-                            {% if tx.get('type') == 'TOPUP_PURCHASE' %}
-                            <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
-                            {% elif tx.get('type') == 'LECTURER_REWARD' %}
-                            <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
-                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
-                            <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
-                            {% else %}
-                            <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
-                            {% if 'Mining Reward' in tx['from'] %}
-                            <span class="text-purple-400">⛏️ Mining Reward</span>
-                            {% else %}
-                            {{ tx['from'] }}
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
-                        <td class="py-3 px-3 font-mono font-bold text-green-400">+{{ tx.amount }} MET</td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('payment_id') %}
-                            Payment: {{ tx.payment_id[:20] }}...
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
-                            {% elif tx.get('reason') %}
-                            {{ tx.reason }}
-                            {% elif tx.get('purpose') %}
-                            {{ tx.purpose }}
-                            {% else %}
-                            P2P Transfer
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('timestamp') %}
-                            {{ (tx.timestamp | int) | format_timestamp }}
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% endfor %}
-                    
-                    {% if smart_contract.total_transactions == 0 %}
-                    <tr>
-                        <td colspan="7" class="py-8 text-center text-gray-500">
-                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                            </svg>
-                            <p>No transactions yet. Start by minting coins or approving student purchases.</p>
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
-            <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
-            <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
-            <p class="text-xs text-gray-500">✓ Each block contains hash of previous block (immutable chain)</p>
-            <p class="text-xs text-gray-500">✓ Proof-of-Work consensus ensures data integrity</p>
-        </div>
-    </div>
-</div>
-
 <!-- JAVASCRIPT FOR TAB SWITCHING -->
 <script>
 function showTab(tabName) {
