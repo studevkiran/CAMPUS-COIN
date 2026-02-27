@@ -397,6 +397,9 @@ def student_dashboard():
             else:
                 flash('Merchant not found.', 'danger')
 
+    # Force refresh current_user from database to get updated coin balance
+    db.session.refresh(current_user)
+    
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
     return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
 
@@ -490,6 +493,9 @@ def bank_dashboard():
             'blockchain_height': len(blockchain.chain),
             'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
         }
+        
+        # Force refresh current_user from database to get updated coin balance
+        db.session.refresh(current_user)
         
         print("Rendering template...")
         return render_template(
@@ -839,6 +845,9 @@ def lecturer_dashboard():
                     
                     flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
 
+        # Force refresh current_user from database to get updated coin balance
+        db.session.refresh(current_user)
+        
         merchants = User.query.filter_by(role='merchant', is_approved=True).all()
         return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
     
@@ -867,6 +876,9 @@ def merchant_dashboard():
         # Table doesn't exist yet - graceful degradation
         settlement_requests = []
         print(f"SettlementRequest table not found: {e}")
+    
+    # Force refresh current_user from database to get updated coin balance
+    db.session.refresh(current_user)
     
     return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, settlement_requests=settlement_requests)
 
