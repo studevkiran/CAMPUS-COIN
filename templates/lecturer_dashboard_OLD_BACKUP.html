@@ -1,0 +1,660 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-white flex items-center gap-3">
+            <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            Lecturer Console
+        </h1>
+        <p class="text-gray-500 text-sm mt-1">Hello, {{ name }}</p>
+    </div>
+    <div class="sm:text-right">
+        <div class="text-xs text-gray-600 uppercase">Your Balance</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ coins }} MET</div>
+    </div>
+</div>
+
+<!-- The MET Token Card -->
+<div class="relative w-full max-w-md mx-auto md:mx-0 aspect-[1.586/1] mb-12 group perspective">
+    <!-- Card Inner -->
+    <div
+        class="absolute inset-0 bg-gradient-to-br from-theme-black-surface to-black rounded-3xl p-8 border border-theme-black-border shadow-2xl flex flex-col justify-between overflow-hidden transform transition duration-500 group-hover:scale-[1.02] neon-border-yellow">
+
+        <!-- Noise Texture overlay -->
+        <div class="absolute inset-0 opacity-20 pointer-events-none"
+            style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E');">
+        </div>
+
+        <!-- Card Top -->
+        <div class="flex justify-between items-start z-10">
+            <span class="text-theme-yellow font-black text-xl tracking-tighter">CampusCoin</span>
+            <svg class="w-10 h-10 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                    d="M2.25 13.5a8.25 8.25 0 018.25-8.25.75.75 0 01.75.75v6.75H18a.75.75 0 01.75.75 8.25 8.25 0 01-16.5 0zm1.5 0a6.75 6.75 0 006.75 6.75v-6H3.75zm16.5 0v.75a6.75 6.75 0 01-6.75 6.75v-6h6.75zM12 4.07v1.55a6.74 6.74 0 00-6.43 4.88H4.07A8.25 8.25 0 0112 4.07z" />
+            </svg>
+        </div>
+
+        <!-- Card Balance -->
+        <div class="z-10">
+            <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Lecturer Balance</p>
+            <div class="text-5xl font-bold text-white tracking-tight flex items-baseline gap-2">
+                {{ coins }}
+                <span class="text-lg text-theme-yellow font-normal">MET</span>
+            </div>
+        </div>
+
+        <!-- Card Bottom - User Info -->
+        <div class="z-10 space-y-1">
+            <div class="text-white font-semibold text-sm tracking-wide">{{ name }}</div>
+            {% if current_user.profile and current_user.profile.employee_id %}
+            <div class="text-theme-yellow font-mono text-xs font-bold">EMP: {{ current_user.profile.employee_id }}</div>
+            {% else %}
+            <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Action Buttons on Card -->
+        <div class="absolute top-2 right-2 z-20 flex gap-2">
+            <a href="{{ url_for('payment.buy_coins') }}" 
+               class="w-8 h-8 rounded-full bg-green-500/80 hover:bg-green-500 flex items-center justify-center transition shadow-lg backdrop-blur-sm" 
+               title="Buy MET">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+            </a>
+            <button onclick="openQuickTransfer()" 
+                    class="w-8 h-8 rounded-full bg-purple-500/80 hover:bg-purple-500 flex items-center justify-center transition shadow-lg backdrop-blur-sm" 
+                    title="Quick Transfer">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Abstract Glow -->
+        <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-theme-yellow/20 blur-[50px] rounded-full"></div>
+    </div>
+</div>
+
+<!-- MENU BAR NAVIGATION -->
+<div class="mb-6 glass-panel rounded-2xl p-2 overflow-x-auto">
+    <div class="flex gap-2 min-w-max">
+        <button onclick="showTab('buy-coins')" id="tab-buy-coins" class="tab-button active px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Buy Coins
+        </button>
+        <button onclick="showTab('reward-direct')" id="tab-reward-direct" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Reward Student
+        </button>
+        <button onclick="showTab('spend-coins')" id="tab-spend-coins" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Spend Coins
+        </button>
+        <button onclick="showTab('reward-request')" id="tab-reward-request" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Request Approval
+        </button>
+        <button onclick="showTab('competitions')" id="tab-competitions" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+            Competitions & NFTs
+        </button>
+        <button onclick="showTab('history')" id="tab-history" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            History
+        </button>
+    </div>
+</div>
+
+<!-- TAB CONTENT AREAS -->
+
+<!-- BUY COINS TAB -->
+<div id="content-buy-coins" class="tab-content">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
+        <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Purchase MET Coins
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Top up your balance to reward students and pay merchants. Instant credit via Razorpay.</p>
+
+        <div class="text-center py-8">
+            <a href="{{ url_for('payment.buy_coins') }}"
+                class="inline-flex items-center gap-3 bg-gradient-yellow hover:opacity-90 text-black font-bold py-4 px-8 rounded-xl transition transform hover:scale-105 shadow-[0_0_20px_rgba(212,160,23,0.3)]">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Buy MET Coins Now
+            </a>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">💳</div>
+                <p class="text-white font-bold">Secure Payment</p>
+                <p class="text-xs text-gray-500 mt-1">Razorpay Gateway</p>
+            </div>
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">⚡</div>
+                <p class="text-white font-bold">Instant Credit</p>
+                <p class="text-xs text-gray-500 mt-1">Coins added immediately</p>
+            </div>
+            <div class="bg-theme-black-surface p-4 rounded-xl border border-theme-black-border text-center">
+                <div class="text-3xl mb-2">✅</div>
+                <p class="text-white font-bold">1:1 Exchange</p>
+                <p class="text-xs text-gray-500 mt-1">₹1 = 1 MET</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DIRECT REWARD TAB -->
+<div id="content-reward-direct" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-theme-yellow relative overflow-hidden">
+        <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+            </svg>
+            Reward Student (Direct Blockchain Payment)
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Instantly reward students using your MET balance. Transaction is recorded on blockchain.</p>
+
+        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="reward_direct">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Student ID / Username</label>
+                <input type="text" name="recipient" placeholder="e.g. StudentJohn" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reward Amount (MET)</label>
+                <input type="number" name="amount" placeholder="50" min="1" max="{{ coins }}" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Available: {{ coins }} MET</p>
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reason (Optional)</label>
+                <input type="text" name="reason" placeholder="e.g. Excellent viva performance"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.2)] flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Send Reward Now
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- SPEND COINS TAB -->
+<div id="content-spend-coins" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-cyan-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-cyan-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+            </svg>
+            Pay Merchant (Canteen, Store, etc.)
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Use your MET balance to purchase items from campus merchants.</p>
+
+        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="pay">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Merchant Name</label>
+                <div class="relative">
+                    <input type="text" id="recipient" name="recipient" list="merchants-list" placeholder="e.g. Canteen" required autocomplete="off"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 pr-12 text-white focus:outline-none focus:border-cyan-400 transition">
+                    <button type="button" onclick="toggleScanner()" title="Scan QR Code"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="scanner-wrapper" class="hidden mt-3">
+                    <div id="qr-reader" class="rounded-xl overflow-hidden border-2 border-cyan-500"></div>
+                    <p class="text-xs text-gray-500 mt-2 text-center">Point camera at merchant QR code</p>
+                </div>
+                <datalist id="merchants-list">
+                    {% for merchant in merchants %}
+                    <option value="{{ merchant.username }}">{{ merchant.username }}</option>
+                    {% endfor %}
+                </datalist>
+                <p class="text-xs text-gray-500 mt-1">
+                    Quick select:
+                    {% for merchant in merchants %}
+                    <button type="button" onclick="document.getElementById('recipient').value='{{ merchant.username }}'"
+                        class="text-cyan-400 hover:text-cyan-300 mr-2">{{ merchant.username}}</button>
+                    {% endfor %}
+                </p>
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Amount (MET)</label>
+                <input type="number" name="amount" placeholder="Amount to pay" min="1" max="{{ coins }}" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-cyan-400 transition">
+                <p class="text-xs text-gray-500 mt-1">Available: {{ coins }} MET</p>
+            </div>
+            <button type="submit"
+                class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Pay Now
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- REQUEST APPROVAL TAB -->
+<div id="content-reward-request" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-green-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-green-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Request Approval from Blockchain Centre
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Submit a reward request that requires Blockchain Centre approval. Used for large amounts or special cases.</p>
+
+        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="reward_request">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Student ID / Username</label>
+                <input type="text" name="recipient" placeholder="e.g. StudentJohn" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reward Amount (MET)</label>
+                <input type="number" name="amount" placeholder="100" min="1" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition">
+            </div>
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reason</label>
+                <textarea name="reason" placeholder="Explain why this reward should be approved..." rows="3" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-400 transition"></textarea>
+            </div>
+            <button type="submit"
+                class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-lg shadow-green-500/20 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Submit Request for Approval
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- COMPETITIONS & NFTs TAB -->
+<div id="content-competitions" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-purple-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-purple-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+            Competitions & NFT Certificates
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Create competitions and award NFT certificates to competition winners</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Request Center Card -->
+            <a href="{{ url_for('main.request_center') }}"
+                class="bg-gradient-to-br from-yellow-500/20 to-orange-500/20 p-6 rounded-xl border-2 border-theme-yellow hover:border-theme-yellow/60 transition group">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-full bg-theme-yellow/20 flex items-center justify-center text-theme-yellow group-hover:scale-110 transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg mb-2">Request Center</h4>
+                        <p class="text-sm text-gray-400">Request coins and manage competitions</p>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Create Competition Card -->
+            <a href="{{ url_for('main.create_competition') }}"
+                class="bg-theme-black-surface p-6 rounded-xl border-2 border-purple-500 hover:border-purple-400 transition group">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg mb-2">Create Competition</h4>
+                        <p class="text-sm text-gray-400">Set up a new competition or event</p>
+                    </div>
+                </div>
+            </a>
+
+            <!-- View Competitions Card -->
+            <a href="{{ url_for('main.view_nfts') }}"
+                class="bg-theme-black-surface p-6 rounded-xl border-2 border-blue-500 hover:border-blue-400 transition group">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-110 transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg mb-2">View All Competitions</h4>
+                        <p class="text-sm text-gray-400">Browse active and completed competitions</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
+            <h4 class="font-bold mb-2 flex items-center gap-2 text-blue-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Competition & Coin Request Workflow
+            </h4>
+            <ul class="space-y-2 text-sm text-gray-400">
+                <li class="flex items-start gap-2">
+                    <span class="text-theme-yellow mt-0.5">1.</span>
+                    <span>Request coins from Request Center → Bank approves → Use for rewards only</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-theme-yellow mt-0.5">2.</span>
+                    <span>Create competition with optional coin rewards → Awaits bank approval</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-theme-yellow mt-0.5">3.</span>
+                    <span>After approval, award NFT certificates and coins to winners</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-theme-yellow mt-0.5">4.</span>
+                    <span>Winners receive NFTs (stored on blockchain) and coins (if allocated)</span>
+                </li>
+            </ul>
+        </div>
+                    <span class="text-theme-yellow mt-0.5">3.</span>
+                    <span>Each NFT is minted on the blockchain with unique token ID</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-theme-yellow mt-0.5">4.</span>
+                    <span>Students can view their NFT collection in their dashboard</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- NFT Rarity System -->
+        <div class="mt-6 bg-theme-black-surface rounded-xl p-4 border border-theme-black-border">
+            <h4 class="font-bold mb-3">NFT Rarity System</h4>
+            <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="text-center">
+                    <div class="px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-400 font-bold mb-1">LEGENDARY</div>
+                    <p class="text-gray-500">1st Place 🥇</p>
+                </div>
+                <div class="text-center">
+                    <div class="px-2 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold mb-1">RARE</div>
+                    <p class="text-gray-500">2nd, 3rd 🥈🥉</p>
+                </div>
+                <div class="text-center">
+                    <div class="px-2 py-1 rounded-full bg-gray-500/20 text-gray-400 font-bold mb-1">COMMON</div>
+                    <p class="text-gray-500">Participation 🎖️</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="content-history" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-purple-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-purple-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Your Reward History
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">All rewards you've sent to students recorded on the blockchain.</p>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="border-b-2 border-theme-black-border">
+                    <tr class="text-sm text-gray-500 uppercase tracking-wider">
+                        <th class="pb-3 px-4">Recipient</th>
+                        <th class="pb-3 px-4">Amount</th>
+                        <th class="pb-3 px-4">Reason</th>
+                        <th class="pb-3 px-4">Type</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme-black-border">
+                    {% set found_transactions = false %}
+                    {% for block in blockchain[::-1] %}
+                    {% for tx in block.transactions %}
+                    {% if tx['from'] == name %}
+                    {% set found_transactions = true %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-4 px-4 text-white font-bold">{{ tx.to }}</td>
+                        <td class="py-4 px-4 text-red-400 font-mono font-bold">-{{ tx.amount }} MET</td>
+                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', 'Reward') }}</td>
+                        <td class="py-4 px-4">
+                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                    {% if not found_transactions %}
+                    <tr>
+                        <td colspan="4" class="text-center py-8 text-gray-500">
+                            <p>No rewards sent yet.</p>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+let scannerActive = false;
+let html5QrCode = null;
+
+function handleQrText(decodedText) {
+    if (!decodedText) return;
+    
+    // Support both "merchant:Name" and plain "Name" formats
+    let recipientName = decodedText;
+    if (decodedText.toLowerCase().startsWith('merchant:')) {
+        recipientName = decodedText.substring('merchant:'.length).trim();
+    }
+    
+    document.getElementById('recipient').value = recipientName;
+    document.getElementById('recipient').focus();
+    stopScanner();
+    
+    // Visual feedback
+    const wrapper = document.getElementById('scanner-wrapper');
+    wrapper.innerHTML = '<div class="p-4 bg-green-500/20 border border-green-500 rounded-xl text-green-400 text-center">✓ Scanned: ' + recipientName + '</div>';
+    setTimeout(() => wrapper.classList.add('hidden'), 2000);
+}
+
+async function toggleScanner() {
+    if (scannerActive) {
+        await stopScanner();
+        return;
+    }
+
+    const wrapper = document.getElementById('scanner-wrapper');
+    wrapper.classList.remove('hidden');
+    wrapper.innerHTML = '<div id="qr-reader" class="rounded-xl overflow-hidden border-2 border-cyan-500" style="width:100%"></div><p class="text-xs text-cyan-400 mt-2 text-center font-semibold">📷 Scanning... Point camera at QR code</p>';
+    
+    html5QrCode = new Html5Qrcode('qr-reader');
+
+    try {
+        await html5QrCode.start(
+            { facingMode: 'environment' },
+            { 
+                fps: 30,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            },
+            handleQrText,
+            (errorMessage) => {
+                // Ignore continuous scan errors
+            }
+        );
+        scannerActive = true;
+    } catch (error) {
+        console.error('Scanner error:', error);
+        alert('Unable to access camera. Please check permissions or enter merchant name manually.');
+        wrapper.classList.add('hidden');
+    }
+}
+
+async function stopScanner() {
+    if (html5QrCode && scannerActive) {
+        try {
+            await html5QrCode.stop();
+            await html5QrCode.clear();
+        } catch (e) {
+            console.error('Error stopping scanner:', e);
+        }
+        scannerActive = false;
+        document.getElementById('scanner-wrapper').classList.add('hidden');
+    }
+}
+</script>
+
+<script>
+function showTab(tabName) {
+    // Hide all tab contents
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+    });
+
+    // Remove active class from all buttons
+    document.querySelectorAll('.tab-button').forEach(button => {
+        button.classList.remove('active');
+    });
+
+    // Show selected tab content
+    document.getElementById('content-' + tabName).classList.remove('hidden');
+    
+    // Add active class to selected button
+    document.getElementById('tab-' + tabName).classList.add('active');
+}
+</script>
+
+<style>
+.tab-button {
+    background: rgba(255, 255, 255, 0.05);
+    color: #9CA3AF;
+}
+
+.tab-button.active {
+    background: linear-gradient(135deg, #D4A017 0%, #F4C430 100%);
+    color: #000;
+}
+
+.tab-button:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.1);
+}
+</style>
+
+<!-- Quick Transfer Modal -->
+<div id="quickTransferModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full p-6 rounded-2xl border-2 border-theme-yellow relative">
+        <button onclick="closeQuickTransfer()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        
+        <h3 class="text-2xl font-bold mb-2 flex items-center gap-2">
+            <svg class="w-7 h-7 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+            Quick Transfer
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Send MET to anyone using their unique ID</p>
+        
+        <form action="{{ url_for('main.transfer_universal') }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Recipient ID (REG/EMP/SHOP)</label>
+                <input type="text" name="recipient_id" required
+                    placeholder="e.g., REG12345, EMP001, or username"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Enter Registration No, Employee ID, Shop Name, or Username</p>
+            </div>
+            
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Amount (MET)</label>
+                <input type="number" name="amount" required min="1" max="{{ coins }}"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Available: {{ coins }} MET</p>
+            </div>
+            
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Purpose (Optional)</label>
+                <input type="text" name="purpose" 
+                    placeholder="e.g., Reward, Event Gift, Prize, etc."
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+            
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.3)]">
+                Send MET →
+            </button>
+        </form>
+        
+        <div class="mt-4 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+            <p class="text-xs text-blue-400 font-bold mb-1">💡 Quick Tip</p>
+            <p class="text-xs text-gray-400">You can send to anyone - students, lecturers, or merchants!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function openQuickTransfer() {
+    document.getElementById('quickTransferModal').classList.remove('hidden');
+    document.getElementById('quickTransferModal').classList.add('flex');
+}
+
+function closeQuickTransfer() {
+    document.getElementById('quickTransferModal').classList.add('hidden');
+    document.getElementById('quickTransferModal').classList.remove('flex');
+}
+
+// Close on click outside
+document.getElementById('quickTransferModal')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeQuickTransfer();
+    }
+});
+</script>
+
+{% endblock %}
