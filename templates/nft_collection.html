@@ -34,74 +34,163 @@
                 {% else %}from-gray-500/20 to-gray-700/20{% endif %} 
                 h-56 flex flex-col items-center justify-center p-6">
 
-                <!-- Achievement Badge - V-Shape Shield -->
-                <div class="relative">
+                <!-- SVG Tech Shield Badge -->
+                <div class="relative tech-badge-container">
                     {% if nft.achievement_type == 'first_place' %}
-                    <!-- Gold V-Shield Badge -->
-                    <div class="badge-shield gold-shield">
-                        <div class="shield-glow"></div>
-                        <div class="shield-border"></div>
-                        <div class="shield-inner">
-                            <div class="badge-rank">1st</div>
-                            <div class="badge-label">LEGENDARY</div>
-                        </div>
-                    </div>
+                    <!-- Gold Tech Shield -->
+                    <svg class="tech-shield" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#FFA500;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#FF8C00;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="goldGlow">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <!-- Shield Shape -->
+                        <path d="M100,10 L180,40 L180,140 L100,220 L20,140 L20,40 Z" fill="url(#goldGrad)" stroke="#FFD700" stroke-width="3" filter="url(#goldGlow)"/>
+                        <!-- Inner Border -->
+                        <path d="M100,20 L170,45 L170,135 L100,205 L30,135 L30,45 Z" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+                        <!-- Tech Hexagon Pattern -->
+                        <circle cx="60" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="140" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="12" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                        <!-- Circuit Lines -->
+                        <line x1="100" y1="100" x2="60" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <line x1="100" y1="100" x2="140" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <!-- Rank Text -->
+                        <text x="100" y="115" font-family="Impact, Arial Black" font-size="48" fill="white" text-anchor="middle" stroke="rgba(0,0,0,0.8)" stroke-width="2">1st</text>
+                        <!-- Label -->
+                        <rect x="60" y="150" width="80" height="20" rx="10" fill="rgba(0,0,0,0.5)"/>
+                        <text x="100" y="163" font-family="Arial Black" font-size="12" fill="white" text-anchor="middle" letter-spacing="2">LEGENDARY</text>
+                    </svg>
                     {% elif nft.achievement_type == 'second_place' %}
-                    <!-- Silver V-Shield Badge -->
-                    <div class="badge-shield silver-shield">
-                        <div class="shield-glow"></div>
-                        <div class="shield-border"></div>
-                        <div class="shield-inner">
-                            <div class="badge-rank">2nd</div>
-                            <div class="badge-label">ELITE</div>
-                        </div>
-                    </div>
+                    <!-- Silver Tech Shield -->
+                    <svg class="tech-shield" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="silverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#F5F5F5;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#C0C0C0;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#A8A8A8;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="silverGlow">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path d="M100,10 L180,40 L180,140 L100,220 L20,140 L20,40 Z" fill="url(#silverGrad)" stroke="#E8E8E8" stroke-width="3" filter="url(#silverGlow)"/>
+                        <path d="M100,20 L170,45 L170,135 L100,205 L30,135 L30,45 Z" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>
+                        <circle cx="60" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+                        <circle cx="140" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="12" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+                        <line x1="100" y1="100" x2="60" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+                        <line x1="100" y1="100" x2="140" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+                        <text x="100" y="115" font-family="Impact, Arial Black" font-size="48" fill="white" text-anchor="middle" stroke="rgba(0,0,0,0.8)" stroke-width="2">2nd</text>
+                        <rect x="70" y="150" width="60" height="20" rx="10" fill="rgba(0,0,0,0.5)"/>
+                        <text x="100" y="163" font-family="Arial Black" font-size="12" fill="white" text-anchor="middle" letter-spacing="2">ELITE</text>
+                    </svg>
                     {% elif nft.achievement_type == 'third_place' %}
-                    <!-- Bronze V-Shield Badge -->
-                    <div class="badge-shield bronze-shield">
-                        <div class="shield-glow"></div>
-                        <div class="shield-border"></div>
-                        <div class="shield-inner">
-                            <div class="badge-rank">3rd</div>
-                            <div class="badge-label">VETERAN</div>
-                        </div>
-                    </div>
+                    <!-- Bronze Tech Shield -->
+                    <svg class="tech-shield" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="bronzeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#E5A857;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#CD7F32;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#A0522D;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="bronzeGlow">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path d="M100,10 L180,40 L180,140 L100,220 L20,140 L20,40 Z" fill="url(#bronzeGrad)" stroke="#E5A857" stroke-width="3" filter="url(#bronzeGlow)"/>
+                        <path d="M100,20 L170,45 L170,135 L100,205 L30,135 L30,45 Z" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                        <circle cx="60" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="140" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="12" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                        <line x1="100" y1="100" x2="60" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <line x1="100" y1="100" x2="140" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <text x="100" y="115" font-family="Impact, Arial Black" font-size="48" fill="white" text-anchor="middle" stroke="rgba(0,0,0,0.8)" stroke-width="2">3rd</text>
+                        <rect x="60" y="150" width="80" height="20" rx="10" fill="rgba(0,0,0,0.5)"/>
+                        <text x="100" y="163" font-family="Arial Black" font-size="12" fill="white" text-anchor="middle" letter-spacing="2">VETERAN</text>
+                    </svg>
                     {% elif nft.achievement_type == 'winner' %}
-                    <!-- Trophy V-Shield Badge -->
-                    <div class="badge-shield trophy-shield">
-                        <div class="shield-glow"></div>
-                        <div class="shield-border"></div>
-                        <div class="shield-inner">
-                            <div class="badge-icon">🏆</div>
-                            <div class="badge-label">CHAMPION</div>
-                        </div>
-                    </div>
+                    <!-- Trophy Tech Shield -->
+                    <svg class="tech-shield" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="trophyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#FF8C00;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#FF6B00;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="trophyGlow">
+                                <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path d="M100,10 L180,40 L180,140 L100,220 L20,140 L20,40 Z" fill="url(#trophyGrad)" stroke="#FFD700" stroke-width="3" filter="url(#trophyGlow)"/>
+                        <path d="M100,20 L170,45 L170,135 L100,205 L30,135 L30,45 Z" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+                        <circle cx="60" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+                        <circle cx="140" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="15" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+                        <line x1="100" y1="100" x2="60" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+                        <line x1="100" y1="100" x2="140" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+                        <text x="100" y="120" font-size="56" text-anchor="middle">🏆</text>
+                        <rect x="55" y="150" width="90" height="20" rx="10" fill="rgba(0,0,0,0.5)"/>
+                        <text x="100" y="163" font-family="Arial Black" font-size="12" fill="white" text-anchor="middle" letter-spacing="2">CHAMPION</text>
+                    </svg>
                     {% else %}
-                    <!-- Participation V-Shield Badge -->
-                    <div class="badge-shield participation-shield">
-                        <div class="shield-glow"></div>
-                        <div class="shield-border"></div>
-                        <div class="shield-inner">
-                            <div class="badge-icon">★</div>
-                            <div class="badge-label">WARRIOR</div>
-                        </div>
-                    </div>
+                    <!-- Participation Tech Shield -->
+                    <svg class="tech-shield" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#A855F7;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#7C3AED;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#5B21B6;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="purpleGlow">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <path d="M100,10 L180,40 L180,140 L100,220 L20,140 L20,40 Z" fill="url(#purpleGrad)" stroke="#A855F7" stroke-width="3" filter="url(#purpleGlow)"/>
+                        <path d="M100,20 L170,45 L170,135 L100,205 L30,135 L30,45 Z" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                        <circle cx="60" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="140" cy="70" r="8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="12" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                        <line x1="100" y1="100" x2="60" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <line x1="100" y1="100" x2="140" y2="70" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+                        <text x="100" y="120" font-size="56" text-anchor="middle" fill="white" stroke="rgba(0,0,0,0.5)" stroke-width="2">★</text>
+                        <rect x="60" y="150" width="80" height="20" rx="10" fill="rgba(0,0,0,0.5)"/>
+                        <text x="100" y="163" font-family="Arial Black" font-size="12" fill="white" text-anchor="middle" letter-spacing="2">WARRIOR</text>
+                    </svg>
                     {% endif %}
                 </div>
                 
-                <!-- Achievement Type Text -->
-                <div class="text-center mt-4">
-                    <p class="text-lg font-bold text-white drop-shadow-lg">
-                        {% if nft.achievement_type == 'first_place' %}First Place
-                        {% elif nft.achievement_type == 'second_place' %}Second Place
-                        {% elif nft.achievement_type == 'third_place' %}Third Place
-                        {% elif nft.achievement_type == 'winner' %}Winner
-                        {% else %}Participation{% endif %}
-                    </p>
-                    {% if nft.competition %}
-                    <p class="text-sm text-gray-300 mt-1">{{ nft.competition.name }}</p>
-                    {% endif %}
+                <!-- Competition Name Only -->
+                {% if nft.competition %}
+                <div class="text-center mt-3">
+                    <p class="text-sm text-gray-300 font-semibold">{{ nft.competition.name }}</p>
                 </div>
+                {% endif %}
             </div>
 
             <!-- NFT Details Section -->
@@ -170,235 +259,58 @@
 </div>
 
 <style>
-/* V-Shaped Shield Badge Styles (Free Fire / PUBG Style) */
-.badge-shield {
-    width: 140px;
-    height: 160px;
-    position: relative;
+/* Tech Badge Container */
+.tech-badge-container {
     display: flex;
-    align-items: center;
     justify-content: center;
-    margin: 0 auto;
+    align-items: center;
+    perspective: 1000px;
+}
+
+/* SVG Tech Shield Styling */
+.tech-shield {
+    width: 160px;
+    height: 200px;
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.7))
+            drop-shadow(0 0 20px rgba(255, 255, 255, 0.1));
+    animation: floatShield 4s ease-in-out infinite, pulseGlow 3s ease-in-out infinite;
     transform-style: preserve-3d;
-    animation: floatBadge 3s ease-in-out infinite;
-    clip-path: polygon(
-        50% 0%,
-        100% 15%, 
-        100% 75%, 
-        50% 100%, 
-        0% 75%, 
-        0% 15%
-    );
-    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.6));
+    transition: all 0.3s ease;
 }
 
-/* Gold Shield (1st Place - Legendary) */
-.gold-shield {
-    background: linear-gradient(180deg, 
-        #FFD700 0%, 
-        #FFA500 30%,
-        #FFD700 50%, 
-        #FF8C00 70%,
-        #FFA500 100%
-    );
-    border: 3px solid #FFD700;
-}
-
-.gold-shield .shield-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 30%, 
-        rgba(255, 255, 255, 0.5) 0%, 
-        rgba(255, 215, 0, 0.3) 40%, 
-        transparent 70%);
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Silver Shield (2nd Place - Elite) */
-.silver-shield {
-    background: linear-gradient(180deg, 
-        #F5F5F5 0%, 
-        #C0C0C0 30%,
-        #E8E8E8 50%, 
-        #A8A8A8 70%,
-        #C0C0C0 100%
-    );
-    border: 3px solid #E8E8E8;
-}
-
-.silver-shield .shield-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 30%, 
-        rgba(255, 255, 255, 0.6) 0%, 
-        rgba(192, 192, 192, 0.3) 40%, 
-        transparent 70%);
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Bronze Shield (3rd Place - Veteran) */
-.bronze-shield {
-    background: linear-gradient(180deg, 
-        #E5A857 0%, 
-        #CD7F32 30%,
-        #D4956C 50%, 
-        #A0522D 70%,
-        #CD7F32 100%
-    );
-    border: 3px solid #E5A857;
-}
-
-.bronze-shield .shield-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 30%, 
-        rgba(255, 255, 255, 0.4) 0%, 
-        rgba(205, 127, 50, 0.3) 40%, 
-        transparent 70%);
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Trophy Shield (Winner - Champion) */
-.trophy-shield {
-    background: linear-gradient(180deg, 
-        #FFD700 0%, 
-        #FF6B00 30%,
-        #FFD700 50%, 
-        #FF8C00 70%,
-        #FFA500 100%
-    );
-    border: 3px solid #FFD700;
-}
-
-.trophy-shield .shield-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 30%, 
-        rgba(255, 255, 255, 0.5) 0%, 
-        rgba(255, 107, 0, 0.4) 40%, 
-        transparent 70%);
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Participation Shield (Warrior) */
-.participation-shield {
-    background: linear-gradient(180deg, 
-        #A855F7 0%, 
-        #6B46C1 30%,
-        #9333EA 50%, 
-        #5B21B6 70%,
-        #7C3AED 100%
-    );
-    border: 3px solid #A855F7;
-}
-
-.participation-shield .shield-glow {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 30%, 
-        rgba(255, 255, 255, 0.4) 0%, 
-        rgba(147, 51, 234, 0.3) 40%, 
-        transparent 70%);
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Shield Border Effect */
-.shield-border {
-    position: absolute;
-    inset: 5px;
-    clip-path: polygon(
-        50% 2%,
-        98% 16%, 
-        98% 74%, 
-        50% 98%, 
-        2% 74%, 
-        2% 16%
-    );
-    background: linear-gradient(180deg, 
-        rgba(255, 255, 255, 0.4) 0%, 
-        rgba(255, 255, 255, 0.1) 50%,
-        rgba(0, 0, 0, 0.3) 100%
-    );
-    pointer-events: none;
-}
-
-/* Shield Inner Content */
-.shield-inner {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    padding: 20px 10px;
-}
-
-/* Badge Rank (1st, 2nd, 3rd) */
-.badge-rank {
-    font-size: 3rem;
-    font-weight: 900;
-    color: white;
-    text-shadow: 
-        0 2px 4px rgba(0, 0, 0, 0.8),
-        0 0 20px rgba(255, 255, 255, 0.5),
-        0 4px 8px rgba(0, 0, 0, 0.4);
-    font-family: 'Impact', 'Arial Black', sans-serif;
-    letter-spacing: 2px;
-    margin-top: 15px;
-}
-
-/* Badge Icon (Trophy/Star) */
-.badge-icon {
-    font-size: 3.5rem;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6))
-            drop-shadow(0 0 15px rgba(255, 255, 255, 0.4));
-    margin-top: 10px;
-}
-
-/* Badge Label (LEGENDARY, ELITE, etc.) */
-.badge-label {
-    font-size: 0.65rem;
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.95);
-    text-shadow: 
-        0 2px 4px rgba(0, 0, 0, 0.8),
-        0 1px 2px rgba(0, 0, 0, 0.6);
-    letter-spacing: 2px;
-    margin-top: 5px;
-    text-transform: uppercase;
-    font-family: 'Arial Black', sans-serif;
-    background: rgba(0, 0, 0, 0.3);
-    padding: 4px 12px;
-    border-radius: 10px;
-    backdrop-filter: blur(4px);
-}
-
-/* Animations */
-@keyframes floatBadge {
-    0%, 100% {
-        transform: translateY(0px) scale(1);
-    }
-    50% {
-        transform: translateY(-8px) scale(1.03);
-    }
-}
-
-@keyframes glowPulse {
-    0%, 100% {
-        opacity: 0.6;
-    }
-    50% {
-        opacity: 1;
-    }
-}
-
-/* Hover Effect */
-.badge-shield:hover {
-    transform: scale(1.15) translateY(-5px);
+.tech-shield:hover {
+    transform: scale(1.15) translateY(-10px) rotateY(5deg);
+    filter: drop-shadow(0 20px 50px rgba(255, 215, 0, 0.5))
+            drop-shadow(0 0 40px rgba(255, 255, 255, 0.3));
     animation: none;
-    filter: drop-shadow(0 20px 40px rgba(255, 215, 0, 0.5));
+}
+
+/* Floating Animation */
+@keyframes floatShield {
+    0%, 100% {
+        transform: translateY(0px) rotateZ(0deg);
+    }
+    25% {
+        transform: translateY(-8px) rotateZ(-2deg);
+    }
+    50% {
+        transform: translateY(-5px) rotateZ(0deg);
+    }
+    75% {
+        transform: translateY(-8px) rotateZ(2deg);
+    }
+}
+
+/* Glow Pulse Animation */
+@keyframes pulseGlow {
+    0%, 100% {
+        filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.7))
+                drop-shadow(0 0 20px rgba(255, 255, 255, 0.1));
+    }
+    50% {
+        filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.7))
+                drop-shadow(0 0 30px rgba(255, 255, 255, 0.3));
+    }
 }
 
 /* Page padding for visibility */
