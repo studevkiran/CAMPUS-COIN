@@ -32,67 +32,65 @@
                 {% if nft.rarity == 'LEGENDARY' %}from-yellow-500/30 via-orange-500/20 to-purple-500/30
                 {% elif nft.rarity == 'RARE' %}from-purple-500/30 via-pink-500/20 to-blue-500/30
                 {% else %}from-gray-500/20 to-gray-700/20{% endif %} 
-                h-48 flex flex-col items-center justify-center p-6">
-                
-                <!-- Rarity Badge - Top Left -->
-                <div class="absolute top-4 left-4">
-                    <span class="px-4 py-2 rounded-full text-sm font-bold shadow-lg backdrop-blur-sm
-                        {% if nft.rarity == 'LEGENDARY' %}bg-yellow-500/30 text-yellow-300 border border-yellow-400
-                        {% elif nft.rarity == 'RARE' %}bg-purple-500/30 text-purple-300 border border-purple-400
-                        {% else %}bg-gray-500/30 text-gray-300 border border-gray-400{% endif %}">
-                        {% if nft.rarity == 'LEGENDARY' %}✨ LEGENDARY
-                        {% elif nft.rarity == 'RARE' %}💎 RARE
-                        {% else %}🎖️ COMMON{% endif %}
-                    </span>
-                </div>
+                h-56 flex flex-col items-center justify-center p-6">
 
-                <!-- Achievement Medal - Center -->
+                <!-- Achievement Badge - V-Shape Shield -->
                 <div class="relative">
                     {% if nft.achievement_type == 'first_place' %}
-                    <!-- Gold Medal 3D Badge -->
-                    <div class="medal-3d gold-medal">
-                        <div class="medal-shine"></div>
-                        <div class="medal-inner">
-                            <span class="medal-text">1st</span>
+                    <!-- Gold V-Shield Badge -->
+                    <div class="badge-shield gold-shield">
+                        <div class="shield-glow"></div>
+                        <div class="shield-border"></div>
+                        <div class="shield-inner">
+                            <div class="badge-rank">1st</div>
+                            <div class="badge-label">LEGENDARY</div>
                         </div>
                     </div>
                     {% elif nft.achievement_type == 'second_place' %}
-                    <!-- Silver Medal 3D Badge -->
-                    <div class="medal-3d silver-medal">
-                        <div class="medal-shine"></div>
-                        <div class="medal-inner">
-                            <span class="medal-text">2nd</span>
+                    <!-- Silver V-Shield Badge -->
+                    <div class="badge-shield silver-shield">
+                        <div class="shield-glow"></div>
+                        <div class="shield-border"></div>
+                        <div class="shield-inner">
+                            <div class="badge-rank">2nd</div>
+                            <div class="badge-label">ELITE</div>
                         </div>
                     </div>
                     {% elif nft.achievement_type == 'third_place' %}
-                    <!-- Bronze Medal 3D Badge -->
-                    <div class="medal-3d bronze-medal">
-                        <div class="medal-shine"></div>
-                        <div class="medal-inner">
-                            <span class="medal-text">3rd</span>
+                    <!-- Bronze V-Shield Badge -->
+                    <div class="badge-shield bronze-shield">
+                        <div class="shield-glow"></div>
+                        <div class="shield-border"></div>
+                        <div class="shield-inner">
+                            <div class="badge-rank">3rd</div>
+                            <div class="badge-label">VETERAN</div>
                         </div>
                     </div>
                     {% elif nft.achievement_type == 'winner' %}
-                    <!-- Trophy Badge -->
-                    <div class="medal-3d trophy-medal">
-                        <div class="medal-shine"></div>
-                        <div class="medal-inner">
-                            <span class="medal-icon">🏆</span>
+                    <!-- Trophy V-Shield Badge -->
+                    <div class="badge-shield trophy-shield">
+                        <div class="shield-glow"></div>
+                        <div class="shield-border"></div>
+                        <div class="shield-inner">
+                            <div class="badge-icon">🏆</div>
+                            <div class="badge-label">CHAMPION</div>
                         </div>
                     </div>
                     {% else %}
-                    <!-- Participation Badge -->
-                    <div class="medal-3d participation-medal">
-                        <div class="medal-shine"></div>
-                        <div class="medal-inner">
-                            <span class="medal-icon">★</span>
+                    <!-- Participation V-Shield Badge -->
+                    <div class="badge-shield participation-shield">
+                        <div class="shield-glow"></div>
+                        <div class="shield-border"></div>
+                        <div class="shield-inner">
+                            <div class="badge-icon">★</div>
+                            <div class="badge-label">WARRIOR</div>
                         </div>
                     </div>
                     {% endif %}
                 </div>
                 
                 <!-- Achievement Type Text -->
-                <div class="text-center">
+                <div class="text-center mt-4">
                     <p class="text-lg font-bold text-white drop-shadow-lg">
                         {% if nft.achievement_type == 'first_place' %}First Place
                         {% elif nft.achievement_type == 'second_place' %}Second Place
@@ -172,179 +170,235 @@
 </div>
 
 <style>
-/* 3D Medal Badge Styles */
-.medal-3d {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
+/* V-Shaped Shield Badge Styles (Free Fire / PUBG Style) */
+.badge-shield {
+    width: 140px;
+    height: 160px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 auto 1rem;
+    margin: 0 auto;
     transform-style: preserve-3d;
-    animation: float 3s ease-in-out infinite, rotate3d 10s linear infinite;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: floatBadge 3s ease-in-out infinite;
+    clip-path: polygon(
+        50% 0%,
+        100% 15%, 
+        100% 75%, 
+        50% 100%, 
+        0% 75%, 
+        0% 15%
+    );
+    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.6));
 }
 
-/* Gold Medal */
-.gold-medal {
-    background: linear-gradient(135deg, 
+/* Gold Shield (1st Place - Legendary) */
+.gold-shield {
+    background: linear-gradient(180deg, 
         #FFD700 0%, 
-        #FFA500 25%, 
+        #FFA500 30%,
         #FFD700 50%, 
-        #FFED4E 75%, 
-        #FFD700 100%);
-    border: 4px solid #FFA500;
-    box-shadow: 
-        0 0 30px rgba(255, 215, 0, 0.6),
-        0 10px 40px rgba(255, 165, 0, 0.4),
-        inset 0 5px 15px rgba(255, 255, 255, 0.3),
-        inset 0 -5px 15px rgba(0, 0, 0, 0.2);
+        #FF8C00 70%,
+        #FFA500 100%
+    );
+    border: 3px solid #FFD700;
 }
 
-/* Silver Medal */
-.silver-medal {
-    background: linear-gradient(135deg, 
-        #C0C0C0 0%, 
-        #E8E8E8 25%, 
-        #C0C0C0 50%, 
-        #F5F5F5 75%, 
-        #C0C0C0 100%);
-    border: 4px solid #A8A8A8;
-    box-shadow: 
-        0 0 30px rgba(192, 192, 192, 0.6),
-        0 10px 40px rgba(168, 168, 168, 0.4),
-        inset 0 5px 15px rgba(255, 255, 255, 0.3),
-        inset 0 -5px 15px rgba(0, 0, 0, 0.2);
+.gold-shield .shield-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, 
+        rgba(255, 255, 255, 0.5) 0%, 
+        rgba(255, 215, 0, 0.3) 40%, 
+        transparent 70%);
+    animation: glowPulse 2s ease-in-out infinite;
 }
 
-/* Bronze Medal */
-.bronze-medal {
-    background: linear-gradient(135deg, 
-        #CD7F32 0%, 
-        #B8733B 25%, 
-        #CD7F32 50%, 
-        #E5A857 75%, 
-        #CD7F32 100%);
-    border: 4px solid #A0522D;
-    box-shadow: 
-        0 0 30px rgba(205, 127, 50, 0.6),
-        0 10px 40px rgba(160, 82, 45, 0.4),
-        inset 0 5px 15px rgba(255, 255, 255, 0.2),
-        inset 0 -5px 15px rgba(0, 0, 0, 0.3);
+/* Silver Shield (2nd Place - Elite) */
+.silver-shield {
+    background: linear-gradient(180deg, 
+        #F5F5F5 0%, 
+        #C0C0C0 30%,
+        #E8E8E8 50%, 
+        #A8A8A8 70%,
+        #C0C0C0 100%
+    );
+    border: 3px solid #E8E8E8;
 }
 
-/* Trophy Medal */
-.trophy-medal {
-    background: linear-gradient(135deg, 
+.silver-shield .shield-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, 
+        rgba(255, 255, 255, 0.6) 0%, 
+        rgba(192, 192, 192, 0.3) 40%, 
+        transparent 70%);
+    animation: glowPulse 2s ease-in-out infinite;
+}
+
+/* Bronze Shield (3rd Place - Veteran) */
+.bronze-shield {
+    background: linear-gradient(180deg, 
+        #E5A857 0%, 
+        #CD7F32 30%,
+        #D4956C 50%, 
+        #A0522D 70%,
+        #CD7F32 100%
+    );
+    border: 3px solid #E5A857;
+}
+
+.bronze-shield .shield-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, 
+        rgba(255, 255, 255, 0.4) 0%, 
+        rgba(205, 127, 50, 0.3) 40%, 
+        transparent 70%);
+    animation: glowPulse 2s ease-in-out infinite;
+}
+
+/* Trophy Shield (Winner - Champion) */
+.trophy-shield {
+    background: linear-gradient(180deg, 
         #FFD700 0%, 
-        #FF8C00 50%, 
-        #FFD700 100%);
-    border: 4px solid #DAA520;
-    box-shadow: 
-        0 0 30px rgba(255, 215, 0, 0.7),
-        0 10px 40px rgba(255, 140, 0, 0.5),
-        inset 0 5px 15px rgba(255, 255, 255, 0.3),
-        inset 0 -5px 15px rgba(0, 0, 0, 0.2);
+        #FF6B00 30%,
+        #FFD700 50%, 
+        #FF8C00 70%,
+        #FFA500 100%
+    );
+    border: 3px solid #FFD700;
 }
 
-/* Participation Medal */
-.participation-medal {
-    background: linear-gradient(135deg, 
-        #6B46C1 0%, 
+.trophy-shield .shield-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, 
+        rgba(255, 255, 255, 0.5) 0%, 
+        rgba(255, 107, 0, 0.4) 40%, 
+        transparent 70%);
+    animation: glowPulse 2s ease-in-out infinite;
+}
+
+/* Participation Shield (Warrior) */
+.participation-shield {
+    background: linear-gradient(180deg, 
+        #A855F7 0%, 
+        #6B46C1 30%,
         #9333EA 50%, 
-        #6B46C1 100%);
-    border: 4px solid #5B21B6;
-    box-shadow: 
-        0 0 30px rgba(147, 51, 234, 0.6),
-        0 10px 40px rgba(91, 33, 182, 0.4),
-        inset 0 5px 15px rgba(255, 255, 255, 0.2),
-        inset 0 -5px 15px rgba(0, 0, 0, 0.3);
+        #5B21B6 70%,
+        #7C3AED 100%
+    );
+    border: 3px solid #A855F7;
 }
 
-/* Medal Inner Circle */
-.medal-inner {
-    width: 85%;
-    height: 85%;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.participation-shield .shield-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, 
+        rgba(255, 255, 255, 0.4) 0%, 
+        rgba(147, 51, 234, 0.3) 40%, 
+        transparent 70%);
+    animation: glowPulse 2s ease-in-out infinite;
+}
+
+/* Shield Border Effect */
+.shield-border {
+    position: absolute;
+    inset: 5px;
+    clip-path: polygon(
+        50% 2%,
+        98% 16%, 
+        98% 74%, 
+        50% 98%, 
+        2% 74%, 
+        2% 16%
+    );
+    background: linear-gradient(180deg, 
+        rgba(255, 255, 255, 0.4) 0%, 
+        rgba(255, 255, 255, 0.1) 50%,
+        rgba(0, 0, 0, 0.3) 100%
+    );
+    pointer-events: none;
+}
+
+/* Shield Inner Content */
+.shield-inner {
     position: relative;
     z-index: 2;
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 20px 10px;
 }
 
-/* Medal Text */
-.medal-text {
-    font-size: 2rem;
+/* Badge Rank (1st, 2nd, 3rd) */
+.badge-rank {
+    font-size: 3rem;
     font-weight: 900;
     color: white;
     text-shadow: 
-        2px 2px 4px rgba(0, 0, 0, 0.5),
-        0 0 10px rgba(255, 255, 255, 0.3);
+        0 2px 4px rgba(0, 0, 0, 0.8),
+        0 0 20px rgba(255, 255, 255, 0.5),
+        0 4px 8px rgba(0, 0, 0, 0.4);
+    font-family: 'Impact', 'Arial Black', sans-serif;
+    letter-spacing: 2px;
+    margin-top: 15px;
+}
+
+/* Badge Icon (Trophy/Star) */
+.badge-icon {
+    font-size: 3.5rem;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6))
+            drop-shadow(0 0 15px rgba(255, 255, 255, 0.4));
+    margin-top: 10px;
+}
+
+/* Badge Label (LEGENDARY, ELITE, etc.) */
+.badge-label {
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 
+        0 2px 4px rgba(0, 0, 0, 0.8),
+        0 1px 2px rgba(0, 0, 0, 0.6);
+    letter-spacing: 2px;
+    margin-top: 5px;
+    text-transform: uppercase;
     font-family: 'Arial Black', sans-serif;
-}
-
-/* Medal Icon */
-.medal-icon {
-    font-size: 3rem;
-    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
-}
-
-/* Shine Effect */
-.medal-shine {
-    position: absolute;
-    top: 10%;
-    left: 15%;
-    width: 40%;
-    height: 40%;
-    background: linear-gradient(135deg, 
-        rgba(255, 255, 255, 0.6) 0%, 
-        rgba(255, 255, 255, 0) 70%);
-    border-radius: 50%;
-    transform: rotate(-30deg);
-    animation: shine 3s ease-in-out infinite;
-    z-index: 3;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 4px 12px;
+    border-radius: 10px;
+    backdrop-filter: blur(4px);
 }
 
 /* Animations */
-@keyframes float {
+@keyframes floatBadge {
     0%, 100% {
         transform: translateY(0px) scale(1);
     }
     50% {
-        transform: translateY(-10px) scale(1.05);
+        transform: translateY(-8px) scale(1.03);
     }
 }
 
-@keyframes rotate3d {
-    0% {
-        transform: rotateY(0deg);
-    }
-    50% {
-        transform: rotateY(15deg);
-    }
-    100% {
-        transform: rotateY(0deg);
-    }
-}
-
-@keyframes shine {
+@keyframes glowPulse {
     0%, 100% {
-        opacity: 0.3;
+        opacity: 0.6;
     }
     50% {
-        opacity: 0.8;
+        opacity: 1;
     }
 }
 
-/* Hover effect */
-.medal-3d:hover {
-    transform: scale(1.1) translateY(-5px);
+/* Hover Effect */
+.badge-shield:hover {
+    transform: scale(1.15) translateY(-5px);
     animation: none;
+    filter: drop-shadow(0 20px 40px rgba(255, 215, 0, 0.5));
 }
 
 /* Page padding for visibility */
