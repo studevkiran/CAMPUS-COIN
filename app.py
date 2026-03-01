@@ -410,8 +410,12 @@ def student_dashboard():
     
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
     
-    # Get user's NFTs
-    user_nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
+    # Get user's NFTs (with error handling for new table)
+    user_nfts = []
+    try:
+        user_nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
+    except Exception as e:
+        print(f"NFT query note: {e}")  # Table might not exist yet
     
     return render_template('dashboard.html', 
                          name=current_user.username, 
@@ -980,14 +984,19 @@ def mint_nft_to_blockchain(nft_data):
 @login_required
 def list_competitions():
     """View all competitions"""
-    from models import Competition
-    
-    active_competitions = Competition.query.filter_by(status='ACTIVE').order_by(Competition.start_date.desc()).all()
-    completed_competitions = Competition.query.filter_by(status='COMPLETED').order_by(Competition.end_date.desc()).all()
-    
-    return render_template('competitions.html', 
-                         active_competitions=active_competitions,
-                         completed_competitions=completed_competitions)
+    try:
+        from models import Competition
+        
+        active_competitions = Competition.query.filter_by(status='ACTIVE').order_by(Competition.start_date.desc()).all()
+        completed_competitions = Competition.query.filter_by(status='COMPLETED').order_by(Competition.end_date.desc()).all()
+        
+        return render_template('competitions.html', 
+                             active_competitions=active_competitions,
+                             completed_competitions=completed_competitions)
+    except Exception as e:
+        print(f"Error loading competitions: {e}")
+        flash('Competition system is being initialized. Please try again in a moment.', 'info')
+        return redirect(url_for('main.student_dashboard'))
 
 @main.route('/competition/create', methods=['GET', 'POST'])
 @login_required
