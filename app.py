@@ -980,23 +980,22 @@ def mint_nft_to_blockchain(nft_data):
     block = get_blockchain().mine_pending_transactions(mining_reward_address="NFT Minting System")
     return block.hash
 
-@main.route('/competitions')
+@main.route('/my-nfts')
 @login_required
-def list_competitions():
-    """View all competitions"""
+def view_nfts():
+    """View user's NFT collection"""
     try:
-        from models import Competition
+        from models import NFT
         
-        active_competitions = Competition.query.filter_by(status='ACTIVE').order_by(Competition.start_date.desc()).all()
-        completed_competitions = Competition.query.filter_by(status='COMPLETED').order_by(Competition.end_date.desc()).all()
+        user_nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
         
-        return render_template('competitions.html', 
-                             active_competitions=active_competitions,
-                             completed_competitions=completed_competitions)
+        return render_template('nft_collection.html', nfts=user_nfts)
     except Exception as e:
-        print(f"Error loading competitions: {e}")
-        flash('Competition system is being initialized. Please try again in a moment.', 'info')
+        print(f"Error loading NFTs: {e}")
+        flash('NFT collection is being loaded. Please try again in a moment.', 'info')
         return redirect(url_for('main.student_dashboard'))
+
+# Competitions route removed - using NFT collection page instead
 
 @main.route('/competition/create', methods=['GET', 'POST'])
 @login_required
@@ -1006,7 +1005,7 @@ def create_competition():
     
     if current_user.role not in ['bank', 'lecturer', 'admin']:
         flash('Only administrators and lecturers can create competitions.', 'danger')
-        return redirect(url_for('main.list_competitions'))
+        return redirect(url_for('main.lecturer_dashboard'))
     
     if request.method == 'POST':
         name = request.form.get('name')
@@ -1032,7 +1031,7 @@ def create_competition():
         db.session.commit()
         
         flash(f'Competition "{name}" created successfully!', 'success')
-        return redirect(url_for('main.list_competitions'))
+        return redirect(url_for('main.lecturer_dashboard'))
     
     return render_template('create_competition.html')
 
@@ -1044,7 +1043,7 @@ def award_nft(competition_id):
     
     if current_user.role not in ['bank', 'lecturer', 'admin']:
         flash('Only administrators and lecturers can award NFTs.', 'danger')
-        return redirect(url_for('main.list_competitions'))
+        return redirect(url_for('main.lecturer_dashboard'))
     
     competition = Competition.query.get_or_404(competition_id)
     
@@ -1150,15 +1149,7 @@ def award_nft(competition_id):
                          students=students,
                          awarded_nfts=awarded_nfts)
 
-@main.route('/my-nfts')
-@login_required
-def my_nfts():
-    """View user's NFT collection"""
-    from models import NFT
-    
-    nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
-    
-    return render_template('my_nfts.html', nfts=nfts)
+# Duplicate route removed - using view_nfts above
 
 @main.route('/nft/<token_id>')
 @login_required
