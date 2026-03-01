@@ -46,10 +46,10 @@
             </div>
         </div>
 
-        <!-- Card Bottom -->
-        <div class="flex justify-between items-end z-10">
-            <div class="text-gray-500 font-mono text-xs tracking-wider">**** **** **** BANK</div>
-            <div class="text-xs font-bold text-white/50">VALID THRU <span class="text-white">12/28</span></div>
+        <!-- Card Bottom - User Info -->
+        <div class="z-10 space-y-1">
+            <div class="text-white font-semibold text-sm tracking-wide">{{ name }}</div>
+            <div class="text-theme-yellow font-mono text-xs font-bold">BLOCKCHAIN CENTRE</div>
         </div>
 
         <!-- Abstract Glow -->
@@ -71,6 +71,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
             </svg>
             Mint Coins
+        </button>
+        <button onclick="showTab('approvals')" id="tab-approvals" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Approvals
         </button>
         <button onclick="showTab('rewards')" id="tab-rewards" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -247,7 +253,18 @@
                             {% endif %}
                         </td>
                         <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
-                        <td class="py-3 px-3 font-mono font-bold text-green-400">+{{ tx.amount }} MET</td>
+                        <td class="py-3 px-3 font-mono font-bold">
+                            {% if 'Blockchain Centre' in tx['from'] or 'MINT' in tx['from'] %}
+                            {# Outgoing from bank - show as negative (debit) #}
+                            <span class="text-red-400">-{{ tx.amount }} MET</span>
+                            {% elif 'Blockchain Centre' in tx.to %}
+                            {# Incoming to bank - show as positive (credit) #}
+                            <span class="text-green-400">+{{ tx.amount }} MET</span>
+                            {% else %}
+                            {# Transaction between other parties - show neutral #}
+                            <span class="text-gray-400">{{ tx.amount }} MET</span>
+                            {% endif %}
+                        </td>
                         <td class="py-3 px-3 text-xs text-gray-500">
                             {% if tx.get('payment_id') %}
                             Payment: {{ tx.payment_id[:20] }}...
@@ -378,6 +395,67 @@
                 <div class="py-6 text-center text-gray-500">No reserve activity yet.</div>
                 {% endif %}
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- APPROVALS TAB -->
+<div id="content-approvals" class="tab-content hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-2 border-yellow-500 mb-6">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Coin & Competition Approvals
+            </h3>
+            <a href="{{ url_for('main.bank_approvals') }}"
+                class="bg-gradient-yellow hover:opacity-90 text-black px-6 py-2 rounded-lg font-bold transition flex items-center gap-2">
+                View Full Approval Dashboard →
+            </a>
+        </div>
+        <p class="text-gray-400 text-sm mb-6">Approve lecturer coin requests and competitions from the dedicated approval dashboard</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-theme-black-surface p-6 rounded-xl border border-yellow-500/30">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-bold text-yellow-400">Coin Requests</h4>
+                    <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <p class="text-gray-400 text-sm mb-2">Lecturers request coins from bank to reward students. Once approved, coins can only be distributed as rewards, not for merchant transactions.</p>
+            </div>
+            
+            <div class="bg-theme-black-surface p-6 rounded-xl border border-purple-500/30">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-bold text-purple-400">Competitions</h4>
+                    <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                    </svg>
+                </div>
+                <p class="text-gray-400 text-sm mb-2">Lecturers create competitions with optional coin rewards. After approval, they can award NFT certificates and coins to winners.</p>
+            </div>
+            
+            <div class="bg-theme-black-surface p-6 rounded-xl border border-green-500/30">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-bold text-green-400">Workflow</h4>
+                    <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                </div>
+                <ol class="text-gray-400 text-sm space-y-1">
+                    <li>1. Lecturer submits request</li>
+                    <li>2. Bank reviews & approves</li>
+                    <li>3. Coins/competition activated</li>
+                    <li>4. Rewards distributed to students</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="mt-6 bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
+            <p class="text-blue-400 font-bold text-sm mb-2">💡 Why Approval is Required</p>
+            <p class="text-gray-400 text-sm">Coin requests ensure proper allocation tracking. Competition approval maintains quality standards and prevents unauthorized reward distribution on the blockchain.</p>
         </div>
     </div>
 </div>

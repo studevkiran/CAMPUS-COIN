@@ -52,11 +52,25 @@
                 </div>
             </div>
 
-            <!-- Card Bottom -->
-            <div class="flex justify-between items-end z-10">
-                <div class="text-gray-500 font-mono text-xs tracking-wider">**** **** **** {{ name[-4:] if name|length
-                    >= 4 else '0000' }}</div>
-                <div class="text-xs font-bold text-white/50">VALID THRU <span class="text-white">12/28</span></div>
+<!-- Card Bottom - User Info -->
+        <div class="z-10 space-y-1">
+            <div class="text-white font-semibold text-sm tracking-wide">{{ name }}</div>
+            {% if current_user.profile and current_user.profile.shop_name %}
+            <div class="text-theme-yellow font-mono text-xs font-bold">SHOP: {{ current_user.profile.shop_name }}</div>
+            {% else %}
+            <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
+            {% endif %}
+            </div>
+
+            <!-- Quick Action Buttons on Card -->
+            <div class="absolute top-2 right-2 z-20 flex gap-2">
+                <button onclick="openQuickTransfer()" 
+                        class="w-8 h-8 rounded-full bg-purple-500/80 hover:bg-purple-500 flex items-center justify-center transition shadow-lg backdrop-blur-sm" 
+                        title="Quick Transfer">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                </button>
             </div>
 
             <!-- Abstract Glow -->
@@ -203,4 +217,77 @@
         colorLight: '#ffffff'
     });
 </script>
+
+<!-- Quick Transfer Modal -->
+<div id="quickTransferModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full p-6 rounded-2xl border-2 border-theme-yellow relative">
+        <button onclick="closeQuickTransfer()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        
+        <h3 class="text-2xl font-bold mb-2 flex items-center gap-2">
+            <svg class="w-7 h-7 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+            Quick Transfer
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Send MET to anyone using their unique ID</p>
+        
+        <form action="{{ url_for('main.transfer_universal') }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Recipient ID (REG/EMP/SHOP)</label>
+                <input type="text" name="recipient_id" required
+                    placeholder="e.g., REG12345, EMP001, or username"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Enter Registration No, Employee ID, Shop Name, or Username</p>
+            </div>
+            
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Amount (MET)</label>
+                <input type="number" name="amount" required min="1" max="{{ coins }}"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Available: {{ coins }} MET</p>
+            </div>
+            
+            <div>
+                <label class="block text-gray-400 text-sm mb-2">Purpose (Optional)</label>
+                <input type="text" name="purpose" 
+                    placeholder="e.g., Payment for goods, etc."
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+            
+            <button type="submit"
+                class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.3)]">
+                Send MET →
+            </button>
+        </form>
+        
+        <div class="mt-4 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+            <p class="text-xs text-blue-400 font-bold mb-1">💡 Quick Tip</p>
+            <p class="text-xs text-gray-400">You can send to anyone - students, lecturers, or merchants!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function openQuickTransfer() {
+    document.getElementById('quickTransferModal').classList.remove('hidden');
+    document.getElementById('quickTransferModal').classList.add('flex');
+}
+
+function closeQuickTransfer() {
+    document.getElementById('quickTransferModal').classList.add('hidden');
+    document.getElementById('quickTransferModal').classList.remove('flex');
+}
+
+// Close on click outside
+document.getElementById('quickTransferModal')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeQuickTransfer();
+    }
+});
+</script>
+
 {% endblock %}
