@@ -91,9 +91,17 @@ def ensure_schema_compatibility():
             if 'owner_name' not in profile_columns:
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
         
-        # Ensure blockchain_transaction table exists
+        # Ensure new tables exist (blockchain_transaction, competition, nft)
+        missing_tables = []
         if 'blockchain_transaction' not in tables:
-            print("Creating blockchain_transaction table...")
+            missing_tables.append('blockchain_transaction')
+        if 'competition' not in tables:
+            missing_tables.append('competition')
+        if 'nft' not in tables:
+            missing_tables.append('nft')
+            
+        if missing_tables:
+            print(f"Creating missing tables: {', '.join(missing_tables)}")
             db.create_all()
 
         db.session.commit()
