@@ -87,6 +87,11 @@
                 <span class="text-lg font-bold block">Assets</span>
                 <span class="text-xs text-gray-500">NFTs & Awards</span>
             </div>
+            {% if nfts and nfts|length > 0 %}
+            <span class="ml-auto bg-purple-500/20 text-purple-400 text-xs font-bold px-3 py-1 rounded-full">
+                {{ nfts|length }}
+            </span>
+            {% endif %}
         </button>
     </div>
 
@@ -99,6 +104,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                     </svg>
                     Your Digital Assets
+                    {% if nfts and nfts|length > 0 %}
+                    <span class="text-lg text-purple-400">({{ nfts|length }})</span>
+                    {% endif %}
                 </h2>
                 <button onclick="closeAssets()" class="text-gray-400 hover:text-white transition">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,15 +116,104 @@
             </div>
             
             <div class="p-6">
-                <!-- NFT Grid (Coming Soon) -->
+                {% if nfts and nfts|length > 0 %}
+                <!-- NFT Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {% for nft in nfts %}
+                    <div class="bg-gradient-to-br from-theme-black-surface to-black rounded-2xl p-6 border-2 
+                        {% if nft.rarity == 'LEGENDARY' %}border-yellow-500 shadow-lg shadow-yellow-500/20
+                        {% elif nft.rarity == 'RARE' %}border-purple-500 shadow-lg shadow-purple-500/20
+                        {% else %}border-gray-600{% endif %} 
+                        hover:scale-[1.02] transition transform">
+                        
+                        <!-- NFT Header -->
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex-1">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold
+                                    {% if nft.rarity == 'LEGENDARY' %}bg-yellow-500/20 text-yellow-400
+                                    {% elif nft.rarity == 'RARE' %}bg-purple-500/20 text-purple-400
+                                    {% else %}bg-gray-500/20 text-gray-400{% endif %}">
+                                    {% if nft.rarity == 'LEGENDARY' %}✨ {{ nft.rarity }}
+                                    {% elif nft.rarity == 'RARE' %}💎 {{ nft.rarity }}
+                                    {% else %}🎖️ {{ nft.rarity }}{% endif %}
+                                </span>
+                            </div>
+                            {% if nft.achievement_type == 'first_place' %}
+                            <span class="text-3xl">🥇</span>
+                            {% elif nft.achievement_type == 'second_place' %}
+                            <span class="text-3xl">🥈</span>
+                            {% elif nft.achievement_type == 'third_place' %}
+                            <span class="text-3xl">🥉</span>
+                            {% elif nft.achievement_type == 'winner' %}
+                            <span class="text-3xl">🏆</span>
+                            {% else %}
+                            <span class="text-3xl">🎖️</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- NFT Image Placeholder -->
+                        <div class="bg-gradient-to-br from-purple-500/20 to-blue-500/20 rounded-xl h-40 mb-4 flex items-center justify-center">
+                            <svg class="w-20 h-20 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                            </svg>
+                        </div>
+
+                        <!-- NFT Details -->
+                        <div>
+                            <h3 class="text-lg font-bold text-white mb-2">{{ nft.title }}</h3>
+                            <p class="text-sm text-gray-400 mb-3">{{ nft.description }}</p>
+                            
+                            <div class="flex items-center justify-between text-xs text-gray-500">
+                                <div>
+                                    <p class="mb-1">Token ID</p>
+                                    <p class="font-mono text-gray-400">{{ nft.token_id[:12] }}...</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="mb-1">Minted</p>
+                                    <p class="text-gray-400">{{ nft.minted_at.strftime('%d %b %Y') }}</p>
+                                </div>
+                            </div>
+
+                            {% if nft.blockchain_hash %}
+                            <div class="mt-3 pt-3 border-t border-gray-700">
+                                <div class="flex items-center gap-2 text-xs text-green-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span>Verified on Blockchain</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- View All Link -->
+                <div class="mt-6 text-center">
+                    <a href="{{ url_for('main.list_competitions') }}" 
+                        class="text-theme-yellow hover:underline text-sm font-bold">
+                        View All Competitions →
+                    </a>
+                </div>
+                {% else %}
+                <!-- No Assets Yet -->
                 <div class="text-center py-12">
                     <svg class="w-24 h-24 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
                     <h3 class="text-xl font-bold mb-2">No Assets Yet</h3>
-                    <p class="text-gray-500">NFT awards and achievements will appear here</p>
-                    <p class="text-sm text-gray-600 mt-2">Win events or complete achievements to earn digital badges!</p>
+                    <p class="text-gray-500 mb-4">NFT awards and achievements will appear here</p>
+                    <p class="text-sm text-gray-600 mb-4">Win competitions or complete achievements to earn digital certificates!</p>
+                    <a href="{{ url_for('main.list_competitions') }}" 
+                        class="inline-flex items-center gap-2 bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-6 rounded-xl transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        Browse Competitions
+                    </a>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>

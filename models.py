@@ -111,3 +111,46 @@ class BlockchainTransaction(db.Model):
     def to_dict(self):
         import json
         return json.loads(self.transaction_data)
+
+class Competition(db.Model):
+    """Track competitions and events for NFT awards"""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    competition_type = db.Column(db.String(50), nullable=False)  # 'technical', 'sports', 'cultural', 'academic', 'other'
+    start_date = db.Column(db.DateTime, nullable=False)
+    end_date = db.Column(db.DateTime, nullable=True)
+    max_winners = db.Column(db.Integer, default=3)  # Top 3 positions
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    status = db.Column(db.String(20), default='ACTIVE')  # 'ACTIVE', 'COMPLETED', 'CANCELLED'
+    
+    creator = db.relationship('User', foreign_keys=[created_by], backref='competitions_created')
+
+class NFT(db.Model):
+    """Store NFT certificates for achievements"""
+    id = db.Column(db.Integer, primary_key=True)
+    token_id = db.Column(db.String(100), unique=True, nullable=False)  # Unique NFT identifier
+    owner_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    competition_id = db.Column(db.Integer, db.ForeignKey('competition.id'), nullable=True)
+    
+    # Certificate Details
+    title = db.Column(db.String(200), nullable=False)  # e.g., "First Place - Hackathon 2026"
+    description = db.Column(db.Text, nullable=True)
+    achievement_type = db.Column(db.String(50), nullable=False)  # 'first_place', 'second_place', 'third_place', 'participation'
+    
+    # Visual Metadata
+    image_url = db.Column(db.String(500), nullable=True)  # Certificate image
+    rarity = db.Column(db.String(20), default='COMMON')  # 'COMMON', 'RARE', 'LEGENDARY'
+    
+    # Blockchain Integration
+    blockchain_hash = db.Column(db.String(64), nullable=True)  # Hash of NFT minting transaction
+    minted_at = db.Column(db.DateTime, default=datetime.utcnow)
+    minted_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)  # Who awarded it
+    
+    # Additional metadata
+    metadata = db.Column(db.Text, nullable=True)  # JSON string for extra attributes
+    
+    owner = db.relationship('User', foreign_keys=[owner_id], backref='nfts_owned')
+    competition = db.relationship('Competition', backref='nfts_awarded')
+    minter = db.relationship('User', foreign_keys=[minted_by], backref='nfts_minted')

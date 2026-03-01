@@ -1,6 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction
+from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
@@ -401,7 +401,16 @@ def student_dashboard():
     db.session.refresh(current_user)
     
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
-    return render_template('dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
+    
+    # Get user's NFTs
+    user_nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
+    
+    return render_template('dashboard.html', 
+                         name=current_user.username, 
+                         coins=current_user.coins, 
+                         blockchain=get_blockchain().chain, 
+                         merchants=merchants,
+                         nfts=user_nfts)
 
 @main.route('/bank', methods=['GET', 'POST'])
 @login_required
@@ -935,6 +944,222 @@ def admin_dashboard():
 def verify_chain():
     is_valid = get_blockchain().is_chain_valid()
     return f"Blockchain Integrity: {'VALID' if is_valid else 'COMPROMISED'}"
+
+# ==================== NFT & COMPETITION ROUTES ====================
+
+import uuid
+import json as json_lib
+
+def generate_nft_token_id():
+    """Generate a unique token ID for NFT"""
+    return f"NFT-{uuid.uuid4().hex[:16].upper()}"
+
+def mint_nft_to_blockchain(nft_data):
+    """Record NFT minting on the blockchain"""
+    tx_data = {
+        "type": "NFT_MINT",
+        "token_id": nft_data['token_id'],
+        "owner": nft_data['owner'],
+        "title": nft_data['title'],
+        "minted_by": nft_data['minted_by'],
+        "timestamp": time.time()
+    }
+    get_blockchain().create_transaction(tx_data)
+    block = get_blockchain().mine_pending_transactions(mining_reward_address="NFT Minting System")
+    return block.hash
+
+@main.route('/competitions')
+@login_required
+def list_competitions():
+    """View all competitions"""
+    from models import Competition
+    
+    active_competitions = Competition.query.filter_by(status='ACTIVE').order_by(Competition.start_date.desc()).all()
+    completed_competitions = Competition.query.filter_by(status='COMPLETED').order_by(Competition.end_date.desc()).all()
+    
+    return render_template('competitions.html', 
+                         active_competitions=active_competitions,
+                         completed_competitions=completed_competitions)
+
+@main.route('/competition/create', methods=['GET', 'POST'])
+@login_required
+def create_competition():
+    """Create new competition (Bank/Lecturer only)"""
+    from models import Competition
+    
+    if current_user.role not in ['bank', 'lecturer', 'admin']:
+        flash('Only administrators and lecturers can create competitions.', 'danger')
+        return redirect(url_for('main.list_competitions'))
+    
+    if request.method == 'POST':
+        name = request.form.get('name')
+        description = request.form.get('description')
+        competition_type = request.form.get('competition_type')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+        max_winners = int(request.form.get('max_winners', 3))
+        
+        # Create competition
+        new_competition = Competition(
+            name=name,
+            description=description,
+            competition_type=competition_type,
+            start_date=dt.strptime(start_date, '%Y-%m-%d'),
+            end_date=dt.strptime(end_date, '%Y-%m-%d') if end_date else None,
+            max_winners=max_winners,
+            created_by=current_user.id,
+            status='ACTIVE'
+        )
+        
+        db.session.add(new_competition)
+        db.session.commit()
+        
+        flash(f'Competition "{name}" created successfully!', 'success')
+        return redirect(url_for('main.list_competitions'))
+    
+    return render_template('create_competition.html')
+
+@main.route('/competition/<int:competition_id>/award', methods=['GET', 'POST'])
+@login_required
+def award_nft(competition_id):
+    """Award NFT certificate to competition winner"""
+    from models import Competition, NFT
+    
+    if current_user.role not in ['bank', 'lecturer', 'admin']:
+        flash('Only administrators and lecturers can award NFTs.', 'danger')
+        return redirect(url_for('main.list_competitions'))
+    
+    competition = Competition.query.get_or_404(competition_id)
+    
+    if request.method == 'POST':
+        student_username = request.form.get('student_username')
+        achievement_type = request.form.get('achievement_type')  # first_place, second_place, third_place
+        custom_title = request.form.get('custom_title', '')
+        
+        student = User.query.filter_by(username=student_username, role='student').first()
+        
+        if not student:
+            flash('Student not found.', 'danger')
+            return redirect(url_for('main.award_nft', competition_id=competition_id))
+        
+        # Check if student already has NFT for this competition
+        existing_nft = NFT.query.filter_by(owner_id=student.id, competition_id=competition.id).first()
+        if existing_nft:
+            flash(f'{student.username} already has an NFT for this competition.', 'warning')
+            return redirect(url_for('main.award_nft', competition_id=competition_id))
+        
+        # Generate NFT
+        token_id = generate_nft_token_id()
+        
+        # Create title based on achievement
+        achievement_titles = {
+            'first_place': 'First Place',
+            'second_place': 'Second Place', 
+            'third_place': 'Third Place',
+            'participation': 'Participation',
+            'winner': 'Winner'
+        }
+        
+        nft_title = custom_title if custom_title else f"{achievement_titles.get(achievement_type, 'Achievement')} - {competition.name}"
+        
+        # Determine rarity
+        rarity_map = {
+            'first_place': 'LEGENDARY',
+            'second_place': 'RARE',
+            'third_place': 'RARE',
+            'winner': 'RARE',
+            'participation': 'COMMON'
+        }
+        rarity = rarity_map.get(achievement_type, 'COMMON')
+        
+        # Create NFT
+        new_nft = NFT(
+            token_id=token_id,
+            owner_id=student.id,
+            competition_id=competition.id,
+            title=nft_title,
+            description=f"Certificate for {achievement_titles.get(achievement_type, 'achievement')} in {competition.name}",
+            achievement_type=achievement_type,
+            rarity=rarity,
+            minted_by=current_user.id,
+            metadata=json_lib.dumps({
+                'competition_name': competition.name,
+                'competition_type': competition.competition_type,
+                'awarded_by': current_user.username,
+                'award_date': dt.utcnow().isoformat()
+            })
+        )
+        
+        # Mint to blockchain
+        nft_data = {
+            'token_id': token_id,
+            'owner': student.username,
+            'title': nft_title,
+            'minted_by': current_user.username
+        }
+        blockchain_hash = mint_nft_to_blockchain(nft_data)
+        new_nft.blockchain_hash = blockchain_hash
+        
+        db.session.add(new_nft)
+        
+        # Create audit log
+        log = AuditLog(
+            user_id=current_user.id,
+            action='NFT_AWARDED',
+            details=f'Awarded NFT "{nft_title}" to {student.username} for {competition.name}'
+        )
+        db.session.add(log)
+        
+        db.session.commit()
+        
+        flash(f'NFT Certificate awarded to {student.username} successfully!', 'success')
+        
+        # Send WhatsApp notification (non-blocking)
+        try:
+            if student.profile and student.profile.mobile_number:
+                # You can create a WhatsApp template for NFT awards
+                print(f"📲 Sending NFT award notification to {student.username}")
+        except Exception as e:
+            print(f"WhatsApp notification failed: {e}")
+        
+        return redirect(url_for('main.award_nft', competition_id=competition_id))
+    
+    # GET request - show award form
+    students = User.query.filter_by(role='student', is_approved=True).all()
+    awarded_nfts = NFT.query.filter_by(competition_id=competition.id).all()
+    
+    return render_template('award_nft.html', 
+                         competition=competition,
+                         students=students,
+                         awarded_nfts=awarded_nfts)
+
+@main.route('/my-nfts')
+@login_required
+def my_nfts():
+    """View user's NFT collection"""
+    from models import NFT
+    
+    nfts = NFT.query.filter_by(owner_id=current_user.id).order_by(NFT.minted_at.desc()).all()
+    
+    return render_template('my_nfts.html', nfts=nfts)
+
+@main.route('/nft/<token_id>')
+@login_required
+def view_nft(token_id):
+    """View NFT details"""
+    from models import NFT
+    
+    nft = NFT.query.filter_by(token_id=token_id).first_or_404()
+    
+    # Parse metadata
+    metadata = {}
+    if nft.metadata:
+        try:
+            metadata = json_lib.loads(nft.metadata)
+        except:
+            pass
+    
+    return render_template('nft_detail.html', nft=nft, metadata=metadata)
 
 app.register_blueprint(main)
 
