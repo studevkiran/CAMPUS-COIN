@@ -997,6 +997,288 @@ def view_nfts():
 
 # Competitions route removed - using NFT collection page instead
 
+# ============== UNIVERSAL TRANSFER SYSTEM ==============
+
+@main.route('/transfer-universal', methods=['POST'])
+@login_required
+def transfer_universal():
+    """Universal transfer - works for all users using unique IDs"""
+    from models import UserProfile
+    
+    recipient_id = request.form.get('recipient_id', '').strip()
+    amount = int(request.form.get('amount', 0))
+    purpose = request.form.get('purpose', 'Transfer')
+    
+    # Validate amount
+    if amount <= 0:
+        flash('Amount must be greater than 0.', 'danger')
+        return redirect(request.referrer or url_for('main.index'))
+    
+    if current_user.coins < amount:
+        flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
+        return redirect(request.referrer or url_for('main.index'))
+    
+    # Find recipient by multiple methods
+    recipient = None
+    search_method = "username"
+    
+    # Method 1: Try username first
+    recipient = User.query.filter_by(username=recipient_id).first()
+    
+    # Method 2: Search by Registration Number (students)
+    if not recipient:
+        profile = UserProfile.query.filter_by(register_number=recipient_id).first()
+        if profile:
+            recipient = profile.user
+            search_method = "registration number"
+    
+    # Method 3: Search by Employee ID (lecturers)
+    if not recipient:
+        profile = UserProfile.query.filter_by(employee_id=recipient_id).first()
+        if profile:
+            recipient = profile.user
+            search_method = "employee ID"
+    
+    # Method 4: Search by Shop Name (merchants)
+    if not recipient:
+        profile = UserProfile.query.filter(
+            UserProfile.shop_name.ilike(f'%{recipient_id}%')
+        ).first()
+        if profile:
+            recipient = profile.user
+            search_method = "shop name"
+    
+    # Method 5: Case-insensitive username search
+    if not recipient:
+        recipient = User.query.filter(User.username.ilike(recipient_id)).first()
+        if recipient:
+            search_method = "username"
+    
+    if not recipient:
+        flash(f'Recipient "{recipient_id}" not found. Please check the ID and try again.', 'danger')
+        return redirect(request.referrer or url_for('main.index'))
+    
+    if recipient.id == current_user.id:
+        flash('You cannot transfer to yourself!', 'warning')
+        return redirect(request.referrer or url_for('main.index'))
+    
+    # Perform transfer
+    try:
+        current_user.coins -= amount
+        recipient.coins += amount
+        
+        # Create blockchain transaction
+        tx_data = {
+            "from": current_user.username,
+            "to": recipient.username,
+            "amount": amount,
+            "type": "TRANSFER",
+            "purpose": purpose,
+            "timestamp": time.time()
+        }
+        get_blockchain().create_transaction(tx_data)
+        block = get_blockchain().mine_pending_transactions(mining_reward_address="Transfer System")
+        
+        # Commit to database
+        db.session.commit()
+        
+        flash(f'✅ Successfully sent {amount} MET to {recipient.username} (found by {search_method})!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Transfer failed: {str(e)}', 'danger')
+        print(f"Transfer error: {e}")
+    
+    return redirect(request.referrer or url_for('main.index'))
+
+# ============== REQUEST CENTER & APPROVAL SYSTEM ==============
+
+@main.route('/request-center')
+@login_required
+def request_center():
+    """Lecturer request center for coins and event approvals"""
+    from models import Competition, CoinRequest
+    
+    if current_user.role not in ['lecturer', 'admin']:
+        flash('Only lecturers can access the request center.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    # Get lecturer's requests
+    coin_requests = CoinRequest.query.filter_by(requester_id=current_user.id).order_by(CoinRequest.requested_at.desc()).all()
+    competitions = Competition.query.filter_by(created_by=current_user.id).order_by(Competition.created_at.desc()).all()
+    
+    return render_template('request_center.html', coin_requests=coin_requests, competitions=competitions)
+
+@main.route('/request-coins', methods=['GET', 'POST'])
+@login_required
+def request_coins():
+    """Lecturer requests coins for student rewards"""
+    from models import CoinRequest
+    
+    if current_user.role not in ['lecturer', 'admin']:
+        flash('Only lecturers can request coins.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    if request.method == 'POST':
+        amount = int(request.form.get('amount'))
+        purpose = request.form.get('purpose')
+        request_type = request.form.get('request_type', 'REWARD')
+        
+        new_request = CoinRequest(
+            requester_id=current_user.id,
+            amount=amount,
+            purpose=purpose,
+            request_type=request_type,
+            coins_remaining=amount
+        )
+        
+        db.session.add(new_request)
+        
+        # Log the request
+        log = AuditLog(
+            user_id=current_user.id,
+            action='COIN_REQUEST',
+            details=f'Requested {amount} coins for: {purpose}'
+        )
+        db.session.add(log)
+        
+        db.session.commit()
+        
+        flash(f'Coin request for {amount} MET submitted successfully! Awaiting approval.', 'success')
+        return redirect(url_for('main.request_center'))
+    
+    return render_template('request_coins.html')
+
+@main.route('/bank/approvals')
+@login_required
+def bank_approvals():
+    """Bank dashboard for approving coin requests and competitions"""
+    from models import CoinRequest, Competition
+    
+    if current_user.role != 'bank':
+        flash('Only bank can access approval dashboard.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    # Get pending requests
+    pending_coin_requests = CoinRequest.query.filter_by(status='PENDING').order_by(CoinRequest.requested_at.desc()).all()
+    pending_competitions = Competition.query.filter_by(approval_status='PENDING').order_by(Competition.created_at.desc()).all()
+    
+    # Get recent approved/rejected
+    recent_coin_requests = CoinRequest.query.filter(CoinRequest.status.in_(['APPROVED', 'REJECTED'])).order_by(CoinRequest.approved_at.desc()).limit(10).all()
+    recent_competitions = Competition.query.filter(Competition.approval_status.in_(['APPROVED', 'REJECTED'])).order_by(Competition.approved_at.desc()).limit(10).all()
+    
+    return render_template('bank_approvals.html', 
+                         pending_coin_requests=pending_coin_requests,
+                         pending_competitions=pending_competitions,
+                         recent_coin_requests=recent_coin_requests,
+                         recent_competitions=recent_competitions)
+
+@main.route('/bank/approve-coin-request/<int:request_id>', methods=['POST'])
+@login_required
+def approve_coin_request(request_id):
+    """Approve or reject coin request"""
+    from models import CoinRequest
+    
+    if current_user.role != 'bank':
+        flash('Only bank can approve requests.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    coin_request = CoinRequest.query.get_or_404(request_id)
+    action = request.form.get('action')  # 'approve' or 'reject'
+    notes = request.form.get('notes', '')
+    
+    if action == 'approve':
+        coin_request.status = 'APPROVED'
+        coin_request.approved_by = current_user.id
+        coin_request.approved_at = dt.utcnow()
+        coin_request.approval_notes = notes
+        coin_request.coins_remaining = coin_request.amount
+        
+        # Transfer coins to lecturer (they get a reward pool balance)
+        lecturer = User.query.get(coin_request.requester_id)
+        # Note: Coins are tracked via coin_request.coins_remaining, not added to lecturer's personal balance
+        
+        flash(f'Coin request for {coin_request.amount} MET approved!', 'success')
+        
+        # Log approval
+        log = AuditLog(
+            user_id=current_user.id,
+            action='COIN_REQUEST_APPROVED',
+            details=f'Approved {coin_request.amount} coins for {lecturer.username}'
+        )
+        db.session.add(log)
+        
+    elif action == 'reject':
+        coin_request.status = 'REJECTED'
+        coin_request.approved_by = current_user.id
+        coin_request.approved_at = dt.utcnow()
+        coin_request.approval_notes = notes
+        
+        flash(f'Coin request rejected.', 'info')
+        
+        log = AuditLog(
+            user_id=current_user.id,
+            action='COIN_REQUEST_REJECTED',
+            details=f'Rejected coin request from {User.query.get(coin_request.requester_id).username}'
+        )
+        db.session.add(log)
+    
+    db.session.commit()
+    
+    return redirect(url_for('main.bank_approvals'))
+
+@main.route('/bank/approve-competition/<int:competition_id>', methods=['POST'])
+@login_required
+def approve_competition(competition_id):
+    """Approve or reject competition"""
+    from models import Competition
+    
+    if current_user.role != 'bank':
+        flash('Only bank can approve competitions.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+    
+    competition = Competition.query.get_or_404(competition_id)
+    action = request.form.get('action')  # 'approve' or 'reject'
+    notes = request.form.get('notes', '')
+    
+    if action == 'approve':
+        competition.approval_status = 'APPROVED'
+        competition.status = 'ACTIVE'
+        competition.approved_by = current_user.id
+        competition.approved_at = dt.utcnow()
+        competition.approval_notes = notes
+        
+        flash(f'Competition "{competition.name}" approved and activated!', 'success')
+        
+        log = AuditLog(
+            user_id=current_user.id,
+            action='COMPETITION_APPROVED',
+            details=f'Approved competition: {competition.name}'
+        )
+        db.session.add(log)
+        
+    elif action == 'reject':
+        competition.approval_status = 'REJECTED'
+        competition.status = 'CANCELLED'
+        competition.approved_by = current_user.id
+        competition.approved_at = dt.utcnow()
+        competition.approval_notes = notes
+        
+        flash(f'Competition rejected.', 'info')
+        
+        log = AuditLog(
+            user_id=current_user.id,
+            action='COMPETITION_REJECTED',
+            details=f'Rejected competition: {competition.name}'
+        )
+        db.session.add(log)
+    
+    db.session.commit()
+    
+    return redirect(url_for('main.bank_approvals'))
+
+# ============== END REQUEST CENTER ==============
+
 @main.route('/competition/create', methods=['GET', 'POST'])
 @login_required
 def create_competition():
@@ -1015,7 +1297,14 @@ def create_competition():
         end_date = request.form.get('end_date')
         max_winners = int(request.form.get('max_winners', 3))
         
-        # Create competition
+        # Coin rewards
+        coin_pool = int(request.form.get('coin_pool', 0))
+        coin_reward_first = int(request.form.get('coin_reward_first', 0))
+        coin_reward_second = int(request.form.get('coin_reward_second', 0))
+        coin_reward_third = int(request.form.get('coin_reward_third', 0))
+        coin_reward_participation = int(request.form.get('coin_reward_participation', 0))
+        
+        # Create competition with PENDING status
         new_competition = Competition(
             name=name,
             description=description,
@@ -1024,14 +1313,20 @@ def create_competition():
             end_date=dt.strptime(end_date, '%Y-%m-%d') if end_date else None,
             max_winners=max_winners,
             created_by=current_user.id,
-            status='ACTIVE'
+            status='PENDING',
+            approval_status='PENDING',
+            coin_pool=coin_pool,
+            coin_reward_first=coin_reward_first,
+            coin_reward_second=coin_reward_second,
+            coin_reward_third=coin_reward_third,
+            coin_reward_participation=coin_reward_participation
         )
         
         db.session.add(new_competition)
         db.session.commit()
         
-        flash(f'Competition "{name}" created successfully!', 'success')
-        return redirect(url_for('main.lecturer_dashboard'))
+        flash(f'Competition "{name}" created successfully! Awaiting approval from bank.', 'success')
+        return redirect(url_for('main.request_center'))
     
     return render_template('create_competition.html')
 
@@ -1118,17 +1413,46 @@ def award_nft(competition_id):
         
         db.session.add(new_nft)
         
+        # Award coins based on achievement type
+        coin_reward = 0
+        if achievement_type == 'first_place':
+            coin_reward = competition.coin_reward_first
+        elif achievement_type == 'second_place':
+            coin_reward = competition.coin_reward_second
+        elif achievement_type == 'third_place':
+            coin_reward = competition.coin_reward_third
+        else:
+            coin_reward = competition.coin_reward_participation
+        
+        # Transfer coins to student if configured
+        if coin_reward > 0 and competition.coin_pool >= coin_reward:
+            student.coins += coin_reward
+            competition.coin_pool -= coin_reward
+            
+            # Create coin transaction on blockchain
+            tx_data = {
+                "from": "Competition Reward Pool",
+                "to": student.username,
+                "amount": coin_reward,
+                "reason": f"Competition reward: {nft_title}",
+                "timestamp": time.time()
+            }
+            get_blockchain().create_transaction(tx_data)
+            mining_block = get_blockchain().mine_pending_transactions(mining_reward_address="Competition System")
+            
+            flash(f'NFT Certificate and {coin_reward} MET coins awarded to {student.username}!', 'success')
+        else:
+            flash(f'NFT Certificate awarded to {student.username} successfully!', 'success')
+        
         # Create audit log
         log = AuditLog(
             user_id=current_user.id,
             action='NFT_AWARDED',
-            details=f'Awarded NFT "{nft_title}" to {student.username} for {competition.name}'
+            details=f'Awarded NFT "{nft_title}" and {coin_reward} coins to {student.username} for {competition.name}'
         )
         db.session.add(log)
         
         db.session.commit()
-        
-        flash(f'NFT Certificate awarded to {student.username} successfully!', 'success')
         
         # Send WhatsApp notification (non-blocking)
         try:
