@@ -148,8 +148,8 @@ class NFT(db.Model):
     minted_at = db.Column(db.DateTime, default=datetime.utcnow)
     minted_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)  # Who awarded it
     
-    # Additional metadata
-    metadata = db.Column(db.Text, nullable=True)  # JSON string for extra attributes
+    # Additional metadata (renamed from 'metadata' to avoid SQLAlchemy reserved word)
+    nft_metadata = db.Column(db.Text, nullable=True)  # JSON string for extra attributes
     
     owner = db.relationship('User', foreign_keys=[owner_id], backref='nfts_owned')
     competition = db.relationship('Competition', backref='nfts_awarded')

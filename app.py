@@ -1099,7 +1099,7 @@ def award_nft(competition_id):
             achievement_type=achievement_type,
             rarity=rarity,
             minted_by=current_user.id,
-            metadata=json_lib.dumps({
+            nft_metadata=json_lib.dumps({
                 'competition_name': competition.name,
                 'competition_type': competition.competition_type,
                 'awarded_by': current_user.username,
