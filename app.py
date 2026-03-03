@@ -1,6 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, CoinRequest
+from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
