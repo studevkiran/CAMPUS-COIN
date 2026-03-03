@@ -1,6 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT
+from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, CoinRequest
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
@@ -91,7 +91,7 @@ def ensure_schema_compatibility():
             if 'owner_name' not in profile_columns:
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
         
-        # Ensure new tables exist (blockchain_transaction, competition, nft)
+        # Ensure new tables exist (blockchain_transaction, competition, nft, coin_request)
         missing_tables = []
         if 'blockchain_transaction' not in tables:
             missing_tables.append('blockchain_transaction')
@@ -99,6 +99,8 @@ def ensure_schema_compatibility():
             missing_tables.append('competition')
         if 'nft' not in tables:
             missing_tables.append('nft')
+        if 'coin_request' not in tables:
+            missing_tables.append('coin_request')
             
         if missing_tables:
             print(f"Creating missing tables: {', '.join(missing_tables)}")
