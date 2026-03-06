@@ -1,11 +1,5 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest
-from auth import auth as auth_blueprint
-from blockchain import Blockchain
-from network import NetworkSimulator
-from whatsapp_service import whatsapp_service
-from sqlalchemy import inspect, text
 from datetime import datetime
 import os
 import time
@@ -13,6 +7,24 @@ from dotenv import load_dotenv
 
 # Load environment variables from .env file if it exists
 load_dotenv()
+
+# Import models with error handling
+try:
+    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest
+    from auth import auth as auth_blueprint
+    from blockchain import Blockchain
+    from network import NetworkSimulator
+    from whatsapp_service import whatsapp_service
+    from sqlalchemy import inspect, text
+    MODELS_IMPORTED = True
+except Exception as import_error:
+    print(f"⚠️ CRITICAL: Model import failed: {import_error}")
+    import traceback
+    print(traceback.format_exc())
+    # Create minimal db placeholder to prevent crashes
+    from flask_sqlalchemy import SQLAlchemy
+    db = SQLAlchemy()
+    MODELS_IMPORTED = False
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-this-in-prod')
@@ -115,15 +127,18 @@ def ensure_schema_compatibility():
         print(f"Schema compatibility note: {schema_error}")
 
 # Create tables if they don't exist (for serverless environments)
-with app.app_context():
-    try:
-        db.create_all()
-        ensure_schema_compatibility()
-        print("✅ Database initialized successfully")
-    except Exception as e:
-        print(f"⚠️ Database initialization error: {e}")
-        import traceback
-        print(traceback.format_exc())
+if MODELS_IMPORTED:
+    with app.app_context():
+        try:
+            db.create_all()
+            ensure_schema_compatibility()
+            print("✅ Database initialized successfully")
+        except Exception as e:
+            print(f"⚠️ Database initialization error: {e}")
+            import traceback
+            print(traceback.format_exc())
+else:
+    print("⚠️ SKIPPING database initialization - models import failed")
 
 login_manager = LoginManager()
 login_manager.login_view = 'auth.login'
@@ -131,7 +146,12 @@ login_manager.init_app(app)
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    if not MODELS_IMPORTED:
+        return None
+    try:
+        return User.query.get(int(user_id))
+    except:
+        return None
 
 # Custom Jinja2 Filter for Timestamp Formatting
 from datetime import datetime as dt
@@ -144,22 +164,39 @@ def format_timestamp(timestamp):
     except:
         return '-'
 
-# Initialize Network Simulator
-net_sim = NetworkSimulator()
-
-# Initialize Blockchain (in-memory, loads from DB on first use within request)
-edu_chain = Blockchain(db=db)
+# Initialize Network Simulator and Blockchain only if models imported
+if MODELS_IMPORTED:
+    try:
+        net_sim = NetworkSimulator()
+        edu_chain = Blockchain(db=db)
+    except Exception as e:
+        print(f"⚠️ Blockchain/Network init failed: {e}")
+        net_sim = None
+        edu_chain = None
+else:
+    net_sim = None
+    edu_chain = None
 
 def get_blockchain():
     """Get blockchain instance and ensure it's loaded from database"""
-    edu_chain.ensure_loaded()
-    return edu_chain
+    if edu_chain:
+        edu_chain.ensure_loaded()
+        return edu_chain
+    return None
 
-app.register_blueprint(auth_blueprint)
+# Register auth blueprint only if models imported
+if MODELS_IMPORTED:
+    try:
+        app.register_blueprint(auth_blueprint)
+    except Exception as e:
+        print(f"⚠️ Auth blueprint registration failed: {e}")
 
 # Register payment routes
-from payment_routes import payment as payment_blueprint
-app.register_blueprint(payment_blueprint, url_prefix='/payment')
+try:
+    from payment_routes import payment as payment_blueprint
+    app.register_blueprint(payment_blueprint, url_prefix='/payment')
+except Exception as e:
+    print(f"⚠️ Payment routes registration failed: {e}")
 
 # Main Blueprint for non-auth routes
 from flask import Blueprint
@@ -817,7 +854,8 @@ def lecturer_dashboard():
         if request.method == 'POST':
             action = request.form.get('action', 'reward')  # Default to request approval flow
             recipient = request.form.get('recipient')
-            amount = int(request.form.get('amount'))
+            amount_str = request.form.get('amount')
+            amount = int(amount_str) if amount_str and amount_str.strip() else 0
             reason = request.form.get('reason', '')
             
             if action == 'pay':
@@ -1613,6 +1651,40 @@ def view_nft(token_id):
             pass
     
     return render_template('nft_detail.html', nft=nft, metadata=metadata)
+
+# Error handlers
+@app.errorhandler(500)
+def internal_error(error):
+    """Handle 500 errors gracefully"""
+    return render_template('index.html'), 500
+
+@app.errorhandler(Exception)
+def handle_exception(error):
+    """Catch-all error handler to prevent crashes"""
+    print(f"⚠️ Unhandled exception: {error}")
+    import traceback
+    print(traceback.format_exc())
+    # Return simple error page
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>EcoStork Token - Maintenance</title>
+        <style>
+            body { font-family: Arial; max-width: 600px; margin: 100px auto; text-align: center; }
+            h1 { color: #d4a017; }
+        </style>
+    </head>
+    <body>
+        <h1>🦩 EcoStork Token</h1>
+        <h2>System Initializing...</h2>
+        <p>The blockchain is being set up. Please refresh in a moment.</p>
+        <p><a href="/">← Back to Home</a></p>
+        <hr>
+        <small>INNOTHON 2026 | MIT FGC Mysore</small>
+    </body>
+    </html>
+    """, 500
 
 app.register_blueprint(main)
 
