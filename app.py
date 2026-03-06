@@ -450,6 +450,43 @@ def student_dashboard():
             else:
                 flash('Merchant not found.', 'danger')
         
+        elif action == 'complete_course':
+            try:
+                # Check if already completed
+                already_done = RewardRequest.query.filter_by(
+                    user_id=current_user.id,
+                    activity_type='conservation_course',
+                    status='APPROVED'
+                ).first()
+                if already_done:
+                    flash('You have already completed this course and received your reward.', 'warning')
+                else:
+                    COURSE_REWARD = 150  # Fixed reward for completing the biodiversity course
+                    # Credit coins directly to user
+                    current_user.coins += COURSE_REWARD
+                    # Record it as an auto-approved reward request
+                    course_req = RewardRequest(
+                        user_id=current_user.id,
+                        activity_type='conservation_course',
+                        activity_description='Completed Biodiversity & Painted Stork Conservation video course',
+                        token_amount=COURSE_REWARD,
+                        status='APPROVED',
+                        approved_by=current_user.id,
+                        approved_at=dt.utcnow()
+                    )
+                    db.session.add(course_req)
+                    # Record blockchain transaction
+                    tx_data = {"from": "EcoStork System", "to": current_user.username,
+                               "amount": COURSE_REWARD, "type": "COURSE_REWARD",
+                               "activity": "Biodiversity Video Course Completion"}
+                    get_blockchain().create_transaction(tx_data)
+                    db.session.commit()
+                    flash(f'🎓 Congratulations! Course completed! You earned {COURSE_REWARD} MET tokens!', 'success')
+            except Exception as e:
+                db.session.rollback()
+                print(f'Course completion error: {e}')
+                flash('Error processing course completion. Please try again.', 'danger')
+
         elif action == 'request_reward':
             try:
                 # Fixed coin amounts per activity - not user-customizable
@@ -497,6 +534,17 @@ def student_dashboard():
     
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
     
+    # Check if user has already completed the biodiversity video course
+    course_completed = False
+    try:
+        course_completed = RewardRequest.query.filter_by(
+            user_id=current_user.id,
+            activity_type='conservation_course',
+            status='APPROVED'
+        ).first() is not None
+    except Exception:
+        pass
+    
     # Get user's NFTs (with error handling for new table)
     user_nfts = []
     try:
@@ -509,7 +557,8 @@ def student_dashboard():
                          coins=current_user.coins, 
                          blockchain=get_blockchain().chain, 
                          merchants=merchants,
-                         nfts=user_nfts)
+                         nfts=user_nfts,
+                         course_completed=course_completed)
 
 @main.route('/bank', methods=['GET', 'POST'])
 @login_required
