@@ -47,8 +47,8 @@ def login():
                 print(f"Audit log error: {log_error}")
                 # Continue even if audit log fails
             
-            # Check for approval (skip for Bank/Admin to avoid lockout)
-            if user.role != 'bank' and not user.is_approved:
+            # Check for approval (skip for Bank/Admin and Tourists/Villagers/Youth)
+            if user.role not in ['bank', 'student'] and not user.is_approved:
                 logout_user()
                 flash('Account pending Blockchain Centre approval. Please wait for verification.', 'warning')
                 return redirect(url_for('auth.login'))
@@ -119,7 +119,10 @@ def register():
         # Simple password hashing (old system - Supabase disabled)
         hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
 
-        new_user = User(username=username, password=hashed_password, role=role)
+        # Auto-approve tourists/villagers/youth (student role), others need verification
+        is_auto_approved = (role == 'student')
+        
+        new_user = User(username=username, password=hashed_password, role=role, is_approved=is_auto_approved)
         db.session.add(new_user)
         db.session.flush()
 
@@ -138,7 +141,11 @@ def register():
         db.session.add(new_profile)
         db.session.commit()
         
-        flash('Account created! Pending Blockchain Centre approval. Please wait.', 'info')
+        # Auto-approve tourists/villagers/youth (student role)
+        if role == 'student':
+            flash('Account created! You can now login and start earning tokens.', 'success')
+        else:
+            flash('Account created! Pending Blockchain Centre approval. Forest Officers and Village Stores require verification.', 'info')
         return redirect(url_for('auth.login'))
         
     return render_template('register.html')
