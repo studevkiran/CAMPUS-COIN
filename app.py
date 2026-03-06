@@ -985,12 +985,10 @@ def lecturer_dashboard():
         # Force refresh current_user from database to get updated coin balance
         db.session.refresh(current_user)
         
-        # Only show pending reward requests to the primary department head (first lecturer by ID)
+        # Show all pending reward requests to any logged-in Forest Officer
         pending_reward_requests = []
         try:
-            dept_head = User.query.filter_by(role='lecturer').order_by(User.id).first()
-            if dept_head and current_user.id == dept_head.id:
-                pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
+            pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
         except Exception as e:
             print(f"RewardRequest query error: {e}")  # Table might not exist yet
         
