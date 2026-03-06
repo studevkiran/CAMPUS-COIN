@@ -293,12 +293,24 @@
                 <button type="button" onclick="captureLocation()"
                     id="gps_btn"
                     class="w-full bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
                     <span id="gps_text">📍 Capture My Location (GPS)</span>
                 </button>
+                <!-- Manual fallback shown on GPS error -->
+                <div id="gps_manual" class="hidden mt-2">
+                    <p class="text-xs text-yellow-400 mb-1">📌 Enter coordinates manually (or allow location in browser settings and retry):</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="lat_manual" placeholder="Latitude e.g. 12.3456"
+                            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500/50"
+                            oninput="applyManual()">
+                        <input type="text" id="lng_manual" placeholder="Longitude e.g. 76.7890"
+                            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500/50"
+                            oninput="applyManual()">
+                    </div>
+                </div>
             </div>
 
             <script>
@@ -314,22 +326,63 @@
                 };
                 reader.readAsDataURL(file);
             });
-            // GPS capture
+
+            // Apply manually entered coordinates
+            function applyManual() {
+                var lat = parseFloat(document.getElementById('lat_manual').value);
+                var lng = parseFloat(document.getElementById('lng_manual').value);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    document.getElementById('lat_input').value = lat;
+                    document.getElementById('lng_input').value = lng;
+                    document.getElementById('gps_text').textContent = '✅ Location set: ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
+                }
+            }
+
+            // GPS capture with robust error handling
             function captureLocation() {
                 var btn = document.getElementById('gps_btn');
                 var txt = document.getElementById('gps_text');
-                txt.textContent = '⏳ Getting location...';
+
+                if (!navigator.geolocation) {
+                    txt.textContent = '⚠️ GPS not supported by this browser';
+                    document.getElementById('gps_manual').classList.remove('hidden');
+                    return;
+                }
+
+                txt.textContent = '⏳ Getting location... (allow if prompted)';
                 btn.disabled = true;
-                navigator.geolocation.getCurrentPosition(function(pos) {
-                    document.getElementById('lat_input').value = pos.coords.latitude;
-                    document.getElementById('lng_input').value = pos.coords.longitude;
-                    txt.textContent = '✅ Location captured: ' + pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4);
-                    btn.classList.add('bg-green-500/20', 'border-green-500/40', 'text-green-300');
-                    btn.classList.remove('bg-blue-500/20', 'border-blue-500/40', 'text-blue-300');
-                }, function() {
-                    txt.textContent = '⚠️ Location unavailable — please enable GPS';
-                    btn.disabled = false;
-                }, {enableHighAccuracy: true, timeout: 10000});
+
+                // First try high accuracy, then fall back to low accuracy
+                navigator.geolocation.getCurrentPosition(
+                    function(pos) {
+                        var lat = pos.coords.latitude;
+                        var lng = pos.coords.longitude;
+                        document.getElementById('lat_input').value = lat;
+                        document.getElementById('lng_input').value = lng;
+                        txt.textContent = '✅ Location captured: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                        btn.classList.replace('bg-blue-500/20', 'bg-green-500/20');
+                        btn.classList.replace('border-blue-500/40', 'border-green-500/40');
+                        btn.classList.replace('text-blue-300', 'text-green-300');
+                        btn.disabled = false;
+                        document.getElementById('gps_manual').classList.add('hidden');
+                    },
+                    function(err) {
+                        var msg = '⚠️ ';
+                        if (err.code === 1) {
+                            msg += 'Location blocked — please allow location access in browser settings, then retry.';
+                        } else if (err.code === 2) {
+                            msg += 'GPS signal unavailable. Try outdoors or enter manually.';
+                        } else if (err.code === 3) {
+                            msg += 'Location timed out. Try again or enter manually.';
+                        } else {
+                            msg += 'Location error. Enter manually below.';
+                        }
+                        txt.textContent = msg;
+                        btn.disabled = false;
+                        document.getElementById('gps_manual').classList.remove('hidden');
+                    },
+                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+                );
             }
             </script>
 
