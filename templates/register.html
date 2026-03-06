@@ -4,7 +4,7 @@
 <div class="flex items-center justify-center min-h-[70vh]">
     <div class="glass-panel p-8 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
         <h2 class="text-3xl font-bold mb-2 text-center">Join EcoStork Token 🦩</h2>
-        <p class="text-center text-gray-500 mb-8 text-sm">Student registration with approval workflow.</p>
+        <p class="text-center text-gray-500 mb-8 text-sm">Participant registration with approval workflow.</p>
 
         <form method="POST" action="{{ url_for('auth.register') }}" class="space-y-5">
             <div>
@@ -36,25 +36,25 @@
                 <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Username</label>
                 <input type="text" name="username" id="username"
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
-                    placeholder="Student ID / Name" required>
+                    placeholder="Your username / ID" required>
             </div>
 
             <div id="student-fields" class="space-y-5">
                 <div>
-                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Register Number</label>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Registration Number</label>
                     <input type="text" name="register_number" id="register_number"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
-                        placeholder="e.g. BCA2026-001" required>
+                        placeholder="e.g. TOUR2026-001" required>
                 </div>
 
                 <div>
-                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Course</label>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Category</label>
                     <select name="course" id="course"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white appearance-none focus:outline-none focus:border-theme-yellow transition" required>
-                        <option value="" disabled selected>Select your course</option>
-                        <option value="bca">BCA</option>
-                        <option value="bcom">BCOM</option>
-                        <option value="bba">BBA</option>
+                        <option value="" disabled selected>Select your category</option>
+                        <option value="tourist">Tourist</option>
+                        <option value="villager">Villager</option>
+                        <option value="youth">Youth Organization</option>
                     </select>
                 </div>
             </div>
@@ -64,23 +64,23 @@
                     <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Department</label>
                     <input type="text" name="department" id="department"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
-                        placeholder="e.g. Computer Science">
+                        placeholder="e.g. Forest Department">
                 </div>
 
                 <div>
-                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Employee ID</label>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Officer ID</label>
                     <input type="text" name="employee_id" id="employee_id"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
-                        placeholder="e.g. EMP-1024">
+                        placeholder="e.g. FO-1024">
                 </div>
             </div>
 
             <div id="merchant-fields" class="space-y-5 hidden">
                 <div>
-                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Shop Name</label>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Store Name</label>
                     <input type="text" name="shop_name" id="shop_name"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow focus:ring-1 focus:ring-theme-yellow transition"
-                        placeholder="e.g. Main Canteen">
+                        placeholder="e.g. Village Handicrafts Store">
                 </div>
 
                 <div>

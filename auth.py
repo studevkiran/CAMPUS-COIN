@@ -97,15 +97,15 @@ def register():
             return redirect(url_for('auth.register'))
 
         if role == 'student' and (not register_number or not course):
-            flash('Register number and course are required for students.', 'warning')
+            flash('Registration number and category are required for participants.', 'warning')
             return redirect(url_for('auth.register'))
 
         if role == 'lecturer' and (not department or not employee_id):
-            flash('Department and employee ID are required for faculty.', 'warning')
+            flash('Department and officer ID are required for forest officers.', 'warning')
             return redirect(url_for('auth.register'))
 
         if role == 'merchant' and (not shop_name or not owner_name):
-            flash('Shop name and owner name are required for merchants.', 'warning')
+            flash('Store name and owner name are required for village stores.', 'warning')
             return redirect(url_for('auth.register'))
 
         if UserProfile.query.filter_by(email=email).first():
