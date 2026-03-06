@@ -1,9 +1,53 @@
-# 🦩 HACKATHON PIVOT: CampusCoin → EcoStork Token System
+# 🦩 INNOTHON 2026 - Kokkare Bellur: A Living Wetland, A Community, A Warning
+
+## 🎓 EVENT DETAILS
+
+**Event:** INNOTHON - 2026  
+**Organized By:** Hindustan College  
+**Theme:** AI-Driven Innovation for Social Impact and Sustainable Development  
+**Date:** 6th March 2026  
+**Time:** 8:00 AM  
+**Venue:** Hindustan College  
+**Event Type:** National Level Inter Collegiate Management, IT, Aviation & Cultural Fest  
+
+---
+
+## 👥 TEAM INFORMATION
+
+**Team Name:** EcoStork Conservation Initiative  
+**Team Members:**  
+1. **Kiran** - Developer & Blockchain Architect  
+2. **Vidyashree C** - Conservation Researcher & Project Lead  
+
+**Institution:** MIT First Grade College (MITFGC), Mysore  
+**Team Size:** 2 Members  
+**Registration Fee:** ₹400/-  
+
+---
+
+## 🌊 PROJECT TOPIC
+
+### **"Kokkare Bellur: A Living Wetland, A Community, A Warning"**
+
+**Focus Area:** Painted Stork Conservation through Blockchain-Based Community Incentivization
+
+**Problem Statement:**  
+Kokkare Bellur, a village in Karnataka famous for its painted stork colonies, faces environmental challenges:
+- Declining wetland health due to pollution
+- Loss of nesting habitat from tree cutting
+- Lack of incentives for local conservation efforts
+- Limited tourist awareness about responsible behavior
+- No transparent system to reward community participation
+
+**Our Solution:**  
+**EcoStork Token System** - A blockchain-based platform that gamifies conservation by rewarding local communities, tourists, and students for protecting painted storks and their ecosystem. Tokens are redeemable only at village stores, creating a sustainable circular economy that keeps economic benefits within the community.
+
+---
 
 ## 🎯 Project Transformation Overview
 
-**FROM:** Campus education reward system  
-**TO:** Environmental conservation & painted stork protection blockchain
+**FROM:** Campus education reward system (CampusCoin)  
+**TO:** Environmental conservation & painted stork protection blockchain (EcoStork Token)
 
 ---
 
