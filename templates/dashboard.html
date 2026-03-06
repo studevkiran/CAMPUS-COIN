@@ -132,7 +132,7 @@
             <input type="hidden" name="action" value="pay">
             <div class="flex-grow">
                 <div class="relative">
-                    <input type="text" id="recipient" name="recipient" list="recipients" placeholder="Pay to (Merchants, Students, etc.)" required autocomplete="off"
+                    <input type="text" id="recipient" name="recipient" list="recipients" placeholder="Pay to (Village Stores, Tourists, etc.)" required autocomplete="off"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 pr-12 text-white focus:outline-none focus:border-theme-yellow transition">
                     <button type="button" onclick="toggleScanner()" title="Scan QR Code"
                         class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-theme-yellow/20 hover:bg-theme-yellow/30 text-theme-yellow transition">
@@ -142,7 +142,7 @@
                     </button>
                     <datalist id="recipients">
                         {% for merchant in merchants %}
-                        <option value="{{ merchant.username }}">{{ merchant.username }} (Merchant)</option>
+                        <option value="{{ merchant.username }}">{{ merchant.username }} (Village Store)</option>
                         {% endfor %}
                     </datalist>
                 </div>
@@ -512,7 +512,7 @@
         
         <div class="mt-4 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
             <p class="text-xs text-blue-400 font-bold mb-1">💡 Quick Tip</p>
-            <p class="text-xs text-gray-400">You can send to anyone - students, lecturers, or merchants!</p>
+            <p class="text-xs text-gray-400">You can send to anyone - tourists, forest officers, or village stores!</p>
         </div>
     </div>
 </div>

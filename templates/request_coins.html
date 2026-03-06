@@ -11,7 +11,7 @@
     <!-- Header -->
     <div class="mb-8">
         <h1 class="text-4xl font-bold mb-2">💰 Request Coins</h1>
-        <p class="text-gray-400">Request MET coins from the blockchain for student rewards</p>
+        <p class="text-gray-400">Request MET coins from the blockchain for participant rewards</p>
     </div>
 
     <!-- Info Box -->
@@ -23,9 +23,9 @@
             <div>
                 <h3 class="font-bold mb-2">Important Notes:</h3>
                 <ul class="text-sm text-gray-400 space-y-1">
-                    <li>• Requested coins can ONLY be used to reward students</li>
-                    <li>• Cannot be used for merchant payments or personal use</li>
-                    <li>• Bank approval is required before coins are allocated</li>
+                    <li>• Requested coins can ONLY be used to reward participants</li>
+                    <li>• Cannot be used for village store payments or personal use</li>
+                    <li>• Blockchain Centre approval is required before coins are allocated</li>
                     <li>• Provide clear justification for the amount requested</li>
                 </ul>
             </div>
@@ -49,7 +49,7 @@
             <label class="block text-sm font-bold mb-2">Request Type</label>
             <select name="request_type" required
                 class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-3 focus:border-theme-yellow focus:outline-none">
-                <option value="REWARD">Student Rewards</option>
+                <option value="REWARD">Participant Rewards</option>
                 <option value="EVENT">Event/Competition</option>
                 <option value="OTHER">Other (Specify in purpose)</option>
             </select>
@@ -60,7 +60,7 @@
             <label class="block text-sm font-bold mb-2">Purpose & Justification</label>
             <textarea name="purpose" required rows="6"
                 class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-3 focus:border-theme-yellow focus:outline-none resize-none"
-                placeholder="Explain why you need these coins and how they will be used to reward students...&#10;&#10;Example:&#10;- Monthly top performer rewards (10 students × 50 coins)&#10;- Academic excellence awards&#10;- Project completion bonuses"></textarea>
+                placeholder="Explain why you need these coins and how they will be used to reward participants...&#10;&#10;Example:&#10;- Monthly top performer rewards (10 participants × 50 coins)&#10;- Conservation excellence awards&#10;- Activity completion bonuses"></textarea>
             <p class="text-xs text-gray-500 mt-2">Be specific about distribution plan and beneficiaries</p>
         </div>
 
@@ -89,15 +89,15 @@
         <div class="space-y-3 text-sm text-gray-400">
             <div class="p-3 bg-theme-black-surface rounded-lg">
                 <strong class="text-white">Monthly Excellence Awards</strong>
-                <p class="mt-1">Request: 500 MET | Purpose: Reward top 10 students (50 coins each) for academic performance</p>
+                <p class="mt-1">Request: 500 MET | Purpose: Reward top 10 participants (50 coins each) for conservation activities</p>
             </div>
             <div class="p-3 bg-theme-black-surface rounded-lg">
-                <strong class="text-white">Hackathon Prizes</strong>
-                <p class="mt-1">Request: 1000 MET | Purpose: 1st place (500), 2nd (300), 3rd (200) for upcoming tech competition</p>
+                <strong class="text-white">Event Prizes</strong>
+                <p class="mt-1">Request: 1000 MET | Purpose: 1st place (500), 2nd (300), 3rd (200) for upcoming conservation competition</p>
             </div>
             <div class="p-3 bg-theme-black-surface rounded-lg">
-                <strong class="text-white">Class Participation Incentives</strong>
-                <p class="mt-1">Request: 300 MET | Purpose: 30 students × 10 coins for consistent attendance and engagement</p>
+                <strong class="text-white">Activity Participation Incentives</strong>
+                <p class="mt-1">Request: 300 MET | Purpose: 30 participants × 10 coins for consistent conservation engagement</p>
             </div>
         </div>
     </div>
