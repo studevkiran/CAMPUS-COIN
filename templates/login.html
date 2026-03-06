@@ -107,56 +107,64 @@
         </form>
 
         <script>
-            // User list by role with subcategories
+            // User list by role with subcategories (USING EXISTING DATABASE USERS)
             const users = {
                 'bank': ['Chirag Modi'],
                 'lecturer': [
-                    '--- Municipal Corporation ---',
-                    'Municipal Officer - Mandya',
-                    '--- Forest Department ---',
-                    'Forest Ranger - Kokkare Bellur',
-                    'Wildlife Officer',
+                    '--- Forest Officers ---',
+                    'Dr. Chandrajit Mohan',
+                    'Arvind G',
+                    'Shivaprasad D L',
                     '--- Researchers ---',
-                    'Dr. Conservation Researcher'
+                    'Suchithra N',
+                    'Minu B V',
+                    '--- Municipal Officers ---',
+                    'Yashaswini K',
+                    'Abhilasha C',
+                    'Yashaswini B'
                 ],
                 'student': [
                     '--- Tourists ---',
-                    'Tourist - Rajesh Kumar',
-                    'Tourist - Priya Sharma',
-                    '--- Youth Organizations ---',
-                    'Nature Club MITFGC',
-                    'Wildlife Conservation Club',
+                    'KIRAN',
+                    'Vidyashree C',
                     '--- Villagers ---',
-                    'Villager - Ramesh',
-                    'Villager - Lakshmi'
+                    'Sunil V',
+                    'Kushal',
+                    '--- Youth Organizations ---',
+                    'Rudani Jay Kumar'
                 ],
                 'merchant': [
                     '--- Village Stores ---',
-                    'Clothes Shop',
-                    'Village Hotel',
-                    'Forest Merchandise Store'
+                    'Library',
+                    'Canteen',
+                    'Stationary',
+                    'Event'
                 ]
             };
 
-            // Password mapping for auto-fill (for demo/testing)
+            // Password mapping for auto-fill (EXISTING USERS)
             const passwords = {
                 'Chirag Modi': '8080053822',
-                // Forest Officer logins
-                'Municipal Officer - Mandya': '123456',
-                'Forest Ranger - Kokkare Bellur': '123456',
-                'Wildlife Officer': '123456',
-                'Dr. Conservation Researcher': '123456',
-                // Tourist/Youth/Villager logins
-                'Tourist - Rajesh Kumar': '123456',
-                'Tourist - Priya Sharma': '123456',
-                'Nature Club MITFGC': '123456',
-                'Wildlife Conservation Club': '123456',
-                'Villager - Ramesh': '123456',
-                'Villager - Lakshmi': '123456',
-                // Village Store logins
-                'Clothes Shop': '123456',
-                'Village Hotel': '123456',
-                'Forest Merchandise Store': '123456'
+                // Lecturer/Forest Officer logins
+                'Dr. Chandrajit Mohan': '123456',
+                'Arvind G': '123456',
+                'Shivaprasad D L': '123456',
+                'Suchithra N': '123456',
+                'Minu B V': '123456',
+                'Yashaswini K': '123456',
+                'Abhilasha C': '123456',
+                'Yashaswini B': '123456',
+                // Student/Tourist logins
+                'KIRAN': '123456',
+                'Vidyashree C': '123456',
+                'Sunil V': '123456',
+                'Kushal': '123456',
+                'Rudani Jay Kumar': '123456',
+                // Merchant/Store logins
+                'Library': '123456',
+                'Canteen': '123456',
+                'Stationary': '123456',
+                'Event': '123456'
             };
 
             function setRole(role) {
