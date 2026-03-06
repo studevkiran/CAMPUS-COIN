@@ -121,6 +121,16 @@ def ensure_schema_compatibility():
             print(f"Creating missing tables: {', '.join(missing_tables)}")
             db.create_all()
 
+        # Add new columns to reward_request if missing
+        if 'reward_request' in tables:
+            rr_columns = [col['name'] for col in inspector.get_columns('reward_request')]
+            if 'photo_data' not in rr_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN photo_data TEXT'))
+            if 'latitude' not in rr_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN latitude FLOAT'))
+            if 'longitude' not in rr_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN longitude FLOAT'))
+
         db.session.commit()
     except Exception as schema_error:
         db.session.rollback()
@@ -502,6 +512,9 @@ def student_dashboard():
                 }
                 activity_type = request.form.get('activity_type')
                 activity_description = request.form.get('activity_description')
+                photo_data = request.form.get('photo_data', '')  # base64 from JS
+                latitude = request.form.get('latitude', '')
+                longitude = request.form.get('longitude', '')
                 
                 if not activity_type or not activity_description:
                     flash('Please fill all fields', 'danger')
@@ -512,13 +525,16 @@ def student_dashboard():
                     flash('Invalid activity type selected', 'danger')
                     return redirect(url_for('main.student_dashboard'))
                 
-                # Create reward request with fixed amount
+                # Create reward request with fixed amount + evidence
                 new_request = RewardRequest(
                     user_id=current_user.id,
                     activity_type=activity_type,
                     activity_description=activity_description,
                     token_amount=token_amount,
-                    status='PENDING'
+                    status='PENDING',
+                    photo_data=photo_data if photo_data else None,
+                    latitude=float(latitude) if latitude else None,
+                    longitude=float(longitude) if longitude else None
                 )
                 db.session.add(new_request)
                 db.session.commit()

@@ -197,9 +197,14 @@ class RewardRequest(db.Model):
     """Track user reward requests for conservation activities"""
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    activity_type = db.Column(db.String(100), nullable=False)  # 'wildlife_sighting', 'cleanup_drive', etc.
+    activity_type = db.Column(db.String(100), nullable=False)
     activity_description = db.Column(db.Text, nullable=False)
     token_amount = db.Column(db.Integer, nullable=False)
+    
+    # Photo & Location Evidence
+    photo_data = db.Column(db.Text, nullable=True)   # base64 encoded image
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
     
     # Approval System
     status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED'
