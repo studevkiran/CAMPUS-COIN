@@ -26,13 +26,13 @@
 
             <form method="POST" class="space-y-5">
                 
-                <!-- Student Selection -->
+                <!-- Participant Selection -->
                 <div>
                     <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">
-                        Select Student *
+                        Select Participant *
                     </label>
                     <input type="text" name="student_username" list="students" required
-                        placeholder="Type student username..."
+                        placeholder="Type participant username..."
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
                     <datalist id="students">
                         {% for student in students %}
