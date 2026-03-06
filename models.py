@@ -123,9 +123,23 @@ class Competition(db.Model):
     max_winners = db.Column(db.Integer, default=3)  # Top 3 positions
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    status = db.Column(db.String(20), default='ACTIVE')  # 'ACTIVE', 'COMPLETED', 'CANCELLED'
+    status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED', 'ACTIVE', 'COMPLETED', 'CANCELLED'
+    
+    # Approval System
+    approval_status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED'
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+    approval_notes = db.Column(db.Text, nullable=True)
+    
+    # Coin Rewards
+    coin_pool = db.Column(db.Integer, default=0)  # Total coins available for this competition
+    coin_reward_first = db.Column(db.Integer, default=0)  # Coins for 1st place
+    coin_reward_second = db.Column(db.Integer, default=0)  # Coins for 2nd place
+    coin_reward_third = db.Column(db.Integer, default=0)  # Coins for 3rd place
+    coin_reward_participation = db.Column(db.Integer, default=0)  # Coins for participation
     
     creator = db.relationship('User', foreign_keys=[created_by], backref='competitions_created')
+    approver = db.relationship('User', foreign_keys=[approved_by], backref='competitions_approved')
 
 class NFT(db.Model):
     """Store NFT certificates for achievements"""
@@ -154,3 +168,27 @@ class NFT(db.Model):
     owner = db.relationship('User', foreign_keys=[owner_id], backref='nfts_owned')
     competition = db.relationship('Competition', backref='nfts_awarded')
     minter = db.relationship('User', foreign_keys=[minted_by], backref='nfts_minted')
+
+class CoinRequest(db.Model):
+    """Track lecturer requests for reward coins"""
+    id = db.Column(db.Integer, primary_key=True)
+    requester_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    amount = db.Column(db.Integer, nullable=False)
+    purpose = db.Column(db.Text, nullable=False)  # Why coins are needed
+    request_type = db.Column(db.String(50), default='REWARD')  # 'REWARD', 'EVENT', 'OTHER'
+    
+    # Approval System
+    status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED'
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+    approval_notes = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    requested_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Tracking
+    coins_used = db.Column(db.Integer, default=0)  # How many coins already spent
+    coins_remaining = db.Column(db.Integer, default=0)  # Remaining balance
+    
+    requester = db.relationship('User', foreign_keys=[requester_id], backref='coin_requests')
+    approver = db.relationship('User', foreign_keys=[approved_by], backref='coin_requests_approved')

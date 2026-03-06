@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">📋 Request Center</h1>
+        <p class="text-gray-400">Manage your coin requests and competition proposals</p>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <a href="{{ url_for('main.request_coins') }}" 
+            class="glass-panel p-6 rounded-2xl hover:bg-theme-black-surface transition border-l-4 border-theme-yellow group">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-full bg-theme-yellow/20 flex items-center justify-center group-hover:scale-110 transition">
+                    <svg class="w-8 h-8 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold">Request Coins</h3>
+                    <p class="text-sm text-gray-500">Request MET coins for student rewards</p>
+                </div>
+            </div>
+        </a>
+
+        <a href="{{ url_for('main.create_competition') }}" 
+            class="glass-panel p-6 rounded-2xl hover:bg-theme-black-surface transition border-l-4 border-purple-500 group">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-full bg-purple-500/20 flex items-center justify-center group-hover:scale-110 transition">
+                    <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold">Create Competition</h3>
+                    <p class="text-sm text-gray-500">Organize a new event or competition</p>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Coin Requests -->
+    <div class="mb-12">
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-7 h-7 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Your Coin Requests
+        </h2>
+
+        {% if coin_requests %}
+        <div class="space-y-4">
+            {% for request in coin_requests %}
+            <div class="glass-panel p-6 rounded-2xl border-l-4 
+                {% if request.status == 'APPROVED' %}border-green-500
+                {% elif request.status == 'REJECTED' %}border-red-500
+                {% else %}border-yellow-500{% endif %}">
+                
+                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="text-xl font-bold">{{ request.amount }} MET</h3>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold
+                                {% if request.status == 'APPROVED' %}bg-green-500/20 text-green-400
+                                {% elif request.status == 'REJECTED' %}bg-red-500/20 text-red-400
+                                {% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
+                                {{ request.status }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-gray-400 mb-2">{{ request.purpose }}</p>
+                        <p class="text-sm text-gray-500">Requested: {{ request.requested_at.strftime('%d %b %Y, %H:%M') }}</p>
+                        
+                        {% if request.status == 'APPROVED' %}
+                        <div class="mt-3 p-3 bg-green-500/10 rounded-lg border border-green-500/30">
+                            <p class="text-sm text-green-400">
+                                <strong>Available:</strong> {{ request.coins_remaining }} MET 
+                                <span class="text-gray-500">(Used: {{ request.coins_used }} MET)</span>
+                            </p>
+                            {% if request.approval_notes %}
+                            <p class="text-sm text-gray-400 mt-1">Note: {{ request.approval_notes }}</p>
+                            {% endif %}
+                        </div>
+                        {% elif request.status == 'REJECTED' and request.approval_notes %}
+                        <div class="mt-3 p-3 bg-red-500/10 rounded-lg border border-red-500/30">
+                            <p class="text-sm text-red-400">Reason: {{ request.approval_notes }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel p-12 rounded-2xl text-center">
+            <p class="text-gray-500">No coin requests yet. Click "Request Coins" to submit a request.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Competitions -->
+    <div>
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+            </svg>
+            Your Competitions & Events
+        </h2>
+
+        {% if competitions %}
+        <div class="space-y-4">
+            {% for comp in competitions %}
+            <div class="glass-panel p-6 rounded-2xl border-l-4 
+                {% if comp.approval_status == 'APPROVED' %}border-green-500
+                {% elif comp.approval_status == 'REJECTED' %}border-red-500
+                {% else %}border-yellow-500{% endif %}">
+                
+                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="text-xl font-bold">{{ comp.name }}</h3>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold
+                                {% if comp.approval_status == 'APPROVED' %}bg-green-500/20 text-green-400
+                                {% elif comp.approval_status == 'REJECTED' %}bg-red-500/20 text-red-400
+                                {% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
+                                {{ comp.approval_status }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400">
+                                {{ comp.competition_type.upper() }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-gray-400 mb-2">{{ comp.description or 'No description' }}</p>
+                        
+                        <div class="flex flex-wrap gap-4 text-sm text-gray-500 mb-3">
+                            <span>📅 {{ comp.start_date.strftime('%d %b %Y') }} - {{ comp.end_date.strftime('%d %b %Y') if comp.end_date else 'Ongoing' }}</span>
+                            {% if comp.coin_pool > 0 %}
+                            <span>💰 Rewards: {{ comp.coin_pool }} MET</span>
+                            {% endif %}
+                        </div>
+
+                        {% if comp.approval_status == 'APPROVED' %}
+                        <a href="{{ url_for('main.award_nft', competition_id=comp.id) }}" 
+                            class="inline-flex items-center gap-2 bg-theme-yellow hover:opacity-90 text-black font-bold py-2 px-4 rounded-lg transition text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            Award Winners
+                        </a>
+                        {% elif comp.approval_status == 'REJECTED' and comp.approval_notes %}
+                        <div class="mt-3 p-3 bg-red-500/10 rounded-lg border border-red-500/30">
+                            <p class="text-sm text-red-400">Rejection Reason: {{ comp.approval_notes }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel p-12 rounded-2xl text-center">
+            <p class="text-gray-500">No competitions yet. Click "Create Competition" to organize an event.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

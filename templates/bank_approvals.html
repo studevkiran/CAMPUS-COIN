@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">✅ Approval Dashboard</h1>
+        <p class="text-gray-400">Review and approve coin requests and competitions</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="glass-panel p-6 rounded-2xl border-l-4 border-yellow-500">
+            <h3 class="text-sm text-gray-400 mb-2">Pending Coin Requests</h3>
+            <p class="text-3xl font-bold text-yellow-400">{{ pending_coin_requests|length }}</p>
+        </div>
+        <div class="glass-panel p-6 rounded-2xl border-l-4 border-purple-500">
+            <h3 class="text-sm text-gray-400 mb-2">Pending Competitions</h3>
+            <p class="text-3xl font-bold text-purple-400">{{ pending_competitions|length }}</p>
+        </div>
+        <div class="glass-panel p-6 rounded-2xl border-l-4 border-green-500">
+            <h3 class="text-sm text-gray-400 mb-2">Approved Today</h3>
+            <p class="text-3xl font-bold text-green-400">{{ (recent_coin_requests + recent_competitions)|selectattr('status', 'equalto', 'APPROVED')|list|length }}</p>
+        </div>
+        <div class="glass-panel p-6 rounded-2xl border-l-4 border-red-500">
+            <h3 class="text-sm text-gray-400 mb-2">Rejected Today</h3>
+            <p class="text-3xl font-bold text-red-400">{{ (recent_coin_requests + recent_competitions)|selectattr('status', 'equalto', 'REJECTED')|list|length }}</p>
+        </div>
+    </div>
+
+    <!-- Pending Coin Requests -->
+    <div class="mb-12">
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-7 h-7 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Pending Coin Requests
+            <span class="text-lg text-gray-500">({{ pending_coin_requests|length }})</span>
+        </h2>
+
+        {% if pending_coin_requests %}
+        <div class="space-y-4">
+            {% for req in pending_coin_requests %}
+            <div class="glass-panel p-6 rounded-2xl border-l-4 border-yellow-500">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="text-2xl font-bold text-yellow-400">{{ req.amount }} MET</h3>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400">
+                                {{ req.request_type }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-sm text-gray-500 mb-3">
+                            <strong>From:</strong> {{ req.requester.username }} ({{ req.requester.role }})
+                            <br><strong>Requested:</strong> {{ req.requested_at.strftime('%d %b %Y, %H:%M') }}
+                        </p>
+
+                        <div class="bg-theme-black-surface p-4 rounded-lg mb-4">
+                            <h4 class="font-bold text-sm mb-2">Purpose:</h4>
+                            <p class="text-gray-400 text-sm whitespace-pre-line">{{ req.purpose }}</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:w-80">
+                        <form method="POST" action="{{ url_for('main.approve_coin_request', request_id=req.id) }}" class="space-y-3">
+                            <textarea name="notes" rows="2" placeholder="Optional notes..." 
+                                class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg px-3 py-2 text-sm focus:border-theme-yellow focus:outline-none resize-none"></textarea>
+                            
+                            <div class="flex gap-2">
+                                <button type="submit" name="action" value="approve"
+                                    class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✓ Approve
+                                </button>
+                                <button type="submit" name="action" value="reject"
+                                    class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✕ Reject
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel p-12 rounded-2xl text-center">
+            <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-gray-500">No pending coin requests</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Pending Competitions -->
+    <div>
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+            </svg>
+            Pending Competitions
+            <span class="text-lg text-gray-500">({{ pending_competitions|length }})</span>
+        </h2>
+
+        {% if pending_competitions %}
+        <div class="space-y-4">
+            {% for comp in pending_competitions %}
+            <div class="glass-panel p-6 rounded-2xl border-l-4 border-purple-500">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="text-xl font-bold">{{ comp.name }}</h3>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400">
+                                {{ comp.competition_type.upper() }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-sm text-gray-500 mb-3">
+                            <strong>Created by:</strong> {{ comp.creator.username }}
+                            <br><strong>Date:</strong> {{ comp.start_date.strftime('%d %b %Y') }} - {{ comp.end_date.strftime('%d %b %Y') if comp.end_date else 'Ongoing' }}
+                            <br><strong>Created:</strong> {{ comp.created_at.strftime('%d %b %Y, %H:%M') }}
+                        </p>
+
+                        <p class="text-gray-400 mb-4">{{ comp.description or 'No description provided' }}</p>
+
+                        {% if comp.coin_pool > 0 %}
+                        <div class="bg-theme-black-surface p-4 rounded-lg">
+                            <h4 class="font-bold text-sm mb-2 text-yellow-400">Coin Rewards:</h4>
+                            <div class="grid grid-cols-2 gap-2 text-sm text-gray-400">
+                                <div>Total Pool: <strong class="text-white">{{ comp.coin_pool }} MET</strong></div>
+                                <div>1st Place: <strong class="text-white">{{ comp.coin_reward_first }} MET</strong></div>
+                                <div>2nd Place: <strong class="text-white">{{ comp.coin_reward_second }} MET</strong></div>
+                                <div>3rd Place: <strong class="text-white">{{ comp.coin_reward_third }} MET</strong></div>
+                                {% if comp.coin_reward_participation > 0 %}
+                                <div>Participation: <strong class="text-white">{{ comp.coin_reward_participation }} MET</strong></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="lg:w-80">
+                        <form method="POST" action="{{ url_for('main.approve_competition', competition_id=comp.id) }}" class="space-y-3">
+                            <textarea name="notes" rows="2" placeholder="Optional notes..." 
+                                class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg px-3 py-2 text-sm focus:border-theme-yellow focus:outline-none resize-none"></textarea>
+                            
+                            <div class="flex gap-2">
+                                <button type="submit" name="action" value="approve"
+                                    class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✓ Approve
+                                </button>
+                                <button type="submit" name="action" value="reject"
+                                    class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✕ Reject
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel p-12 rounded-2xl text-center">
+            <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-gray-500">No pending competitions</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

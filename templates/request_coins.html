@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+
+    <!-- Back Link -->
+    <a href="{{ url_for('main.request_center') }}" class="text-theme-yellow hover:underline mb-6 inline-block">
+        ← Back to Request Center
+    </a>
+
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">💰 Request Coins</h1>
+        <p class="text-gray-400">Request MET coins from the blockchain for student rewards</p>
+    </div>
+
+    <!-- Info Box -->
+    <div class="glass-panel p-6 rounded-2xl mb-8 border-l-4 border-blue-500">
+        <div class="flex gap-4">
+            <svg class="w-6 h-6 text-blue-400 flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+                <h3 class="font-bold mb-2">Important Notes:</h3>
+                <ul class="text-sm text-gray-400 space-y-1">
+                    <li>• Requested coins can ONLY be used to reward students</li>
+                    <li>• Cannot be used for merchant payments or personal use</li>
+                    <li>• Bank approval is required before coins are allocated</li>
+                    <li>• Provide clear justification for the amount requested</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Form -->
+    <form method="POST" class="glass-panel p-8 rounded-2xl space-y-6">
+        
+        <!-- Amount -->
+        <div>
+            <label class="block text-sm font-bold mb-2">Amount (MET Coins)</label>
+            <input type="number" name="amount" required min="1" 
+                class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-3 focus:border-theme-yellow focus:outline-none"
+                placeholder="Enter amount (e.g., 500)">
+            <p class="text-xs text-gray-500 mt-2">How many MET coins do you need?</p>
+        </div>
+
+        <!-- Request Type -->
+        <div>
+            <label class="block text-sm font-bold mb-2">Request Type</label>
+            <select name="request_type" required
+                class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-3 focus:border-theme-yellow focus:outline-none">
+                <option value="REWARD">Student Rewards</option>
+                <option value="EVENT">Event/Competition</option>
+                <option value="OTHER">Other (Specify in purpose)</option>
+            </select>
+        </div>
+
+        <!-- Purpose -->
+        <div>
+            <label class="block text-sm font-bold mb-2">Purpose & Justification</label>
+            <textarea name="purpose" required rows="6"
+                class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-3 focus:border-theme-yellow focus:outline-none resize-none"
+                placeholder="Explain why you need these coins and how they will be used to reward students...&#10;&#10;Example:&#10;- Monthly top performer rewards (10 students × 50 coins)&#10;- Academic excellence awards&#10;- Project completion bonuses"></textarea>
+            <p class="text-xs text-gray-500 mt-2">Be specific about distribution plan and beneficiaries</p>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="flex gap-4">
+            <button type="submit" 
+                class="flex-1 bg-theme-yellow hover:opacity-90 text-black font-bold py-3 px-6 rounded-xl transition">
+                Submit Request
+            </button>
+            <a href="{{ url_for('main.request_center') }}" 
+                class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-xl transition text-center">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+    <!-- Example Requests -->
+    <div class="mt-8 glass-panel p-6 rounded-2xl">
+        <h3 class="font-bold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            Example Requests
+        </h3>
+        <div class="space-y-3 text-sm text-gray-400">
+            <div class="p-3 bg-theme-black-surface rounded-lg">
+                <strong class="text-white">Monthly Excellence Awards</strong>
+                <p class="mt-1">Request: 500 MET | Purpose: Reward top 10 students (50 coins each) for academic performance</p>
+            </div>
+            <div class="p-3 bg-theme-black-surface rounded-lg">
+                <strong class="text-white">Hackathon Prizes</strong>
+                <p class="mt-1">Request: 1000 MET | Purpose: 1st place (500), 2nd (300), 3rd (200) for upcoming tech competition</p>
+            </div>
+            <div class="p-3 bg-theme-black-surface rounded-lg">
+                <strong class="text-white">Class Participation Incentives</strong>
+                <p class="mt-1">Request: 300 MET | Purpose: 30 students × 10 coins for consistent attendance and engagement</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -18,11 +18,6 @@
                                 hover: '#B8860B',   // Hover State - Darker Gold
                                 light: '#DAA520',   // Light highlights
                             },
-                            orange: {
-                                DEFAULT: '#F37021', // ICICI Orange
-                                hover: '#D45500',   // Darker Orange
-                                light: '#FF8533',   // Light Orange
-                            },
                             black: {
                                 DEFAULT: '#000000', // Main Background
                                 surface: '#0A0A0A', // Cards/Modals - Darker
@@ -32,7 +27,6 @@
                     },
                     backgroundImage: {
                         'gradient-yellow': 'linear-gradient(135deg, #D4A017 0%, #B8860B 100%)', // Button Gradient - Muted Gold
-                        'gradient-orange': 'linear-gradient(135deg, #F37021 0%, #D45500 100%)', // ICICI Orange Gradient
                         'gradient-dark': 'linear-gradient(to bottom, #000000, #0A0A0A)', // Subtle background depth
                     },
                     fontFamily: {
@@ -46,11 +40,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Gold Theme (Default) */
+            /* Golds - Muted and sophisticated */
             --color-primary: #D4A017;
             --color-primary-hover: #B8860B;
-            --color-primary-light: #DAA520;
-            --theme-name: 'gold';
 
             /* Darks - Deeper blacks */
             --color-bg: #000000;
@@ -62,52 +54,19 @@
             --color-text-muted: #A1A1AA;
         }
 
-        /* ICICI Bank Orange Theme */
-        [data-theme="icici"] {
-            --color-primary: #F37021;
-            --color-primary-hover: #D45500;
-            --color-primary-light: #FF8533;
-            --theme-name: 'icici';
-        }
-
         body {
             font-family: 'Outfit', sans-serif;
             background-color: var(--color-bg);
             color: var(--color-text-main);
         }
 
-        /* Dynamic Theme Colors */
-        .theme-primary {
-            color: var(--color-primary) !important;
-        }
-
-        .theme-bg-primary {
-            background-color: var(--color-primary) !important;
-        }
-
-        .theme-border-primary {
-            border-color: var(--color-primary) !important;
-        }
-
-        .theme-gradient {
-            background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)) !important;
-        }
-
-        /* Neon Glows - Dynamic */
+        /* Neon Glows - Modified for Muted Gold */
         .neon-text-yellow {
             text-shadow: 0 0 10px rgba(212, 160, 23, 0.4);
         }
 
-        [data-theme="icici"] .neon-text-yellow {
-            text-shadow: 0 0 10px rgba(243, 112, 33, 0.4);
-        }
-
         .neon-border-yellow {
             box-shadow: 0 0 15px rgba(212, 160, 23, 0.15);
-        }
-
-        [data-theme="icici"] .neon-border-yellow {
-            box-shadow: 0 0 15px rgba(243, 112, 33, 0.15);
         }
 
         /* Glassmorphism - Updated Spec */
@@ -135,42 +94,16 @@
             font-weight: bold;
         }
         
-        /* Text Gradient for Hero - Dynamic */
+        /* Text Gradient for Hero */
         .text-gradient-gold {
-            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-light) 50%, var(--color-primary-hover) 100%);
+            background: linear-gradient(135deg, #D4A017 0%, #DAA520 50%, #B8860B 100%);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-
-        /* Override Tailwind theme-yellow with dynamic colors */
-        .text-theme-yellow {
-            color: var(--color-primary) !important;
-        }
-
-        .bg-theme-yellow {
-            background-color: var(--color-primary) !important;
-        }
-
-        .border-theme-yellow {
-            border-color: var(--color-primary) !important;
-        }
-
-        .hover\:text-theme-yellow:hover {
-            color: var(--color-primary) !important;
-        }
-
-        .hover\:border-theme-yellow:hover {
-            border-color: var(--color-primary) !important;
-        }
-
-        /* Gradient classes */
-        .bg-gradient-yellow {
-            background-image: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)) !important;
-        }
-
-        .selection\:bg-theme-yellow::selection {
-            background-color: var(--color-primary) !important;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
         }
 
         /* Custom Scrollbar */
@@ -216,33 +149,10 @@
         * {
             -webkit-tap-highlight-color: transparent;
         }
-
-        /* Theme Switcher Button */
-        .theme-switcher {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 1000;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .theme-switcher:hover {
-            transform: scale(1.1);
-        }
-
-        @media (max-width: 640px) {
-            .theme-switcher {
-                bottom: 16px;
-                right: 16px;
-                width: 48px;
-                height: 48px;
-            }
-        }
     </style>
 </head>
 
-<body class="min-h-screen flex flex-col selection:bg-theme-yellow selection:text-black" data-theme="gold">
+<body class="min-h-screen flex flex-col selection:bg-theme-yellow selection:text-black">
 
     <!-- Floating Navbar -->
     <nav class="fixed top-4 left-0 right-0 z-50 px-4 md:px-0">
@@ -477,62 +387,7 @@
                 document.body.style.overflow = '';
             }
         });
-
-        // ============== THEME SWITCHER ==============
-        function initThemeSwitcher() {
-            const currentTheme = localStorage.getItem('campuscoin-theme') || 'gold';
-            document.body.setAttribute('data-theme', currentTheme);
-            updateThemeButton(currentTheme);
-        }
-
-        function toggleTheme() {
-            const currentTheme = document.body.getAttribute('data-theme');
-            const newTheme = currentTheme === 'gold' ? 'icici' : 'gold';
-            
-            document.body.setAttribute('data-theme', newTheme);
-            localStorage.setItem('campuscoin-theme', newTheme);
-            updateThemeButton(newTheme);
-            
-            // Smooth transition
-            document.body.style.transition = 'background-color 0.3s ease';
-            setTimeout(() => {
-                document.body.style.transition = '';
-            }, 300);
-        }
-
-        function updateThemeButton(theme) {
-            const btn = document.getElementById('themeSwitcherBtn');
-            if (!btn) return;
-            
-            if (theme === 'gold') {
-                btn.innerHTML = `
-                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
-                    </svg>
-                `;
-                btn.title = 'Switch to ICICI Orange Theme';
-                btn.className = 'theme-switcher glass-panel w-14 h-14 rounded-full flex items-center justify-center text-theme-yellow hover:scale-110 transition shadow-lg';
-            } else {
-                btn.innerHTML = `
-                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                    </svg>
-                `;
-                btn.title = 'Switch to Gold Theme';
-                btn.className = 'theme-switcher glass-panel w-14 h-14 rounded-full flex items-center justify-center text-theme-orange hover:scale-110 transition shadow-lg';
-            }
-        }
-
-        // Initialize theme on page load
-        initThemeSwitcher();
     </script>
-
-    <!-- Floating Theme Switcher Button -->
-    <button id="themeSwitcherBtn" onclick="toggleTheme()" class="theme-switcher glass-panel w-14 h-14 rounded-full flex items-center justify-center text-theme-yellow hover:scale-110 transition shadow-lg">
-        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
-        </svg>
-    </button>
 
 </body>
 
