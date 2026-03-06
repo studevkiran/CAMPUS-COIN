@@ -107,64 +107,56 @@
         </form>
 
         <script>
-            // User list by role with subcategories (USING EXISTING DATABASE USERS)
+            // User list by role with subcategories (CONSERVATION THEMED)
             const users = {
                 'bank': ['Chirag Modi'],
                 'lecturer': [
-                    '--- Forest Officers ---',
-                    'Dr. Chandrajit Mohan',
-                    'Arvind G',
-                    'Shivaprasad D L',
+                    '--- Municipal Corporation ---',
+                    'Mandya Officer',
+                    '--- Forest Department ---',
+                    'Forest Ranger',
+                    'Wildlife Officer',
                     '--- Researchers ---',
-                    'Suchithra N',
-                    'Minu B V',
-                    '--- Municipal Officers ---',
-                    'Yashaswini K',
-                    'Abhilasha C',
-                    'Yashaswini B'
+                    'Dr. Researcher'
                 ],
                 'student': [
                     '--- Tourists ---',
-                    'KIRAN',
-                    'Vidyashree C',
-                    '--- Villagers ---',
-                    'Sunil V',
-                    'Kushal',
+                    'Rajesh Kumar',
+                    'Priya Sharma',
                     '--- Youth Organizations ---',
-                    'Rudani Jay Kumar'
+                    'Nature Club',
+                    'Wildlife Club',
+                    '--- Villagers ---',
+                    'Ramesh',
+                    'Lakshmi'
                 ],
                 'merchant': [
                     '--- Village Stores ---',
-                    'Library',
-                    'Canteen',
-                    'Stationary',
-                    'Event'
+                    'Clothes Shop',
+                    'Village Hotel',
+                    'Forest Merchandise Store'
                 ]
             };
 
-            // Password mapping for auto-fill (EXISTING USERS)
+            // Password mapping for auto-fill
             const passwords = {
                 'Chirag Modi': '8080053822',
-                // Lecturer/Forest Officer logins
-                'Dr. Chandrajit Mohan': '123456',
-                'Arvind G': '123456',
-                'Shivaprasad D L': '123456',
-                'Suchithra N': '123456',
-                'Minu B V': '123456',
-                'Yashaswini K': '123456',
-                'Abhilasha C': '123456',
-                'Yashaswini B': '123456',
-                // Student/Tourist logins
-                'KIRAN': '123456',
-                'Vidyashree C': '123456',
-                'Sunil V': '123456',
-                'Kushal': '123456',
-                'Rudani Jay Kumar': '123456',
-                // Merchant/Store logins
-                'Library': '123456',
-                'Canteen': '123456',
-                'Stationary': '123456',
-                'Event': '123456'
+                // Forest Officer logins
+                'Mandya Officer': '123456',
+                'Forest Ranger': '123456',
+                'Wildlife Officer': '123456',
+                'Dr. Researcher': '123456',
+                // Tourist/Youth/Villager logins
+                'Rajesh Kumar': '123456',
+                'Priya Sharma': '123456',
+                'Nature Club': '123456',
+                'Wildlife Club': '123456',
+                'Ramesh': '123456',
+                'Lakshmi': '123456',
+                // Village Store logins
+                'Clothes Shop': '123456',
+                'Village Hotel': '123456',
+                'Forest Merchandise Store': '123456'
             };
 
             function setRole(role) {
