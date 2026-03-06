@@ -1,11 +1,12 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import LoginManager, login_required, current_user
-from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT
+from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest
 from auth import auth as auth_blueprint
 from blockchain import Blockchain
 from network import NetworkSimulator
 from whatsapp_service import whatsapp_service
 from sqlalchemy import inspect, text
+from datetime import datetime
 import os
 import time
 from dotenv import load_dotenv
@@ -406,6 +407,39 @@ def student_dashboard():
                     flash('⚠️ Payment successful but WhatsApp notification failed', 'warning')
             else:
                 flash('Merchant not found.', 'danger')
+        
+        elif action == 'request_reward':
+            activity_type = request.form.get('activity_type')
+            activity_description = request.form.get('activity_description')
+            token_amount = request.form.get('token_amount')
+            
+            if not activity_type or not activity_description or not token_amount:
+                flash('Please fill all fields', 'danger')
+                return redirect(url_for('main.student_dashboard'))
+            
+            try:
+                token_amount = int(token_amount)
+                if token_amount <= 0 or token_amount > 200:
+                    flash('Token amount must be between 1 and 200 MET', 'danger')
+                    return redirect(url_for('main.student_dashboard'))
+                
+                # Create reward request
+                new_request = RewardRequest(
+                    user_id=current_user.id,
+                    activity_type=activity_type,
+                    activity_description=activity_description,
+                    token_amount=token_amount,
+                    status='PENDING'
+                )
+                db.session.add(new_request)
+                db.session.commit()
+                
+                flash(f'✅ Reward request submitted! Awaiting Forest Officer approval for {token_amount} MET', 'success')
+            except ValueError:
+                flash('Invalid token amount', 'danger')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error submitting request: {str(e)}', 'danger')
 
     # Force refresh current_user from database to get updated coin balance
     db.session.refresh(current_user)
@@ -867,12 +901,77 @@ def lecturer_dashboard():
                     db.session.commit()
                     
                     flash(f'Request for {amount} MET submitted to Blockchain Centre for approval.', 'info')
+            
+            elif action == 'approve_reward_request':
+                request_id = request.form.get('request_id')
+                reward_req = RewardRequest.query.get(request_id)
+                
+                if not reward_req:
+                    flash('Request not found', 'danger')
+                elif reward_req.status != 'PENDING':
+                    flash('Request already processed', 'warning')
+                else:
+                    # Create blockchain transaction to transfer tokens from bank to user
+                    bank = User.query.filter_by(role='bank').first()
+                    if not bank or bank.coins < reward_req.token_amount:
+                        flash('Insufficient funds in Blockchain Centre reserve', 'danger')
+                    else:
+                        tx_data = {
+                            "to": reward_req.user.username,
+                            "from": "Blockchain Centre",
+                            "amount": reward_req.token_amount,
+                            "type": "REWARD_APPROVED",
+                            "activity": reward_req.activity_type,
+                            "approved_by": current_user.username,
+                            "timestamp": time.time()
+                        }
+                        get_blockchain().create_transaction(tx_data)
+                        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+                        
+                        # Update balances
+                        bank.coins -= reward_req.token_amount
+                        reward_req.user.coins += reward_req.token_amount
+                        
+                        # Update request status
+                        reward_req.status = 'APPROVED'
+                        reward_req.approved_by = current_user.id
+                        reward_req.approved_at = datetime.utcnow()
+                        
+                        db.session.commit()
+                        
+                        flash(f'✅ Approved! {reward_req.token_amount} MET transferred to {reward_req.user.username}', 'success')
+            
+            elif action == 'reject_reward_request':
+                request_id = request.form.get('request_id')
+                reward_req = RewardRequest.query.get(request_id)
+                
+                if not reward_req:
+                    flash('Request not found', 'danger')
+                elif reward_req.status != 'PENDING':
+                    flash('Request already processed', 'warning')
+                else:
+                    reward_req.status = 'REJECTED'
+                    reward_req.approved_by = current_user.id
+                    reward_req.approved_at = datetime.utcnow()
+                    reward_req.rejection_reason = 'Rejected by Forest Officer'
+                    
+                    db.session.commit()
+                    
+                    flash(f'Request rejected from {reward_req.user.username}', 'info')
 
         # Force refresh current_user from database to get updated coin balance
         db.session.refresh(current_user)
         
+        # Get pending reward requests
+        pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
+        
         merchants = User.query.filter_by(role='merchant', is_approved=True).all()
-        return render_template('lecturer_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, merchants=merchants)
+        return render_template('lecturer_dashboard.html', 
+                             name=current_user.username, 
+                             coins=current_user.coins, 
+                             blockchain=get_blockchain().chain, 
+                             merchants=merchants,
+                             pending_reward_requests=pending_reward_requests)
     
     except Exception as e:
         import traceback

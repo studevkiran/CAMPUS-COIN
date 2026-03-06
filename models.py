@@ -192,3 +192,23 @@ class CoinRequest(db.Model):
     
     requester = db.relationship('User', foreign_keys=[requester_id], backref='coin_requests')
     approver = db.relationship('User', foreign_keys=[approved_by], backref='coin_requests_approved')
+
+class RewardRequest(db.Model):
+    """Track user reward requests for conservation activities"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    activity_type = db.Column(db.String(100), nullable=False)  # 'wildlife_sighting', 'cleanup_drive', etc.
+    activity_description = db.Column(db.Text, nullable=False)
+    token_amount = db.Column(db.Integer, nullable=False)
+    
+    # Approval System
+    status = db.Column(db.String(20), default='PENDING')  # 'PENDING', 'APPROVED', 'REJECTED'
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+    rejection_reason = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', foreign_keys=[user_id], backref='reward_requests')
+    approver = db.relationship('User', foreign_keys=[approved_by], backref='reward_requests_approved')

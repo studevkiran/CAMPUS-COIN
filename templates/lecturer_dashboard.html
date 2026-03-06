@@ -101,6 +101,91 @@
 
 <!-- TAB 1: REWARD STUDENTS -->
 <div id="content-reward" class="tab-content">
+    <!-- Pending Reward Requests Section -->
+    {% if pending_reward_requests and pending_reward_requests|length > 0 %}
+    <div class="glass-panel p-6 rounded-2xl border-t-4 border-green-500 relative overflow-hidden mb-8">
+        <div class="absolute inset-0 bg-gradient-to-br from-green-500/10 via-transparent to-transparent -z-10"></div>
+        
+        <h3 class="text-2xl font-bold mb-4 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+            </div>
+            Pending Reward Requests
+            <span class="ml-auto bg-green-500/20 text-green-400 text-sm font-bold px-3 py-1 rounded-full">
+                {{ pending_reward_requests|length }} New
+            </span>
+        </h3>
+        <p class="text-gray-400 text-sm mb-6">Review and approve conservation activity rewards</p>
+        
+        <div class="space-y-4">
+            {% for req in pending_reward_requests %}
+            <div class="bg-theme-black-surface border border-theme-black-border rounded-xl p-5 hover:border-green-500/50 transition">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 font-bold">
+                                {{ req.user.username[0]|upper }}
+                            </div>
+                            <div>
+                                <p class="font-bold text-white">{{ req.user.username }}</p>
+                                <p class="text-xs text-gray-500">Submitted {{ req.submitted_at.strftime('%b %d, %Y %I:%M %p') }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Activity Type</p>
+                                <p class="text-white font-semibold bg-green-500/10 px-3 py-1 rounded-lg inline-block">
+                                    {{ req.activity_type.replace('_', ' ').title() }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Token Amount Requested</p>
+                                <p class="text-2xl font-bold text-green-400">{{ req.token_amount }} MET</p>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase font-semibold mb-2">Activity Description</p>
+                            <p class="text-gray-300 text-sm bg-theme-black-bg/50 p-3 rounded-lg border border-theme-black-border">
+                                {{ req.activity_description }}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2">
+                        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="inline">
+                            <input type="hidden" name="action" value="approve_reward_request">
+                            <input type="hidden" name="request_id" value="{{ req.id }}">
+                            <button type="submit"
+                                class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-2 px-5 rounded-xl transition shadow-lg hover:shadow-green-500/30 flex items-center gap-2 whitespace-nowrap">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                Approve
+                            </button>
+                        </form>
+                        <form action="{{ url_for('main.lecturer_dashboard') }}" method="POST" class="inline">
+                            <input type="hidden" name="action" value="reject_reward_request">
+                            <input type="hidden" name="request_id" value="{{ req.id }}">
+                            <button type="submit"
+                                class="bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold py-2 px-5 rounded-xl transition border border-red-500/50 flex items-center gap-2 whitespace-nowrap">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Reject
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
     <div class="glass-panel p-8 rounded-2xl border-t-4 border-theme-yellow relative overflow-hidden">
         <div class="absolute inset-0 bg-gradient-to-br from-theme-yellow/10 via-transparent to-transparent -z-10"></div>
         

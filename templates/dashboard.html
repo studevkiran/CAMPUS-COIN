@@ -168,6 +168,55 @@
         </div>
     </div>
 
+    <!-- Request Reward Tokens Section -->
+    <div class="glass-panel p-6 rounded-2xl mb-12 border-t-2 border-green-500 relative overflow-hidden">
+        <div class="absolute inset-0 bg-green-500/5 -z-10"></div>
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Request Reward Tokens 🦩
+        </h3>
+        <p class="text-sm text-gray-400 mb-4">Submit conservation activities to earn EcoStork Tokens. Forest Officers will review and approve your request.</p>
+        
+        <form action="{{ url_for('main.student_dashboard') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="request_reward">
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-300 mb-2">Activity Type</label>
+                <select name="activity_type" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-500 transition">
+                    <option value="">-- Select Activity --</option>
+                    <option value="wildlife_sighting">🦅 Wildlife Sighting (30-50 MET)</option>
+                    <option value="nest_monitoring">🪺 Nest Monitoring (50-100 MET)</option>
+                    <option value="cleanup_drive">🚯 Cleanup Drive (20-50 MET)</option>
+                    <option value="tree_planting">🌳 Tree Planting (10-30 MET)</option>
+                    <option value="eco_tour_guide">🗺️ Eco Tour Guide (40-80 MET)</option>
+                    <option value="conservation_course">📚 Conservation Course (100-200 MET)</option>
+                    <option value="habitat_assessment">🔬 Habitat Assessment (60-120 MET)</option>
+                    <option value="awareness_session">📢 Awareness Session (30-60 MET)</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-300 mb-2">Activity Description</label>
+                <textarea name="activity_description" required rows="3" placeholder="Describe your conservation activity in detail (50-500 characters)..."
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-500 transition resize-none"></textarea>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-300 mb-2">Token Amount Requested (1-200 MET)</label>
+                <input type="number" name="token_amount" min="1" max="200" required placeholder="Enter amount (e.g., 50)"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-green-500 transition">
+            </div>
+            
+            <button type="submit"
+                class="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-lg hover:shadow-green-500/30">
+                Submit Request for Approval
+            </button>
+        </form>
+    </div>
+
     <!-- Transaction History -->
     <h3 class="text-xl font-bold mb-6">Recent Activity</h3>
     <div class="glass-panel rounded-2xl overflow-hidden p-1">
