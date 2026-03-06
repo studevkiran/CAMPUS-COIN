@@ -49,70 +49,144 @@ Kokkare Bellur, a village in Karnataka famous for its painted stork colonies, fa
 **SYSTEM:** CampusCoin blockchain platform (ALREADY PERFECT ✅)  
 **APPROACH:** Simple frontend rebranding for conservation theme
 
-### 🔄 ROLE NAME CHANGES (Frontend Display Only)
+### 🔄 ROLE NAME CHANGES (Presentation Only)
 
-**Just rename the roles - keep all functionality exactly the same!**
+**Login Screen Shows (NO CHANGES NEEDED):**
+- Blockchain Centre → KIRAN (Modi Chirag)
+- Faculty → Forest Officer
+- Student → Tourist/Youth/Villager  
+- Merchant → Village Store Owner
 
-| **Current Name** | **New Display Name** | **Same Functionality** |
-|------------------|---------------------|------------------------|
-| **Chirag Modi (Admin)** | **Forest Department / Municipal Corporation** | ✅ Mints coins, approves requests, oversees system |
-| **Lecturer** | **Field Researcher / Conservation Officer** | ✅ Reviews activities, awards coins, monitors tasks |
-| **Student** | **Tourist / Youth Organization / Student / Village Member** | ✅ Performs tasks, receives coins, redeems at stores |
-| **Merchant** | **Village Store Owner** | ✅ Accepts coins for goods/services |
-| **Principal** | **Senior Researcher / NGO Director** | ✅ Secondary approval (if using approval system) |
-| **Bank** | **Municipal Fund Manager** | ✅ Financial oversight (if using approval system) |
+**What To Call Them in Presentation:**
 
-**NO CODE CHANGES REQUIRED** - Just update display names in templates!
+| **Login Screen** | **Call Them** | **Their Actual Job** |
+|------------------|---------------|----------------------|
+| **Blockchain Centre (Modi Chirag)** | **"Blockchain Administrator"** | ✅ Allocates coins AFTER approval (mints & transfers) |
+| **Faculty/Lecturer** | **"Forest Officer / Conservation Researcher"** | ✅ APPROVES conservation activity requests |
+| **Student** | **"Tourist / Youth / Villager"** | ✅ Submits conservation tasks, receives coins after approval |
+| **Merchant** | **"Village Store Owner"** | ✅ Accepts coins for groceries/handicrafts |
+
+**NO CODE CHANGES** - System is perfect as-is!
 
 ---
 
-## 🌿 USER ACTIVITIES (Same System, Different Stories)
+## 🌿 ACTUAL WORKFLOW (Current System - Perfect!)
 
-### 1️⃣ **Forest Department / Municipal Corporation** (was: Admin)
-**Activities:**
+### **Conservation Activity Approval Flow:**
+
+```
+1. TOURIST/YOUTH (Student Role)
+   └─> Submits conservation activity request
+       └─> "I cleaned 5kg trash from lake"
+       └─> Uploads photo proof
+       └─> Requests 100 tokens
+
+2. FOREST OFFICER (Faculty/Lecturer Role)  
+   └─> Reviews the request
+       └─> Views photo evidence
+       └─> APPROVES or REJECTS
+       └─> "Yes, this is legitimate conservation work"
+
+3. BLOCKCHAIN ADMIN (Modi Chirag - Blockchain Centre)
+   └─> Sees approved requests
+       └─> ALLOCATES/MINTS coins to user's wallet
+       └─> Transfers 100 tokens → Tourist's wallet
+       
+4. TOURIST/YOUTH (Student Role)
+   └─> Receives 100 tokens in wallet
+       └─> Can spend at Village Stores (Merchant)
+       └─> QR code payment or phone number
+```
+
+**This is EXACTLY how your system works - don't change anything!**
+
+---
+
+## 👥 ROLE RESPONSIBILITIES (As-Is)
+
+### 1️⃣ **Blockchain Centre (Modi Chirag)** 
+**What They Do:**
 - Mints new tokens for conservation budget
-- Approves coin requests from field researchers
-- Monitors overall ecosystem health
-- Reviews high-value claims (bird rescue, large cleanups)
+- ALLOCATES coins AFTER Forest Officer approves
+- Manages blockchain infrastructure
+- Oversees coin supply
 
-**Same Dashboard:** Admin panel with "Coin Requests" approval system
-
----
-
-### 2️⃣ **Field Researcher / Conservation Officer** (was: Lecturer)
-**Activities:**
-- Reviews conservation activities submitted by community
-- Awards coins for verified tasks (photo proof)
-- Tracks bird population data
-- Coordinates with village members
-
-**Same Dashboard:** Lecturer dashboard with coin request/transfer features
+**Dashboard:** Admin panel with mint/transfer features  
+**Presentation Name:** "Blockchain Administrator"
 
 ---
 
-### 3️⃣ **Tourist / Youth / Student / Villager** (was: Student)
-**Activities:**
-- Completes conservation tasks (trash cleanup, bird monitoring)
-- Submits coin requests with photo evidence
-- Receives tokens in digital wallet
-- Spends coins at village stores
+### 2️⃣ **Faculty/Lecturer → Forest Officer** 
+**What They Do:**
+- APPROVES conservation activity requests
+- Reviews photo evidence from tourists/youth
+- Verifies authenticity of conservation work
+- Decides if activity deserves coins
 
-**Same Dashboard:** Student dashboard showing wallet balance & transaction history
+**Dashboard:** Lecturer dashboard with approval buttons  
+**Presentation Name:** "Forest Conservation Officer"
 
 ---
 
-### 4️⃣ **Village Store Owner** (was: Merchant)
-**Activities:**
-- Accepts EcoStork tokens from community members
+### 3️⃣ **Student → Tourist/Youth/Villager**
+**What They Do:**
+- Performs conservation tasks (cleanup, monitoring, awareness)
+- Submits coin requests with photo proof
+- Waits for Forest Officer approval
+- Receives coins in wallet after admin allocates
+- Spends at village stores
+
+**Dashboard:** Student dashboard with wallet & request form  
+**Presentation Name:** "Community Member" or "Tourist" or "Youth Volunteer"
+
+---
+
+### 4️⃣ **Merchant → Village Store Owner**
+**What They Do:**
+- Accepts EcoStork tokens from community
 - Scans QR codes or enters phone numbers
-- Provides groceries, handicrafts, eco-tours
-- Redeems tokens for rupees from conservation fund
+- Provides goods (groceries, handicrafts)
+- Redeems tokens for rupees
 
-**Same Dashboard:** Merchant dashboard with payment acceptance
+**Dashboard:** Merchant payment acceptance  
+**Presentation Name:** "Village Store Owner"
 
 ---
 
-## 📋 ACTIVITY → COIN MAPPING (for hackathon demo)
+## �️ YOUR LOGIN SCREEN (NO CHANGES!)
+
+```
+┌─────────────────────────────────────┐
+│     Secure Login                     │
+│                                      │
+│  Select Role:                        │
+│  ⚪ Blockchain Centre                │
+│  ⚪ Faculty                           │
+│  ⚪ Student                           │
+│  ⚪ Merchant                          │
+│                                      │
+│  Select User: [KIRAN ▼]             │
+│                                      │
+│  Username: KIRAN                     │
+│  Password: ••••••                    │
+│                                      │
+│  [Sign In]                           │
+│                                      │
+│  Don't have an account? Create one   │
+└─────────────────────────────────────┘
+```
+
+**During Hackathon, Just Say:**
+- "Blockchain Centre" → "Blockchain Administrator"
+- "Faculty" → "Forest Conservation Officer"  
+- "Student" → "Tourist / Youth Volunteer"
+- "Merchant" → "Village Store Owner"
+
+**Don't change the actual screen - just narrate differently!**
+
+---
+
+## �📋 ACTIVITY → COIN MAPPING (for hackathon demo)
 
 **Just tell different stories using the same coin request system:**
 
@@ -196,45 +270,62 @@ This keeps economic benefits in the community while protecting storks."
 
 ### **Live Demo (2 minutes)**
 
-**Step 1: Show Community User Dashboard (30 sec)**
+**Step 1: Show Tourist Submitting Request (30 sec)**
 ```
 Open: https://campus-coin-kohl.vercel.app/login
-Login as: Tourist (community user)
-Show: "I'm a tourist who cleaned trash near the wetland"
+Select Role: "Student" (but say "Tourist")
+Login as: Rajesh Kumar (Tourist account)
+
+Say: "I'm a tourist who cleaned trash near the wetland"
 Navigate to: Request Coins section
 Upload: Photo of trash bags
 Description: "Collected 5kg plastic from lake shore"
 Request: 100 tokens
-Submit → "Pending approval from Forest Department"
+Submit → "Pending approval from Forest Officer"
 ```
 
-**Step 2: Show Admin Approval (30 sec)**
+**Step 2: Show Forest Officer Approval (30 sec)**
 ```
-Logout and login as: Forest Department (admin)
+Logout and select role: "Faculty" (but say "Forest Officer")
+Login as: Dr. Priya Sharma (Forest Officer account)
+
+Say: "As the Forest Officer, I review conservation activities"
 Show: Pending requests dashboard
 View: The trash cleanup request with photo
 Verify: Photo evidence looks authentic
 Click: "Approve Request"
-Show: "100 tokens transferred to user's wallet"
+Say: "Verified - this is legitimate conservation work"
 ```
 
-**Step 3: Show Blockchain & Redemption (45 sec)**
+**Step 3: Show Blockchain Admin Allocation (20 sec)**
 ```
-Switch back to: Tourist user
+Logout and select role: "Blockchain Centre"
+Login as: Modi Chirag (Blockchain Admin)
+
+Say: "The blockchain admin now allocates approved coins"
+Show: Approved requests
+Click: "Transfer Coins" or "Mint & Allocate"
+Say: "100 tokens minted and transferred to tourist's wallet"
+```
+
+**Step 4: Show Tourist Receiving Coins (30 sec)**
+```
+Switch back to: Tourist user (Rajesh Kumar)
 Show: Wallet balance updated to 100 tokens
 Click: "Transaction History" 
 Show: Immutable blockchain record
-Navigate to: Village Stores (merchant)
-Show: "Can redeem at local shops"
+Say: "The tourist immediately sees tokens in their wallet"
+Navigate to: Village Stores
 Explain: "100 tokens = ₹50 worth of groceries, handicrafts"
 Show QR code: For easy payment at stores
 ```
 
-**Step 4: Show Blockchain Explorer (15 sec)**
+**Step 5: Show Blockchain Explorer (10 sec)**
 ```
-Show: Network stats (hash rate, difficulty, peers)
-Show: Block explorer with all transactions
-Explain: "Every conservation action permanently recorded"
+Open: Network/Explorer section
+Show: Latest block with the transaction
+Show: Hash, timestamp, proof-of-work
+Say: "Every conservation action permanently recorded on blockchain"
 ```
 
 ### **Impact Summary (45 seconds)**
@@ -334,25 +425,34 @@ A:
 
 **Create these test accounts before demo:**
 
-1. **Tourist Account:**
+1. **Tourist/Youth Account:**
+   - **Role in System:** Student
+   - **Call them:** "Tourist - Rajesh Kumar"
    - Phone: +919876543210
-   - Name: "Rajesh Kumar - Tourist"
-   - Role: community
+   - Name: "Rajesh Kumar"
    - Initial Balance: 0 tokens
+   - **Can:** Submit conservation activity requests
 
-2. **Forest Department Admin:**
+2. **Forest Officer Account:**
+   - **Role in System:** Faculty/Lecturer  
+   - **Call them:** "Forest Conservation Officer - Dr. Priya Sharma"
    - Phone: +919876543211
-   - Name: "Dr. Priya Sharma - Forest Dept"
-   - Role: government (or admin)
-   - Can approve requests
+   - Name: "Dr. Priya Sharma"
+   - **Can:** APPROVE or REJECT conservation requests
 
-3. **Village Store:**
+3. **Blockchain Admin:**
+   - **Role in System:** Blockchain Centre
+   - **Already exists:** Modi Chirag (KIRAN login)
+   - **Can:** ALLOCATE/MINT coins to approved users
+
+4. **Village Store:**
+   - **Role in System:** Merchant
+   - **Call them:** "Village Provisions Store"
    - Phone: +919876543212
-   - Name: "Village Provisions Store"
-   - Role: merchant
-   - Can accept token payments
+   - Name: "Village Store"
+   - **Can:** Accept token payments from tourists
 
-**Pre-load 1-2 pending requests** before demo so approval is instant!
+**Pre-load 1 pending request** from Tourist account before demo so approval is quick!
 
 ---
 
