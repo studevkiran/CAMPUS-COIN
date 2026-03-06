@@ -452,20 +452,30 @@ def student_dashboard():
         
         elif action == 'request_reward':
             try:
+                # Fixed coin amounts per activity - not user-customizable
+                ACTIVITY_FIXED_AMOUNTS = {
+                    'wildlife_sighting': 40,
+                    'nest_monitoring': 75,
+                    'cleanup_drive': 35,
+                    'tree_planting': 20,
+                    'eco_tour_guide': 60,
+                    'conservation_course': 150,
+                    'habitat_assessment': 90,
+                    'awareness_session': 45,
+                }
                 activity_type = request.form.get('activity_type')
                 activity_description = request.form.get('activity_description')
-                token_amount = request.form.get('token_amount')
                 
-                if not activity_type or not activity_description or not token_amount:
+                if not activity_type or not activity_description:
                     flash('Please fill all fields', 'danger')
                     return redirect(url_for('main.student_dashboard'))
                 
-                token_amount = int(token_amount)
-                if token_amount <= 0 or token_amount > 200:
-                    flash('Token amount must be between 1 and 200 MET', 'danger')
+                token_amount = ACTIVITY_FIXED_AMOUNTS.get(activity_type, 0)
+                if token_amount <= 0:
+                    flash('Invalid activity type selected', 'danger')
                     return redirect(url_for('main.student_dashboard'))
                 
-                # Create reward request
+                # Create reward request with fixed amount
                 new_request = RewardRequest(
                     user_id=current_user.id,
                     activity_type=activity_type,
@@ -477,8 +487,6 @@ def student_dashboard():
                 db.session.commit()
                 
                 flash(f'✅ Reward request submitted! Awaiting Forest Officer approval for {token_amount} MET', 'success')
-            except ValueError:
-                flash('Invalid token amount', 'danger')
             except Exception as e:
                 db.session.rollback()
                 print(f"⚠️ Reward request error: {e}")
@@ -977,12 +985,14 @@ def lecturer_dashboard():
         # Force refresh current_user from database to get updated coin balance
         db.session.refresh(current_user)
         
-        # Get pending reward requests (with error handling for new table)
+        # Only show pending reward requests to the primary department head (first lecturer by ID)
         pending_reward_requests = []
         try:
-            pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
+            dept_head = User.query.filter_by(role='lecturer').order_by(User.id).first()
+            if dept_head and current_user.id == dept_head.id:
+                pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
         except Exception as e:
-            print(f"RewardRequest table not found: {e}")  # Table might not exist yet
+            print(f"RewardRequest query error: {e}")  # Table might not exist yet
         
         merchants = User.query.filter_by(role='merchant', is_approved=True).all()
         return render_template('lecturer_dashboard.html', 
