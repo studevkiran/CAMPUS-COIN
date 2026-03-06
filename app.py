@@ -92,7 +92,7 @@ def ensure_schema_compatibility():
             if 'owner_name' not in profile_columns:
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
         
-        # Ensure new tables exist (blockchain_transaction, competition, nft, coin_request)
+        # Ensure new tables exist (blockchain_transaction, competition, nft, coin_request, reward_request)
         missing_tables = []
         if 'blockchain_transaction' not in tables:
             missing_tables.append('blockchain_transaction')
@@ -102,6 +102,8 @@ def ensure_schema_compatibility():
             missing_tables.append('nft')
         if 'coin_request' not in tables:
             missing_tables.append('coin_request')
+        if 'reward_request' not in tables:
+            missing_tables.append('reward_request')
             
         if missing_tables:
             print(f"Creating missing tables: {', '.join(missing_tables)}")
@@ -962,8 +964,12 @@ def lecturer_dashboard():
         # Force refresh current_user from database to get updated coin balance
         db.session.refresh(current_user)
         
-        # Get pending reward requests
-        pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
+        # Get pending reward requests (with error handling for new table)
+        pending_reward_requests = []
+        try:
+            pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
+        except Exception as e:
+            print(f"RewardRequest table not found: {e}")  # Table might not exist yet
         
         merchants = User.query.filter_by(role='merchant', is_approved=True).all()
         return render_template('lecturer_dashboard.html', 
