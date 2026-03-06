@@ -90,20 +90,37 @@ Coins Requested: 150 EcoStork Tokens
 
 ## 🔗 CROSS-WEBSITE INTEGRATION ARCHITECTURE
 
-### **System Flow:**
+### **System Flow - Request Only:**
 
 ```
-[External Website] ──API Request──> [CampusCoin Vercel App] 
-     (Your Task Management Site)          (Blockchain Backend)
-              ↓                                    ↓
-    User submits task proof              Admin reviews request
-              ↓                                    ↓
-    Sends to Vercel API              Approve/Reject via dashboard
-              ↓                                    ↓
-         Webhook/callback              Coins credited to user wallet
-              ↓
-    Confirmation shown to user
+[YOUR CONSERVATION WEBSITE]          [CAMPUSCOIN PLATFORM]
+  (Task Submission ONLY)              (Complete Blockchain System)
+                                      https://campus-coin-kohl.vercel.app/
+         │                                     │
+         │                                     │
+    User submits task                    ✅ User Login/Register
+    + Photo proof                        ✅ Wallet Management
+         │                                     │
+         │──── API Request ───────────────────>│
+         │     (JSON data)                     │
+         │                               Admin reviews request
+         │                               Views photos + description
+         │                                     │
+         │                               Clicks "Approve" button
+         │                                     │
+         │                               🪙 COINS AUTOMATICALLY  
+         │                                  TRANSFERRED TO WALLET
+         │                                     │
+         │<──── Webhook (optional) ───────────│
+         │     "Request approved"              │
+         │                                     │
+    Show success message                User spends at village stores
 ```
+
+**IMPORTANT:** 
+- ❌ Your website does NOT handle login/approval/coin transfers
+- ✅ Your website ONLY sends requests to CampusCoin
+- ✅ CampusCoin handles ALL blockchain operations
 
 ---
 
