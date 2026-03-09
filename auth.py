@@ -101,11 +101,11 @@ def register():
             return redirect(url_for('auth.register'))
 
         if role == 'lecturer' and (not department or not employee_id):
-            flash('Department and officer ID are required for forest officers.', 'warning')
+            flash('Department and employee ID are required for faculty.', 'warning')
             return redirect(url_for('auth.register'))
 
         if role == 'merchant' and (not shop_name or not owner_name):
-            flash('Store name and owner name are required for village stores.', 'warning')
+            flash('Store name and owner name are required for merchants.', 'warning')
             return redirect(url_for('auth.register'))
 
         if UserProfile.query.filter_by(email=email).first():
@@ -145,7 +145,7 @@ def register():
         if role == 'student':
             flash('Account created! You can now login and start earning tokens.', 'success')
         else:
-            flash('Account created! Pending Blockchain Centre approval. Forest Officers and Village Stores require verification.', 'info')
+            flash('Account created! Pending Blockchain Centre approval. Faculty and Merchants require verification.', 'info')
         return redirect(url_for('auth.login'))
         
     return render_template('register.html')

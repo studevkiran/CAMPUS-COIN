@@ -478,7 +478,7 @@ def student_dashboard():
                     course_req = RewardRequest(
                         user_id=current_user.id,
                         activity_type='conservation_course',
-                        activity_description='Completed Biodiversity & Painted Stork Conservation video course',
+                        activity_description='Completed Featured Video Course',
                         token_amount=COURSE_REWARD,
                         status='APPROVED',
                         approved_by=current_user.id,
@@ -486,9 +486,9 @@ def student_dashboard():
                     )
                     db.session.add(course_req)
                     # Record blockchain transaction
-                    tx_data = {"from": "EcoStork System", "to": current_user.username,
+                    tx_data = {"from": "CampusCoin System", "to": current_user.username,
                                "amount": COURSE_REWARD, "type": "COURSE_REWARD",
-                               "activity": "Biodiversity Video Course Completion"}
+                               "activity": "Video Course Completion"}
                     get_blockchain().create_transaction(tx_data)
                     db.session.commit()
                     flash(f'🎓 Congratulations! Course completed! You earned {COURSE_REWARD} MET tokens!', 'success')
@@ -539,7 +539,7 @@ def student_dashboard():
                 db.session.add(new_request)
                 db.session.commit()
                 
-                flash(f'✅ Reward request submitted! Awaiting Forest Officer approval for {token_amount} MET', 'success')
+                flash(f'✅ Reward request submitted! Awaiting Faculty approval for {token_amount} MET', 'success')
             except Exception as e:
                 db.session.rollback()
                 print(f"⚠️ Reward request error: {e}")
@@ -970,7 +970,7 @@ def lecturer_dashboard():
                         reward_req.status = 'REJECTED'
                         reward_req.approved_by = current_user.id
                         reward_req.approved_at = datetime.utcnow()
-                        reward_req.rejection_reason = 'Rejected by Forest Officer'
+                        reward_req.rejection_reason = 'Rejected by Faculty'
                         db.session.commit()
                         flash(f'Request from {reward_req.user.username} rejected.', 'info')
                 except Exception as e:
@@ -1703,19 +1703,19 @@ def handle_exception(error):
     <!DOCTYPE html>
     <html>
     <head>
-        <title>EcoStork Token - Maintenance</title>
+        <title>CampusCoin - Maintenance</title>
         <style>
             body { font-family: Arial; max-width: 600px; margin: 100px auto; text-align: center; }
             h1 { color: #d4a017; }
         </style>
     </head>
     <body>
-        <h1>🦩 EcoStork Token</h1>
+        <h1>CampusCoin</h1>
         <h2>System Initializing...</h2>
         <p>The blockchain is being set up. Please refresh in a moment.</p>
-        <p><a href="/">← Back to Home</a></p>
+        <p><a href="/">&larr; Back to Home</a></p>
         <hr>
-        <small>INNOTHON 2026 | MIT FGC Mysore</small>
+        <small>CampusCoin | MIT FGC Mysore</small>
     </body>
     </html>
     """, 500
