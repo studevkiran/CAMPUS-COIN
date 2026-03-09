@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EcoStork Token - Conservation Rewards</title>
+    <title>CampusCoin</title>
     <!-- Tailwind CSS - Using specific version for consistency -->
     <script src="https://cdn.tailwindcss.com/3.4.1"></script>
     <script>
@@ -174,7 +174,7 @@
                 {% elif current_user.role == 'merchant' %}
                 <a href="{{ url_for('main.merchant_dashboard') }}" class="hover:text-theme-yellow transition">Merchant Portal</a>
                 {% elif current_user.role == 'lecturer' %}
-                <a href="{{ url_for('main.lecturer_dashboard') }}" class="hover:text-theme-yellow transition">Forest Officer Portal</a>
+                <a href="{{ url_for('main.lecturer_dashboard') }}" class="hover:text-theme-yellow transition">Lecturer Portal</a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="hover:text-theme-yellow transition">Wallet</a>
                 <a href="{{ url_for('payment.buy_coins') }}" class="hover:text-theme-yellow transition flex items-center gap-1">
@@ -241,7 +241,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                     </svg>
-                    Forest Officer Portal
+                    Lecturer Portal
                 </a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
@@ -319,7 +319,7 @@
                 <a href="{{ url_for('main.refund_cancellation_policy') }}" class="hover:text-theme-yellow transition">Refund & Cancellation</a>
                 <a href="{{ url_for('main.contact_support') }}" class="hover:text-theme-yellow transition">Contact Support</a>
             </div>
-            <p>&copy; 2026 EcoStork Token - Kokkare Bellur Conservation Initiative.</p>
+            <p>&copy; 2026 CampusCoin.</p>
         </div>
     </footer>
 

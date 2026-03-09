@@ -48,13 +48,13 @@
                     data-role="bank">Blockchain Centre</button>
                 <button onclick="setRole('lecturer')"
                     class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
-                    data-role="lecturer">Forest Officer</button>
+                    data-role="lecturer">Faculty</button>
                 <button onclick="setRole('student')"
                     class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
-                    data-role="student">Tourist/Youth</button>
+                    data-role="student">Student</button>
                 <button onclick="setRole('merchant')"
                     class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
-                    data-role="merchant">Village Store</button>
+                    data-role="merchant">Merchant</button>
             </div>
         </div>
 
@@ -107,47 +107,47 @@
         </form>
 
         <script>
-            // User list by role with subcategories (CONSERVATION THEMED)
+            // User list by role with subcategories
             const users = {
                 'bank': ['Chirag Modi'],
                 'lecturer': [
-                    'Forest Ranger'
+                    'Dr. Priya Sharma'
                 ],
                 'student': [
-                    '--- Tourists ---',
+                    '--- BCA ---',
                     'Rajesh Kumar',
                     'Priya Sharma',
-                    '--- Youth Organizations ---',
-                    'Nature Club',
-                    'Wildlife Club',
-                    '--- Villagers ---',
+                    '--- MBA ---',
+                    'Arjun Nair',
+                    'Divya Rao',
+                    '--- BBA ---',
                     'Ramesh',
                     'Lakshmi'
                 ],
                 'merchant': [
-                    '--- Village Stores ---',
-                    'Clothes Shop',
-                    'Village Hotel',
-                    'Forest Merchandise Store'
+                    '--- Campus Stores ---',
+                    'Campus Canteen',
+                    'Stationery Store',
+                    'College Bookstore'
                 ]
             };
 
             // Password mapping for auto-fill
             const passwords = {
                 'Chirag Modi': '8080053822',
-                // Forest Officer login
-                'Forest Ranger': '123456',
-                // Tourist/Youth/Villager logins
+                // Faculty login
+                'Dr. Priya Sharma': '123456',
+                // Student logins
                 'Rajesh Kumar': '123456',
                 'Priya Sharma': '123456',
-                'Nature Club': '123456',
-                'Wildlife Club': '123456',
+                'Arjun Nair': '123456',
+                'Divya Rao': '123456',
                 'Ramesh': '123456',
                 'Lakshmi': '123456',
-                // Village Store logins
-                'Clothes Shop': '123456',
-                'Village Hotel': '123456',
-                'Forest Merchandise Store': '123456'
+                // Merchant logins
+                'Campus Canteen': '123456',
+                'Stationery Store': '123456',
+                'College Bookstore': '123456'
             };
 
             function setRole(role) {
