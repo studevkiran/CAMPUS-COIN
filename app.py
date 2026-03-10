@@ -131,6 +131,22 @@ def ensure_schema_compatibility():
             if 'longitude' not in rr_columns:
                 db.session.execute(text('ALTER TABLE reward_request ADD COLUMN longitude FLOAT'))
 
+        # Add new columns to competition if missing (approval + coin reward fields)
+        if 'competition' in tables:
+            comp_columns = [col['name'] for col in inspector.get_columns('competition')]
+            if 'approval_status' not in comp_columns:
+                db.session.execute(text("ALTER TABLE competition ADD COLUMN approval_status VARCHAR(20) DEFAULT 'PENDING'"))
+            if 'coin_pool' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_pool INTEGER DEFAULT 0'))
+            if 'coin_reward_first' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_first INTEGER DEFAULT 0'))
+            if 'coin_reward_second' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_second INTEGER DEFAULT 0'))
+            if 'coin_reward_third' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_third INTEGER DEFAULT 0'))
+            if 'coin_reward_participation' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_participation INTEGER DEFAULT 0'))
+
         db.session.commit()
     except Exception as schema_error:
         db.session.rollback()
