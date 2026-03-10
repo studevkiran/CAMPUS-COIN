@@ -471,7 +471,7 @@ def student_dashboard():
                 if already_done:
                     flash('You have already completed this course and received your reward.', 'warning')
                 else:
-                    COURSE_REWARD = 150  # Fixed reward for completing the biodiversity course
+                    COURSE_REWARD = 150  # Fixed reward for completing the featured course
                     # Credit coins directly to user
                     current_user.coins += COURSE_REWARD
                     # Record it as an auto-approved reward request
@@ -550,7 +550,7 @@ def student_dashboard():
     
     merchants = User.query.filter_by(role='merchant', is_approved=True).all()
     
-    # Check if user has already completed the biodiversity video course
+    # Check if user has already completed the featured video course
     course_completed = False
     try:
         course_completed = RewardRequest.query.filter_by(
@@ -1050,7 +1050,7 @@ def lecturer_dashboard():
         # Force refresh current_user from database to get updated coin balance
         db.session.refresh(current_user)
         
-        # Show all pending reward requests to any logged-in Forest Officer
+        # Show all pending reward requests to any logged-in Faculty member
         pending_reward_requests = []
         try:
             pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()

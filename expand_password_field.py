@@ -1,6 +1,6 @@
 """
 Expand password field VARCHAR(150) -> VARCHAR(255) to support scrypt hashing
-Run this in production database before creating conservation users
+Run this in production database to support longer password hashes
 """
 
 from app import app, db
@@ -44,7 +44,7 @@ def expand_password_field():
             print(f"✅ Password field expanded to: {updated[1]} characters")
             print("\n" + "=" * 60)
             print("✅ Migration complete! You can now create users with longer passwords.")
-            print("   Run: python3 create_conservation_users.py")
+            print("   Run: python3 seed_users.py")
             
         except Exception as e:
             db.session.rollback()
