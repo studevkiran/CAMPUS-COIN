@@ -1001,36 +1001,36 @@ def lecturer_dashboard():
                 reason = request.form.get('reason', '')
             
                 if action == 'pay':
-                    # Pay merchant like students do
+                    # Pay any user (merchant, student, etc.)
                     if amount <= 0:
                         flash('Amount must be greater than zero.', 'danger')
+                    elif current_user.coins < amount:
+                        flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
                     else:
-                        merchant = User.query.filter_by(username=recipient, role='merchant').first()
-                        if current_user.coins < amount:
-                            flash(f'Insufficient balance. You have {current_user.coins} MET.', 'danger')
-                        elif merchant:
+                        recipient_user = User.query.filter_by(username=recipient).first()
+                        if not recipient_user:
+                            flash('User not found.', 'danger')
+                        else:
                             tx_data = {"to": recipient, "from": current_user.username,
                                        "amount": amount, "type": "PAYMENT", "timestamp": time.time()}
                             get_blockchain().create_transaction(tx_data)
                             get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
                             current_user.coins -= amount
-                            merchant.coins += amount
+                            recipient_user.coins += amount
                             db.session.commit()
                             flash(f'Successfully paid {amount} MET to {recipient}!', 'success')
                             try:
-                                if merchant.profile and merchant.profile.mobile_number:
+                                if recipient_user.role == 'merchant' and recipient_user.profile and recipient_user.profile.mobile_number:
                                     whatsapp_service.send_merchant_payment_notification({
-                                        'merchant_name': merchant.profile.full_name or merchant.username,
-                                        'mobile': merchant.profile.mobile_number,
+                                        'merchant_name': recipient_user.profile.full_name or recipient_user.username,
+                                        'mobile': recipient_user.profile.mobile_number,
                                         'amount': amount,
                                         'customer_name': current_user.profile.full_name if current_user.profile else current_user.username,
-                                        'new_balance': merchant.coins,
+                                        'new_balance': recipient_user.coins,
                                         'transaction_id': f'TXN{int(time.time())}'
                                     })
                             except Exception as whatsapp_error:
                                 print(f"⚠️ WhatsApp notification failed: {whatsapp_error}")
-                        else:
-                            flash('Merchant not found.', 'danger')
                 else:
                     student = User.query.filter_by(username=recipient).first()
                     if not student:
