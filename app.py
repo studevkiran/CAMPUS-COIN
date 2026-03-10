@@ -1499,44 +1499,87 @@ def create_competition():
         return redirect(url_for('main.lecturer_dashboard'))
     
     if request.method == 'POST':
-        name = request.form.get('name')
-        description = request.form.get('description')
-        competition_type = request.form.get('competition_type')
-        start_date = request.form.get('start_date')
-        end_date = request.form.get('end_date')
-        max_winners = int(request.form.get('max_winners', 3))
-        
-        # Coin rewards
-        coin_pool = int(request.form.get('coin_pool', 0))
-        coin_reward_first = int(request.form.get('coin_reward_first', 0))
-        coin_reward_second = int(request.form.get('coin_reward_second', 0))
-        coin_reward_third = int(request.form.get('coin_reward_third', 0))
-        coin_reward_participation = int(request.form.get('coin_reward_participation', 0))
-        
-        # Create competition with PENDING status
-        new_competition = Competition(
-            name=name,
-            description=description,
-            competition_type=competition_type,
-            start_date=dt.strptime(start_date, '%Y-%m-%d'),
-            end_date=dt.strptime(end_date, '%Y-%m-%d') if end_date else None,
-            max_winners=max_winners,
-            created_by=current_user.id,
-            status='PENDING',
-            approval_status='PENDING',
-            coin_pool=coin_pool,
-            coin_reward_first=coin_reward_first,
-            coin_reward_second=coin_reward_second,
-            coin_reward_third=coin_reward_third,
-            coin_reward_participation=coin_reward_participation
-        )
-        
-        db.session.add(new_competition)
-        db.session.commit()
-        
-        flash(f'Competition "{name}" created successfully! Awaiting approval from bank.', 'success')
-        return redirect(url_for('main.request_center'))
-    
+        try:
+            def safe_int(val, default=0):
+                try:
+                    return int(str(val).strip()) if val and str(val).strip() else default
+                except (ValueError, TypeError):
+                    return default
+
+            name = (request.form.get('name') or '').strip()
+            description = (request.form.get('description') or '').strip()
+            competition_type = request.form.get('competition_type', 'other')
+            start_date_str = request.form.get('start_date', '').strip()
+            end_date_str = request.form.get('end_date', '').strip()
+            max_winners = safe_int(request.form.get('max_winners'), 3)
+
+            # Coin rewards — all optional
+            coin_pool = safe_int(request.form.get('coin_pool'))
+            coin_reward_first = safe_int(request.form.get('coin_reward_first'))
+            coin_reward_second = safe_int(request.form.get('coin_reward_second'))
+            coin_reward_third = safe_int(request.form.get('coin_reward_third'))
+            coin_reward_participation = safe_int(request.form.get('coin_reward_participation'))
+
+            if not name:
+                flash('Competition name is required.', 'danger')
+                return render_template('create_competition.html')
+
+            if not start_date_str:
+                flash('Start date is required.', 'danger')
+                return render_template('create_competition.html')
+
+            try:
+                start_date = dt.strptime(start_date_str, '%Y-%m-%d')
+            except ValueError:
+                flash(f'Invalid start date format: {start_date_str}. Use YYYY-MM-DD.', 'danger')
+                return render_template('create_competition.html')
+
+            end_date = None
+            if end_date_str:
+                try:
+                    end_date = dt.strptime(end_date_str, '%Y-%m-%d')
+                except ValueError:
+                    flash(f'Invalid end date format: {end_date_str}. Use YYYY-MM-DD.', 'danger')
+                    return render_template('create_competition.html')
+
+            # Ensure competition table has all required columns (auto-migration)
+            ensure_schema_compatibility()
+
+            new_competition = Competition(
+                name=name,
+                description=description,
+                competition_type=competition_type,
+                start_date=start_date,
+                end_date=end_date,
+                max_winners=max_winners,
+                created_by=current_user.id,
+                status='PENDING',
+                coin_pool=coin_pool,
+                coin_reward_first=coin_reward_first,
+                coin_reward_second=coin_reward_second,
+                coin_reward_third=coin_reward_third,
+                coin_reward_participation=coin_reward_participation
+            )
+
+            # Set approval_status if column exists
+            try:
+                new_competition.approval_status = 'PENDING'
+            except Exception:
+                pass
+
+            db.session.add(new_competition)
+            db.session.commit()
+
+            flash(f'Competition "{name}" created successfully! Awaiting approval from bank.', 'success')
+            return redirect(url_for('main.request_center'))
+
+        except Exception as e:
+            db.session.rollback()
+            import traceback
+            print(f"Competition creation error: {e}\n{traceback.format_exc()}")
+            flash(f'Error creating competition: {str(e)}', 'danger')
+            return render_template('create_competition.html')
+
     return render_template('create_competition.html')
 
 @main.route('/competition/<int:competition_id>/award', methods=['GET', 'POST'])
