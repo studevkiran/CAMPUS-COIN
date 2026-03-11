@@ -57,129 +57,43 @@
             </div>
 
             <!-- Round floating PAY button -->
+            <!-- PAY button — bottom-right corner -->
             <button type="button" onclick="openQuickTransfer()"
-                class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-12 h-12 rounded-full bg-gradient-yellow shadow-[0_0_20px_rgba(212,160,23,0.5)] hover:shadow-[0_0_30px_rgba(212,160,23,0.7)] flex flex-col items-center justify-center transition hover:scale-110 active:scale-95">
+                class="absolute bottom-3 right-3 z-20 w-12 h-12 rounded-full bg-gradient-yellow shadow-[0_0_20px_rgba(212,160,23,0.5)] hover:shadow-[0_0_30px_rgba(212,160,23,0.7)] flex flex-col items-center justify-center transition hover:scale-110 active:scale-95">
                 <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                 </svg>
                 <span class="text-black text-[8px] font-black leading-none mt-0.5">PAY</span>
             </button>
 
-<!-- Card Bottom - User Info + Clickable QR -->
-        <div class="z-10 flex items-end justify-between gap-2">
-            <div class="space-y-0.5 min-w-0">
-                <div class="text-white font-semibold text-sm tracking-wide truncate">{{ name }}</div>
-                {% if current_user.profile and current_user.profile.register_number %}
-                <div class="text-theme-yellow font-mono text-xs font-bold">REG: {{ current_user.profile.register_number }}</div>
-                {% else %}
-                <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
-                {% endif %}
+            <!-- Card Bottom - QR (left) + User Info (right, before PAY corner) -->
+            <div class="z-10 flex items-end justify-between gap-2 pr-14">
+                <!-- Clickable QR — left side -->
+                <button type="button" onclick="openMyQr()" title="Tap to show your QR"
+                    class="flex-shrink-0 group/qr relative">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=72x72&bgcolor=ffffff&margin=2"
+                         alt="My QR"
+                         class="w-14 h-14 rounded-md shadow-lg ring-2 ring-white/20 group-hover/qr:ring-theme-yellow transition">
+                    <div class="absolute -top-1.5 -right-1.5 bg-theme-yellow text-black text-[8px] font-black px-1 rounded">TAP</div>
+                </button>
+                <!-- Name + REG — right side -->
+                <div class="space-y-0.5 min-w-0 text-right">
+                    <div class="text-white font-semibold text-sm tracking-wide truncate">{{ name }}</div>
+                    {% if current_user.profile and current_user.profile.register_number %}
+                    <div class="text-theme-yellow font-mono text-xs font-bold">REG: {{ current_user.profile.register_number }}</div>
+                    {% else %}
+                    <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
+                    {% endif %}
+                </div>
             </div>
-            <!-- Clickable QR -->
-            <button type="button" onclick="openMyQr()" title="Tap to show your QR"
-                class="flex-shrink-0 group/qr relative">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=72x72&bgcolor=ffffff&margin=2"
-                     alt="My QR"
-                     class="w-14 h-14 rounded-md shadow-lg ring-2 ring-white/20 group-hover/qr:ring-theme-yellow transition">
-                <div class="absolute -top-1.5 -right-1.5 bg-theme-yellow text-black text-[8px] font-black px-1 rounded">TAP</div>
-            </button>
-        </div>
 
             <!-- Abstract Glow -->
             <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-theme-yellow/20 blur-[50px] rounded-full"></div>
         </div>
     </div>
 
-    <!-- Quick Actions & Assets -->
-    <div class="grid grid-cols-2 gap-4 mb-8">
-        <!-- Buy MET -->
-        <a href="{{ url_for('payment.buy_coins') }}"
-            class="glass-panel p-6 rounded-2xl flex items-center gap-4 hover:bg-theme-black-surface transition group border border-theme-black-border">
-            <div class="w-12 h-12 rounded-full bg-yellow-700/20 flex items-center justify-center text-yellow-600 group-hover:scale-110 transition">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                </svg>
-            </div>
-            <div>
-                <span class="text-lg font-bold block">Buy MET</span>
-                <span class="text-xs text-gray-500">Purchase coins</span>
-            </div>
-        </a>
-
-        <!-- Assets / NFTs -->
-        <a href="{{ url_for('main.view_nfts') }}"
-            class="glass-panel p-6 rounded-2xl flex items-center gap-4 hover:bg-theme-black-surface transition group border border-theme-black-border">
-            <div class="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                </svg>
-            </div>
-            <div class="flex-1">
-                <span class="text-lg font-bold block">Assets</span>
-                <span class="text-xs text-gray-500">NFTs & Awards</span>
-            </div>
-            {% if nfts and nfts|length > 0 %}
-            <span class="bg-purple-500/20 text-purple-400 text-xs font-bold px-3 py-1 rounded-full">
-                {{ nfts|length }}
-            </span>
-            {% endif %}
-            <svg class="w-5 h-5 text-gray-500 group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-        </a>
-    </div>
-
-    <!-- Pay Anyone Section -->
-    <div class="glass-panel p-6 rounded-2xl mb-12 border-t-2 border-theme-yellow relative overflow-hidden">
-        <div class="absolute inset-0 bg-theme-yellow/5 -z-10"></div>
-        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-            </svg>
-            Quick Payment
-        </h3>
-        <form action="{{ url_for('main.student_dashboard') }}" method="POST" class="flex flex-col sm:flex-row gap-4">
-            <input type="hidden" name="action" value="pay">
-            <div class="flex-grow">
-                <div class="relative">
-                    <input type="text" id="recipient" name="recipient" list="recipients" placeholder="Pay to (Merchants, Students, etc.)" required autocomplete="off"
-                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 pr-12 text-white focus:outline-none focus:border-theme-yellow transition">
-                    <button type="button" onclick="toggleScanner()" title="Scan QR Code"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-theme-yellow/20 hover:bg-theme-yellow/30 text-theme-yellow transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                        </svg>
-                    </button>
-                    <datalist id="recipients">
-                        {% for merchant in merchants %}
-                        <option value="{{ merchant.username }}">{{ merchant.username }} (Merchant)</option>
-                        {% endfor %}
-                    </datalist>
-                </div>
-                <div id="scanner-wrapper" class="hidden mt-3">
-                    <div id="qr-reader" class="rounded-xl overflow-hidden border-2 border-theme-yellow"></div>
-                    <p class="text-xs text-theme-yellow mt-2 text-center font-semibold">📷 Scanning... Point camera at QR code</p>
-                </div>
-            </div>
-            <input type="number" name="amount" placeholder="Amount" required min="1"
-                class="bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition w-full sm:w-24">
-            <button type="submit"
-                class="bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 px-6 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_15px_rgba(212,160,23,0.2)] w-full sm:w-auto">
-                Send
-            </button>
-        </form>
-
-        <div class="mt-3 text-xs text-gray-500">
-            Quick select:
-            {% for merchant in merchants %}
-            <button type="button" onclick="document.getElementById('recipient').value='{{ merchant.username }}'"
-                class="text-theme-yellow hover:text-theme-yellow/80 mr-2">{{ merchant.username }}</button>
-            {% endfor %}
-        </div>
-    </div>
-
     <!-- Biodiversity Video Course Section -->
-    <div class="glass-panel p-6 rounded-2xl mb-8 border-t-2 border-blue-500 relative overflow-hidden">
+    <div id="course" class="glass-panel p-6 rounded-2xl mb-8 border-t-2 border-blue-500 relative overflow-hidden">
         <div class="absolute inset-0 bg-blue-500/5 -z-10"></div>
         <h3 class="text-xl font-bold mb-1 flex items-center gap-2">
             <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
