@@ -1657,17 +1657,17 @@ def create_competition():
 
             if not name:
                 flash('Competition name is required.', 'danger')
-                return render_template('create_competition.html')
+                return redirect(url_for('main.create_competition'))
 
             if not start_date_str:
                 flash('Start date is required.', 'danger')
-                return render_template('create_competition.html')
+                return redirect(url_for('main.create_competition'))
 
             try:
                 start_date = dt.strptime(start_date_str, '%Y-%m-%d')
             except ValueError:
                 flash(f'Invalid start date format: {start_date_str}. Use YYYY-MM-DD.', 'danger')
-                return render_template('create_competition.html')
+                return redirect(url_for('main.create_competition'))
 
             end_date = None
             if end_date_str:
@@ -1675,7 +1675,7 @@ def create_competition():
                     end_date = dt.strptime(end_date_str, '%Y-%m-%d')
                 except ValueError:
                     flash(f'Invalid end date format: {end_date_str}. Use YYYY-MM-DD.', 'danger')
-                    return render_template('create_competition.html')
+                    return redirect(url_for('main.create_competition'))
 
             # Ensure competition table has all required columns (auto-migration)
             ensure_schema_compatibility()
@@ -1713,9 +1713,36 @@ def create_competition():
             import traceback
             print(f"Competition creation error: {e}\n{traceback.format_exc()}")
             flash(f'Error creating competition: {str(e)}', 'danger')
-            return render_template('create_competition.html')
+            return redirect(url_for('main.create_competition'))
 
-    return render_template('create_competition.html')
+    # Load all competitions for the listing
+    from datetime import datetime as dt_now
+    today = dt_now.utcnow()
+    all_competitions = []
+    try:
+        all_competitions = Competition.query.filter_by(approval_status='APPROVED').order_by(Competition.start_date.desc()).all()
+    except Exception:
+        pass
+
+    active_competitions = [c for c in all_competitions
+        if c.start_date <= today and (c.end_date is None or c.end_date >= today)]
+    past_competitions = [c for c in all_competitions
+        if c.end_date is not None and c.end_date < today]
+
+    # Also include current user's pending/rejected competitions
+    my_pending = []
+    try:
+        my_pending = Competition.query.filter_by(
+            created_by=current_user.id
+        ).filter(Competition.approval_status.in_(['PENDING', 'REJECTED'])).order_by(Competition.created_at.desc()).all()
+    except Exception:
+        pass
+
+    return render_template('create_competition.html',
+        active_competitions=active_competitions,
+        past_competitions=past_competitions,
+        my_pending=my_pending,
+        today=today)
 
 @main.route('/competition/<int:competition_id>/award', methods=['GET', 'POST'])
 @login_required

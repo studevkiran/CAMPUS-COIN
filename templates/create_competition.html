@@ -5,15 +5,149 @@
 
     <!-- Header -->
     <div class="mb-8">
-        <a href="{{ url_for('main.lecturer_dashboard') }}" class="text-theme-yellow hover:underline mb-4 inline-block">
-            ← Back to Competitions
-        </a>
-        <h1 class="text-4xl font-bold mb-2">Create New Competition</h1>
-        <p class="text-gray-400">Set up a competition to award NFT certificates to winners</p>
+        <a href="{{ url_for('main.lecturer_dashboard') }}" class="text-theme-yellow hover:underline mb-4 inline-block">← Back to Dashboard</a>
+        <h1 class="text-4xl font-bold mb-2">Competitions</h1>
+        <p class="text-gray-400">View all competitions and create new ones</p>
+    </div>
+
+    <!-- ===== ACTIVE COMPETITIONS ===== -->
+    <div class="glass-panel rounded-2xl border-t-4 border-green-500 p-6 mb-6 relative overflow-hidden">
+        <div class="absolute inset-0 bg-green-500/5 -z-10"></div>
+        <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-green-400 animate-pulse inline-block"></span>
+            Currently Active
+            {% if active_competitions %}
+            <span class="ml-auto text-sm font-normal px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">{{ active_competitions|length }}</span>
+            {% endif %}
+        </h2>
+        <p class="text-gray-400 text-sm mb-4">Approved competitions happening right now</p>
+
+        {% if active_competitions %}
+        <div class="space-y-3">
+            {% for comp in active_competitions %}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-green-500/10 border border-green-500/30">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-white">{{ comp.name }}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-bold uppercase">{{ comp.competition_type }}</span>
+                    </div>
+                    {% if comp.description %}
+                    <p class="text-xs text-gray-400 mt-0.5 truncate">{{ comp.description }}</p>
+                    {% endif %}
+                    <p class="text-xs text-gray-500 mt-1">
+                        🗓 {{ comp.start_date.strftime('%d %b %Y') }}
+                        {% if comp.end_date %} → {{ comp.end_date.strftime('%d %b %Y') }}{% else %} · No end date{% endif %}
+                        &nbsp;·&nbsp; By {{ comp.creator.username if comp.creator else '—' }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    {% if comp.coin_pool and comp.coin_pool > 0 %}
+                    <span class="text-xs px-2 py-1 rounded-lg bg-theme-yellow/20 text-theme-yellow font-bold">🏅 {{ comp.coin_pool }} MET</span>
+                    {% endif %}
+                    {% if current_user.role in ['lecturer', 'admin'] and comp.created_by == current_user.id %}
+                    <a href="{{ url_for('main.award_nft', competition_id=comp.id) }}"
+                        class="text-xs px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold transition">
+                        Award NFT
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-6 text-gray-500">
+            <p class="text-sm">No active competitions right now.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ===== PAST COMPETITIONS ===== -->
+    <div class="glass-panel rounded-2xl border-t-4 border-gray-500 p-6 mb-6 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gray-500/5 -z-10"></div>
+        <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Past &amp; Completed
+            {% if past_competitions %}
+            <span class="ml-auto text-sm font-normal px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400">{{ past_competitions|length }}</span>
+            {% endif %}
+        </h2>
+        <p class="text-gray-400 text-sm mb-4">Competitions that have ended</p>
+
+        {% if past_competitions %}
+        <div class="space-y-3">
+            {% for comp in past_competitions %}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-gray-500/10 border border-gray-500/30">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-gray-300">{{ comp.name }}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-500/30 text-gray-400 font-bold uppercase">{{ comp.competition_type }}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-600/30 text-gray-500 font-bold">ENDED</span>
+                    </div>
+                    {% if comp.description %}
+                    <p class="text-xs text-gray-500 mt-0.5 truncate">{{ comp.description }}</p>
+                    {% endif %}
+                    <p class="text-xs text-gray-600 mt-1">
+                        🗓 {{ comp.start_date.strftime('%d %b %Y') }} → {{ comp.end_date.strftime('%d %b %Y') }}
+                        &nbsp;·&nbsp; By {{ comp.creator.username if comp.creator else '—' }}
+                    </p>
+                </div>
+                {% if comp.coin_pool and comp.coin_pool > 0 %}
+                <span class="text-xs px-2 py-1 rounded-lg bg-gray-600/30 text-gray-400 font-bold flex-shrink-0">{{ comp.coin_pool }} MET</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-6 text-gray-500">
+            <p class="text-sm">No past competitions yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ===== MY PENDING SUBMISSIONS ===== -->
+    {% if my_pending %}
+    <div class="glass-panel rounded-2xl border-t-4 border-yellow-500 p-6 mb-6 relative overflow-hidden">
+        <div class="absolute inset-0 bg-yellow-500/5 -z-10"></div>
+        <h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            My Pending / Rejected
+        </h2>
+        <p class="text-gray-400 text-sm mb-4">Your submissions awaiting or rejected by bank</p>
+        <div class="space-y-2">
+            {% for comp in my_pending %}
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl
+                {% if comp.approval_status == 'REJECTED' %}bg-red-500/10 border border-red-500/30{% else %}bg-yellow-500/10 border border-yellow-500/30{% endif %}">
+                <div class="flex-1 min-w-0">
+                    <span class="font-bold text-white text-sm">{{ comp.name }}</span>
+                    <p class="text-[10px] text-gray-500 mt-0.5">{{ comp.competition_type | upper }} · Submitted {{ comp.created_at.strftime('%d %b %Y') if comp.created_at else '' }}</p>
+                    {% if comp.approval_status == 'REJECTED' and comp.approval_notes %}
+                    <p class="text-xs text-red-400 mt-0.5">Reason: {{ comp.approval_notes }}</p>
+                    {% endif %}
+                </div>
+                <span class="text-[10px] px-2 py-1 rounded-full font-bold flex-shrink-0
+                    {% if comp.approval_status == 'REJECTED' %}bg-red-500/20 text-red-400{% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
+                    {{ comp.approval_status }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="flex items-center gap-3 mb-6">
+        <div class="flex-1 border-t border-theme-black-border"></div>
+        <span class="text-gray-500 text-sm font-bold uppercase tracking-widest">Create New</span>
+        <div class="flex-1 border-t border-theme-black-border"></div>
     </div>
 
     <!-- Create Competition Form -->
     <div class="glass-panel p-8 rounded-2xl border-t-2 border-theme-yellow">
+        <h2 class="text-2xl font-bold mb-1">Create New Competition</h2>
+        <p class="text-gray-400 text-sm mb-6">Set up a competition to award NFT certificates to winners</p>
         <form method="POST" class="space-y-6">
             
             <!-- Competition Name -->
