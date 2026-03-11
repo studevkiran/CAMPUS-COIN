@@ -301,40 +301,39 @@
         txs = [];
     }
 
-    const PER_SIDE   = 2; // 2 transaction cards per page (left page = 2, right page = 2)
+    const PER_SIDE   = 5; // 5 ledger rows per page → 10 per open spread
     const PER_SPREAD = PER_SIDE * 2;
     let currentSpread = 0;
     const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
 
-    function renderRow(tx) {
-        if (!tx) return `<div style="flex:1;background:rgba(255,255,255,0.015);border:1px dashed rgba(255,255,255,0.05);border-radius:14px;margin-bottom:10px;"></div>`;
-        const isIn   = tx.isIn;
-        const color  = isIn ? '#4ADE80' : '#F87171';
-        const bg     = isIn ? 'rgba(34,197,94,0.10)'  : 'rgba(248,113,113,0.10)';
-        const border = isIn ? 'rgba(34,197,94,0.25)'  : 'rgba(248,113,113,0.25)';
-        const sign   = isIn ? '+' : '-';
-        const icon   = isIn ? '↓' : '↑';
-        const typeLabel = (tx.type||'').replace(/_/g,' ');
-        const party  = isIn
-            ? `FROM: ${(tx.from||'').length > 20 ? tx.from.substring(0,20)+'…' : tx.from}`
-            : `TO: ${(tx.to||'').length > 22 ? tx.to.substring(0,22)+'…' : tx.to}`;
-        return `<div style="background:${bg};border:1px solid ${border};border-radius:14px;padding:14px 16px;margin-bottom:10px;flex:1;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <div style="width:40px;height:40px;border-radius:50%;background:${border};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;color:${color};">${icon}</div>
-              <div>
-                <div style="font-size:11px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.06em;">${typeLabel}</div>
-                <div style="font-size:10px;color:#555;margin-top:2px;">Block #${tx.block}</div>
-              </div>
+    function renderRow(tx, globalIdx) {
+        if (!tx) return `<div style="height:52px;border-bottom:1px solid rgba(255,255,255,0.03);opacity:0.2;"></div>`;
+        const isIn    = tx.isIn;
+        const color   = isIn ? '#4ADE80' : '#F87171';
+        const bg      = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
+        const sign    = isIn ? '+' : '-';
+        const arrow   = isIn ? '↓' : '↑';
+        const typeLabel = (tx.type||'').replace(/_/g,' ').substring(0,14);
+        const party   = isIn
+            ? `From: ${(tx.from||'').length > 16 ? tx.from.substring(0,16)+'…' : (tx.from||'-')}`
+            : `To: ${(tx.to||'').length > 18 ? tx.to.substring(0,18)+'…' : (tx.to||'-')}`;
+        const num = globalIdx !== undefined
+            ? `<span style="color:#333;min-width:18px;display:inline-block;">${globalIdx}.</span>`
+            : '';
+        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.045);">
+          ${num}
+          <span style="font-size:15px;flex-shrink:0;background:${bg};border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:${color};">${arrow}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px;">
+              <span style="font-size:9px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.05em;background:${bg};padding:1px 5px;border-radius:4px;">${typeLabel}</span>
+              <span style="font-size:9px;color:#444;">Blk #${tx.block}</span>
             </div>
-            <div style="text-align:right;">
-              <div style="font-size:20px;font-weight:900;color:${color};letter-spacing:-0.03em;">${sign}${tx.amount}</div>
-              <div style="font-size:10px;color:#666;font-weight:700;">MET</div>
-            </div>
+            <div style="font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${party}</div>
+            <div style="font-size:9px;color:#333;">${(tx.ts||'').substring(0,10)}</div>
           </div>
-          <div style="border-top:1px solid rgba(255,255,255,0.05);padding-top:9px;">
-            <div style="font-size:10px;color:#777;margin-bottom:3px;">${party}</div>
-            <div style="font-size:10px;color:#444;">${tx.ts}</div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:13px;font-weight:800;color:${color};">${sign}${tx.amount}</div>
+            <div style="font-size:8px;color:#444;">MET</div>
           </div>
         </div>`;
     }
@@ -346,9 +345,8 @@
         while (lTxs.length < PER_SIDE) lTxs.push(null);
         while (rTxs.length < PER_SIDE) rTxs.push(null);
 
-        const wrapCards = (html) => `<div style="display:flex;flex-direction:column;gap:10px;height:100%;">${html}</div>`;
-        const lHTML = wrapCards(lTxs.map(renderRow).join(''));
-        const rHTML = wrapCards(rTxs.map(renderRow).join(''));
+        const lHTML = lTxs.map((tx, i) => renderRow(tx, tx ? start + i + 1 : null)).join('');
+        const rHTML = rTxs.map((tx, i) => renderRow(tx, tx ? start + PER_SIDE + i + 1 : null)).join('');
 
         const lRows     = document.getElementById('stuFbLeftRows');
         const rRows     = document.getElementById('stuFbRightRows');

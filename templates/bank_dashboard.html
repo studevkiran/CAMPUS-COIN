@@ -297,47 +297,44 @@
         txs = [];
     }
 
-    const PER_SIDE = 2; // 2 transaction cards per page (left page = 2, right page = 2)
+    const PER_SIDE   = 5; // 5 ledger rows per page → 10 per open spread
     const PER_SPREAD = PER_SIDE * 2;
     let currentSpread = 0;
     const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
 
     function typeColor(type) {
         const t = (type||'').toUpperCase();
-        if (t.includes('MINT'))       return { bg:'rgba(234,179,8,0.10)',  border:'rgba(234,179,8,0.25)',  text:'#EAB308', label:'MINT',     icon:'🪙' };
-        if (t.includes('PURCHASE'))   return { bg:'rgba(59,130,246,0.10)', border:'rgba(59,130,246,0.25)', text:'#60A5FA', label:'PURCHASE', icon:'💳' };
-        if (t.includes('REWARD'))     return { bg:'rgba(168,85,247,0.10)', border:'rgba(168,85,247,0.25)', text:'#C084FC', label:'REWARD',   icon:'🏆' };
-        if (t.includes('SETTLEMENT')) return { bg:'rgba(251,146,60,0.10)', border:'rgba(251,146,60,0.25)', text:'#FB923C', label:'SETTLE',   icon:'🔄' };
-        return                               { bg:'rgba(34,197,94,0.10)',  border:'rgba(34,197,94,0.25)',  text:'#4ADE80', label:'TRANSFER', icon:'⇄' };
+        if (t.includes('MINT'))       return { text:'#EAB308', label:'MINT',     icon:'🪙' };
+        if (t.includes('PURCHASE'))   return { text:'#60A5FA', label:'PURCHASE', icon:'💳' };
+        if (t.includes('REWARD'))     return { text:'#C084FC', label:'REWARD',   icon:'🏆' };
+        if (t.includes('SETTLEMENT')) return { text:'#FB923C', label:'SETTLE',   icon:'🔄' };
+        return                               { text:'#4ADE80', label:'TRANSFER', icon:'⇄'  };
     }
 
-    function renderRow(tx) {
-        if (!tx) return `<div style="flex:1;background:rgba(255,255,255,0.015);border:1px dashed rgba(255,255,255,0.05);border-radius:14px;margin-bottom:10px;"></div>`;
-        const c      = typeColor(tx.type);
-        const isIn   = (tx.to   || '').includes('Blockchain Centre');
-        const isOut  = (tx.from || '').includes('Blockchain Centre') || tx.from === 'MINT';
+    function renderRow(tx, globalIdx) {
+        if (!tx) return `<div style="height:52px;border-bottom:1px solid rgba(255,255,255,0.03);opacity:0.2;"></div>`;
+        const c        = typeColor(tx.type);
+        const isIn     = (tx.to   || '').includes('Blockchain Centre');
+        const isOut    = (tx.from || '').includes('Blockchain Centre') || tx.from === 'MINT';
         const amtColor = isIn ? '#4ADE80' : isOut ? '#F87171' : '#A1A1AA';
         const amtSign  = isIn ? '+' : isOut ? '-' : '';
-        const fromTrim = (tx.from||'').length > 22 ? tx.from.substring(0,22)+'…' : (tx.from||'-');
-        const toTrim   = (tx.to  ||'').length > 22 ? tx.to.substring(0,22)  +'…' : (tx.to  ||'-');
-        return `<div style="background:${c.bg};border:1px solid ${c.border};border-radius:14px;padding:14px 16px;margin-bottom:10px;flex:1;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <div style="width:40px;height:40px;border-radius:50%;background:${c.border};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${c.icon}</div>
-              <div>
-                <div style="font-size:12px;font-weight:800;color:${c.text};text-transform:uppercase;letter-spacing:0.06em;">${c.label}</div>
-                <div style="font-size:10px;color:#555;margin-top:2px;">Block #${tx.block}</div>
-              </div>
+        const fromTrim = (tx.from||'').length > 14 ? tx.from.substring(0,14)+'…' : (tx.from||'-');
+        const toTrim   = (tx.to  ||'').length > 14 ? tx.to.substring(0,14)  +'…' : (tx.to  ||'-');
+        const num      = globalIdx !== undefined ? `<span style="color:#333;min-width:18px;display:inline-block;">${globalIdx}.</span>` : '';
+        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.045);">
+          ${num}
+          <span style="font-size:15px;flex-shrink:0;">${c.icon}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+              <span style="font-size:9px;font-weight:800;color:${c.text};text-transform:uppercase;letter-spacing:0.05em;background:${c.text}22;padding:1px 5px;border-radius:4px;">${c.label}</span>
+              <span style="font-size:9px;color:#444;">Blk #${tx.block}</span>
+              <span style="font-size:9px;color:#333;">${tx.ts}</span>
             </div>
-            <div style="text-align:right;">
-              <div style="font-size:20px;font-weight:900;color:${amtColor};letter-spacing:-0.03em;">${amtSign}${tx.amount}</div>
-              <div style="font-size:10px;color:#666;font-weight:700;">MET</div>
-            </div>
+            <div style="font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fromTrim} <span style="color:#444;">→</span> ${toTrim}</div>
           </div>
-          <div style="border-top:1px solid rgba(255,255,255,0.05);padding-top:9px;display:flex;flex-direction:column;gap:4px;">
-            <div style="font-size:10px;color:#555;display:flex;gap:4px;"><span style="color:#444;min-width:28px;">FROM</span><span style="color:#888;">${fromTrim}</span></div>
-            <div style="font-size:10px;color:#555;display:flex;gap:4px;"><span style="color:#444;min-width:28px;">TO</span><span style="color:#888;">${toTrim}</span></div>
-            <div style="font-size:10px;color:#444;margin-top:2px;">${tx.details||''} &nbsp;·&nbsp; ${tx.ts}</div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:13px;font-weight:800;color:${amtColor};">${amtSign}${tx.amount}</div>
+            <div style="font-size:8px;color:#444;">MET</div>
           </div>
         </div>`;
     }
@@ -347,13 +344,11 @@
         const leftTxs  = txs.slice(start, start + PER_SIDE);
         const rightTxs = txs.slice(start + PER_SIDE, start + PER_SPREAD);
 
-        // Pad to PER_SIDE cards
         while (leftTxs.length  < PER_SIDE) leftTxs.push(null);
         while (rightTxs.length < PER_SIDE) rightTxs.push(null);
 
-        const wrapCards = (html) => `<div style="display:flex;flex-direction:column;gap:10px;height:100%;">${html}</div>`;
-        const leftHTML  = wrapCards(leftTxs.map(renderRow).join(''));
-        const rightHTML = wrapCards(rightTxs.map(renderRow).join(''));
+        const leftHTML  = leftTxs.map( (tx, i) => renderRow(tx, tx ? start + i + 1 : null)).join('');
+        const rightHTML = rightTxs.map((tx, i) => renderRow(tx, tx ? start + PER_SIDE + i + 1 : null)).join('');
 
         const leftRows  = document.getElementById('bankFbLeftRows');
         const rightRows = document.getElementById('bankFbRightRows');
