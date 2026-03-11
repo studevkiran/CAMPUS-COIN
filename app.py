@@ -592,8 +592,6 @@ def student_dashboard():
                          nfts=user_nfts,
                          course_completed=course_completed)
 
-@main.route('/bank', methods=['GET', 'POST'])
-@login_required
 def serialize_chain(chain):
     """Convert a list of Block objects to JSON-serialisable dicts."""
     if not chain:
@@ -615,7 +613,8 @@ def serialize_chain(chain):
             })
     return out
 
-
+@main.route('/bank', methods=['GET', 'POST'])
+@login_required
 def bank_dashboard():
     if current_user.role != 'bank':
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
