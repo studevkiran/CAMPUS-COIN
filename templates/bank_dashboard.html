@@ -225,35 +225,24 @@
             <div class="flipbook-wrapper" id="bankFbWrapper">
                 <!-- Spine -->
                 <div class="flipbook-spine"></div>
-                <!-- Left page (info / page number decoration) -->
+                <!-- Left page: Ledger (first half) -->
                 <div class="flipbook-page-left" id="bankFbLeft">
                     <div class="flipbook-lines"></div>
-                    <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Ledger</p>
-                    <div id="bankFbLeftRows" class="space-y-0"></div>
-                    <div class="absolute bottom-4 left-4 right-4 text-center">
-                        <p id="bankFbLeftNum" class="text-[10px] text-gray-700 font-mono"></p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Ledger</p>
+                        <span id="bankFbTotal" style="font-size:9px;color:#444;"></span>
                     </div>
+                    <div id="bankFbLeftRows" style="overflow-y:auto;max-height:520px;"></div>
                 </div>
-                <!-- Right page -->
+                <!-- Right page: continuation -->
                 <div class="flipbook-page-right" id="bankFbRight">
                     <div class="flipbook-lines"></div>
-                    <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Transactions</p>
-                    <div id="bankFbRightRows" class="space-y-0"></div>
-                    <div class="absolute bottom-4 left-4 right-4 text-center">
-                        <p id="bankFbRightNum" class="text-[10px] text-gray-700 font-mono"></p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Transactions</p>
+                        <span style="font-size:9px;color:#444;" id="bankFbCont">continued →</span>
                     </div>
-                    <!-- Page turn layer -->
-                    <div class="flipbook-turn" id="bankFbTurn">
-                        <div class="turn-front"></div>
-                        <div class="turn-back" id="bankFbTurnBack"></div>
-                    </div>
+                    <div id="bankFbRightRows" style="overflow-y:auto;max-height:520px;"></div>
                 </div>
-            </div>
-            <!-- Navigation -->
-            <div class="flipbook-nav mt-3">
-                <button class="flipbook-nav-btn" id="bankFbPrev" onclick="bankFbFlip(-1)">&#8592; Prev</button>
-                <span class="flipbook-page-indicator" id="bankFbIndicator">—</span>
-                <button class="flipbook-nav-btn" id="bankFbNext" onclick="bankFbFlip(1)">Next &#8594;</button>
             </div>
         </div>
 
@@ -277,30 +266,19 @@
             for (const tx of (block.transactions || [])) {
                 const ts = tx.timestamp
                     ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
-                    : '-';
-                const details = tx.payment_id ? 'Payment'
-                    : (tx.reason || tx.purpose || (tx.type === 'SETTLEMENT' ? 'Settlement' : 'P2P Transfer'));
+                    : '';
                 txs.push({
                     block:  block.index,
                     type:   tx.type || 'TRANSFER',
                     from:   tx.from || '',
                     to:     tx.to   || '',
                     amount: tx.amount,
-                    ts,
-                    details: String(details || '').substring(0, 30)
+                    ts
                 });
             }
         }
         txs.reverse(); // newest first
-    } catch(e) {
-        console.error('fbBankData parse error', e);
-        txs = [];
-    }
-
-    const PER_SIDE   = 5; // 5 ledger rows per page → 10 per open spread
-    const PER_SPREAD = PER_SIDE * 2;
-    let currentSpread = 0;
-    const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
+    } catch(e) { txs = []; }
 
     function typeColor(type) {
         const t = (type||'').toUpperCase();
@@ -311,125 +289,46 @@
         return                               { text:'#4ADE80', label:'TRANSFER', icon:'⇄'  };
     }
 
-    function renderRow(tx, globalIdx) {
-        if (!tx) return `<div style="height:52px;border-bottom:1px solid rgba(255,255,255,0.03);opacity:0.2;"></div>`;
+    function renderRow(tx, idx) {
         const c        = typeColor(tx.type);
         const isIn     = (tx.to   || '').includes('Blockchain Centre');
         const isOut    = (tx.from || '').includes('Blockchain Centre') || tx.from === 'MINT';
         const amtColor = isIn ? '#4ADE80' : isOut ? '#F87171' : '#A1A1AA';
-        const amtSign  = isIn ? '+' : isOut ? '-' : '';
-        const fromTrim = (tx.from||'').length > 14 ? tx.from.substring(0,14)+'…' : (tx.from||'-');
-        const toTrim   = (tx.to  ||'').length > 14 ? tx.to.substring(0,14)  +'…' : (tx.to  ||'-');
-        const num      = globalIdx !== undefined ? `<span style="color:#333;min-width:18px;display:inline-block;">${globalIdx}.</span>` : '';
-        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.045);">
-          ${num}
-          <span style="font-size:15px;flex-shrink:0;">${c.icon}</span>
+        const amtSign  = isIn ? '+' : isOut ? '−' : '';
+        const fromTrim = (tx.from||'').length > 15 ? tx.from.substring(0,15)+'…' : (tx.from||'—');
+        const toTrim   = (tx.to  ||'').length > 15 ? tx.to.substring(0,15)  +'…' : (tx.to  ||'—');
+        return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+          <span style="color:#2e2e2e;font-size:9px;min-width:22px;text-align:right;flex-shrink:0;">${idx}</span>
+          <span style="font-size:13px;flex-shrink:0;">${c.icon}</span>
           <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-              <span style="font-size:9px;font-weight:800;color:${c.text};text-transform:uppercase;letter-spacing:0.05em;background:${c.text}22;padding:1px 5px;border-radius:4px;">${c.label}</span>
-              <span style="font-size:9px;color:#444;">Blk #${tx.block}</span>
-              <span style="font-size:9px;color:#333;">${tx.ts}</span>
+            <div style="display:flex;align-items:center;gap:4px;margin-bottom:1px;">
+              <span style="font-size:9px;font-weight:800;color:${c.text};text-transform:uppercase;letter-spacing:0.04em;background:${c.text}1a;padding:1px 4px;border-radius:3px;">${c.label}</span>
+              <span style="font-size:9px;color:#383838;">Blk#${tx.block}</span>
+              ${tx.ts ? `<span style="font-size:9px;color:#2e2e2e;">${tx.ts}</span>` : ''}
             </div>
-            <div style="font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fromTrim} <span style="color:#444;">→</span> ${toTrim}</div>
+            <div style="font-size:10px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fromTrim}<span style="color:#2e2e2e;margin:0 3px;">→</span>${toTrim}</div>
           </div>
           <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:13px;font-weight:800;color:${amtColor};">${amtSign}${tx.amount}</div>
-            <div style="font-size:8px;color:#444;">MET</div>
+            <div style="font-size:12px;font-weight:800;color:${amtColor};">${amtSign}${tx.amount}</div>
+            <div style="font-size:8px;color:#383838;">MET</div>
           </div>
         </div>`;
     }
 
-    function render(spread, direction) {
-        const start = spread * PER_SPREAD;
-        const leftTxs  = txs.slice(start, start + PER_SIDE);
-        const rightTxs = txs.slice(start + PER_SIDE, start + PER_SPREAD);
-
-        while (leftTxs.length  < PER_SIDE) leftTxs.push(null);
-        while (rightTxs.length < PER_SIDE) rightTxs.push(null);
-
-        const leftHTML  = leftTxs.map( (tx, i) => renderRow(tx, tx ? start + i + 1 : null)).join('');
-        const rightHTML = rightTxs.map((tx, i) => renderRow(tx, tx ? start + PER_SIDE + i + 1 : null)).join('');
-
-        const leftRows  = document.getElementById('bankFbLeftRows');
-        const rightRows = document.getElementById('bankFbRightRows');
-        const turnBack  = document.getElementById('bankFbTurnBack');
-        const turnEl    = document.getElementById('bankFbTurn');
-        const indicator = document.getElementById('bankFbIndicator');
-        const leftNum   = document.getElementById('bankFbLeftNum');
-        const rightNum  = document.getElementById('bankFbRightNum');
-
-        const globalLeft  = spread * PER_SPREAD + 1;
-        const globalRight = Math.min(start + PER_SPREAD, txs.length);
-
-        indicator.innerHTML = `Spread <b>${spread+1}</b> / ${totalSpreads} &nbsp;·&nbsp; Tx ${txs.length === 0 ? 0 : globalLeft}–${globalRight} of ${txs.length}`;
-        leftNum.textContent  = `◀  ${spread * PER_SPREAD + 1}–${Math.min(start + PER_SIDE, txs.length)}`;
-        rightNum.textContent = `${Math.min(start + PER_SIDE + 1, txs.length)}–${globalRight}  ▶`;
-
-        if (direction === 0) {
-            // initial – no animation
-            leftRows.innerHTML  = leftHTML;
-            rightRows.innerHTML = rightHTML;
-            return;
-        }
-
-        if (direction > 0) {
-            // Flip forward: turn layer shows old right content, flips, reveals new
-            turnBack.innerHTML = rightHTML;
-            turnEl.classList.remove('flipping');
-            // Force reflow
-            void turnEl.offsetWidth;
-            turnEl.classList.add('flipping');
-            setTimeout(() => {
-                rightRows.innerHTML = rightHTML;
-                leftRows.innerHTML  = leftHTML;
-                leftRows.classList.add('flipbook-content-in');
-                rightRows.classList.add('flipbook-content-in');
-                setTimeout(() => {
-                    turnEl.classList.remove('flipping');
-                    leftRows.classList.remove('flipbook-content-in');
-                    rightRows.classList.remove('flipbook-content-in');
-                }, 350);
-            }, 300);
-        } else {
-            // Flip backward
-            leftRows.classList.add('flipbook-content-out');
-            rightRows.classList.add('flipbook-content-out');
-            setTimeout(() => {
-                leftRows.classList.remove('flipbook-content-out');
-                rightRows.classList.remove('flipbook-content-out');
-                leftRows.innerHTML  = leftHTML;
-                rightRows.innerHTML = rightHTML;
-                leftRows.classList.add('flipbook-content-in');
-                rightRows.classList.add('flipbook-content-in');
-                setTimeout(() => {
-                    leftRows.classList.remove('flipbook-content-in');
-                    rightRows.classList.remove('flipbook-content-in');
-                }, 350);
-            }, 250);
-        }
-
-        document.getElementById('bankFbPrev').disabled = spread === 0;
-        document.getElementById('bankFbNext').disabled = spread >= totalSpreads - 1;
-    }
-
-    window.bankFbFlip = function(dir) {
-        const next = currentSpread + dir;
-        if (next < 0 || next >= totalSpreads) return;
-        currentSpread = next;
-        render(currentSpread, dir);
-        document.getElementById('bankFbPrev').disabled = currentSpread === 0;
-        document.getElementById('bankFbNext').disabled = currentSpread >= totalSpreads - 1;
-    };
-
-    // Initial render
-    render(0, 0);
-    document.getElementById('bankFbPrev').disabled = true;
-    document.getElementById('bankFbNext').disabled = totalSpreads <= 1;
+    const leftEl  = document.getElementById('bankFbLeftRows');
+    const rightEl = document.getElementById('bankFbRightRows');
 
     if (txs.length === 0) {
-        document.getElementById('bankFbLeftRows').innerHTML  = '<div class="py-8 text-center text-gray-600 text-sm col-span-full" style="padding:40px 0">No transactions yet</div>';
-        document.getElementById('bankFbRightRows').innerHTML = '';
+        leftEl.innerHTML  = '<div style="padding:60px 0;text-align:center;color:#444;font-size:13px;">No transactions yet</div>';
+        rightEl.innerHTML = '';
+        return;
     }
+
+    const half = Math.ceil(txs.length / 2);
+    leftEl.innerHTML  = txs.slice(0, half).map((tx, i) => renderRow(tx, i + 1)).join('');
+    rightEl.innerHTML = txs.slice(half).map((tx, i) => renderRow(tx, half + i + 1)).join('');
+    document.getElementById('bankFbTotal').textContent = `${txs.length} entries`;
+    if (txs.length <= half) document.getElementById('bankFbCont').textContent = '';
 })();
 </script>
 

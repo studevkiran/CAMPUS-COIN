@@ -236,33 +236,24 @@
     <div id="studentFlipbook" class="flipbook-scene">
         <div class="flipbook-wrapper" id="stuFbWrapper">
             <div class="flipbook-spine"></div>
-            <!-- Left page -->
+            <!-- Left page: Activity (first half) -->
             <div class="flipbook-page-left" id="stuFbLeft">
                 <div class="flipbook-lines"></div>
-                <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Activity</p>
-                <div id="stuFbLeftRows" class="space-y-0"></div>
-                <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <p id="stuFbLeftNum" class="text-[10px] text-gray-700 font-mono"></p>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Activity</p>
+                    <span id="stuFbTotal" style="font-size:9px;color:#444;"></span>
                 </div>
+                <div id="stuFbLeftRows" style="overflow-y:auto;max-height:520px;"></div>
             </div>
-            <!-- Right page -->
+            <!-- Right page: continuation -->
             <div class="flipbook-page-right" id="stuFbRight">
                 <div class="flipbook-lines"></div>
-                <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Transactions</p>
-                <div id="stuFbRightRows" class="space-y-0"></div>
-                <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <p id="stuFbRightNum" class="text-[10px] text-gray-700 font-mono"></p>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Transactions</p>
+                    <span style="font-size:9px;color:#444;" id="stuFbCont">continued →</span>
                 </div>
-                <div class="flipbook-turn" id="stuFbTurn">
-                    <div class="turn-front"></div>
-                    <div class="turn-back" id="stuFbTurnBack"></div>
-                </div>
+                <div id="stuFbRightRows" style="overflow-y:auto;max-height:520px;"></div>
             </div>
-        </div>
-        <div class="flipbook-nav mt-3">
-            <button class="flipbook-nav-btn" id="stuFbPrev" onclick="stuFbFlip(-1)">&#8592; Prev</button>
-            <span class="flipbook-page-indicator" id="stuFbIndicator">—</span>
-            <button class="flipbook-nav-btn" id="stuFbNext" onclick="stuFbFlip(1)">Next &#8594;</button>
         </div>
     </div>
 
@@ -284,143 +275,59 @@
                 const isIn = (to === myName);
                 const ts   = tx.timestamp
                     ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
-                    : '-';
+                    : '';
                 txs.push({
                     block:  block.index,
                     type:   tx.type || 'TRANSFER',
-                    from,
-                    to,
-                    amount: tx.amount,
-                    isIn,
-                    ts
+                    from, to, amount: tx.amount, isIn, ts
                 });
             }
         }
-    } catch(e) {
-        console.error('fbStudentData parse error', e);
-        txs = [];
-    }
+    } catch(e) { txs = []; }
 
-    const PER_SIDE   = 5; // 5 ledger rows per page → 10 per open spread
-    const PER_SPREAD = PER_SIDE * 2;
-    let currentSpread = 0;
-    const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
-
-    function renderRow(tx, globalIdx) {
-        if (!tx) return `<div style="height:52px;border-bottom:1px solid rgba(255,255,255,0.03);opacity:0.2;"></div>`;
-        const isIn    = tx.isIn;
-        const color   = isIn ? '#4ADE80' : '#F87171';
-        const bg      = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
-        const sign    = isIn ? '+' : '-';
-        const arrow   = isIn ? '↓' : '↑';
+    function renderRow(tx, idx) {
+        const isIn  = tx.isIn;
+        const color = isIn ? '#4ADE80' : '#F87171';
+        const bg    = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
+        const sign  = isIn ? '+' : '−';
+        const arrow = isIn ? '↓' : '↑';
         const typeLabel = (tx.type||'').replace(/_/g,' ').substring(0,14);
-        const party   = isIn
-            ? `From: ${(tx.from||'').length > 16 ? tx.from.substring(0,16)+'…' : (tx.from||'-')}`
-            : `To: ${(tx.to||'').length > 18 ? tx.to.substring(0,18)+'…' : (tx.to||'-')}`;
-        const num = globalIdx !== undefined
-            ? `<span style="color:#333;min-width:18px;display:inline-block;">${globalIdx}.</span>`
-            : '';
-        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.045);">
-          ${num}
-          <span style="font-size:15px;flex-shrink:0;background:${bg};border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:${color};">${arrow}</span>
+        const party = isIn
+            ? `From: ${ (tx.from||'').length>16 ? tx.from.substring(0,16)+'…' : (tx.from||'—') }`
+            : `To: ${   (tx.to  ||'').length>18 ? tx.to.substring(0,18)  +'…' : (tx.to  ||'—') }`;
+        return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+          <span style="color:#2e2e2e;font-size:9px;min-width:22px;text-align:right;flex-shrink:0;">${idx}</span>
+          <span style="font-size:14px;flex-shrink:0;background:${bg};border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;color:${color};">${arrow}</span>
           <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px;">
-              <span style="font-size:9px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.05em;background:${bg};padding:1px 5px;border-radius:4px;">${typeLabel}</span>
-              <span style="font-size:9px;color:#444;">Blk #${tx.block}</span>
+            <div style="display:flex;align-items:center;gap:4px;margin-bottom:1px;">
+              <span style="font-size:9px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.04em;background:${bg};padding:1px 4px;border-radius:3px;">${typeLabel}</span>
+              <span style="font-size:9px;color:#383838;">Blk#${tx.block}</span>
+              ${ tx.ts ? `<span style="font-size:9px;color:#2e2e2e;">${tx.ts}</span>` : '' }
             </div>
-            <div style="font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${party}</div>
-            <div style="font-size:9px;color:#333;">${(tx.ts||'').substring(0,10)}</div>
+            <div style="font-size:10px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${party}</div>
           </div>
           <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:13px;font-weight:800;color:${color};">${sign}${tx.amount}</div>
-            <div style="font-size:8px;color:#444;">MET</div>
+            <div style="font-size:12px;font-weight:800;color:${color};">${sign}${tx.amount}</div>
+            <div style="font-size:8px;color:#383838;">MET</div>
           </div>
         </div>`;
     }
 
-    function render(spread, dir) {
-        const start = spread * PER_SPREAD;
-        const lTxs = txs.slice(start, start + PER_SIDE);
-        const rTxs = txs.slice(start + PER_SIDE, start + PER_SPREAD);
-        while (lTxs.length < PER_SIDE) lTxs.push(null);
-        while (rTxs.length < PER_SIDE) rTxs.push(null);
-
-        const lHTML = lTxs.map((tx, i) => renderRow(tx, tx ? start + i + 1 : null)).join('');
-        const rHTML = rTxs.map((tx, i) => renderRow(tx, tx ? start + PER_SIDE + i + 1 : null)).join('');
-
-        const lRows     = document.getElementById('stuFbLeftRows');
-        const rRows     = document.getElementById('stuFbRightRows');
-        const turnBack  = document.getElementById('stuFbTurnBack');
-        const turnEl    = document.getElementById('stuFbTurn');
-        const indicator = document.getElementById('stuFbIndicator');
-        const lNum      = document.getElementById('stuFbLeftNum');
-        const rNum      = document.getElementById('stuFbRightNum');
-
-        const gL = start + 1;
-        const gR = Math.min(start + PER_SPREAD, txs.length);
-        indicator.innerHTML = `Spread <b>${spread+1}</b> / ${totalSpreads} &nbsp;·&nbsp; ${txs.length === 0 ? 0 : gL}–${gR} of ${txs.length}`;
-        lNum.textContent = `◀  ${gL}–${Math.min(start + PER_SIDE, txs.length)}`;
-        rNum.textContent = `${Math.min(start + PER_SIDE + 1, txs.length)}–${gR}  ▶`;
-
-        if (dir === 0) {
-            lRows.innerHTML = lHTML;
-            rRows.innerHTML = rHTML;
-            return;
-        }
-        if (dir > 0) {
-            turnBack.innerHTML = rHTML;
-            turnEl.classList.remove('flipping');
-            void turnEl.offsetWidth;
-            turnEl.classList.add('flipping');
-            setTimeout(() => {
-                rRows.innerHTML = rHTML;
-                lRows.innerHTML = lHTML;
-                lRows.classList.add('flipbook-content-in');
-                rRows.classList.add('flipbook-content-in');
-                setTimeout(() => {
-                    turnEl.classList.remove('flipping');
-                    lRows.classList.remove('flipbook-content-in');
-                    rRows.classList.remove('flipbook-content-in');
-                }, 350);
-            }, 300);
-        } else {
-            lRows.classList.add('flipbook-content-out');
-            rRows.classList.add('flipbook-content-out');
-            setTimeout(() => {
-                lRows.classList.remove('flipbook-content-out');
-                rRows.classList.remove('flipbook-content-out');
-                lRows.innerHTML = lHTML;
-                rRows.innerHTML = rHTML;
-                lRows.classList.add('flipbook-content-in');
-                rRows.classList.add('flipbook-content-in');
-                setTimeout(() => {
-                    lRows.classList.remove('flipbook-content-in');
-                    rRows.classList.remove('flipbook-content-in');
-                }, 350);
-            }, 250);
-        }
-
-        document.getElementById('stuFbPrev').disabled = spread === 0;
-        document.getElementById('stuFbNext').disabled = spread >= totalSpreads - 1;
-    }
-
-    window.stuFbFlip = function(dir) {
-        const next = currentSpread + dir;
-        if (next < 0 || next >= totalSpreads) return;
-        currentSpread = next;
-        render(currentSpread, dir);
-        document.getElementById('stuFbPrev').disabled = currentSpread === 0;
-        document.getElementById('stuFbNext').disabled = currentSpread >= totalSpreads - 1;
-    };
-
-    render(0, 0);
-    document.getElementById('stuFbPrev').disabled = true;
-    document.getElementById('stuFbNext').disabled = totalSpreads <= 1;
+    const leftEl  = document.getElementById('stuFbLeftRows');
+    const rightEl = document.getElementById('stuFbRightRows');
 
     if (txs.length === 0) {
-        document.getElementById('stuFbLeftRows').innerHTML = '<div style="padding:40px 0;text-align:center;color:#555;font-size:13px">No transactions yet.<br>Start being awesome to earn MET!</div>';
-        document.getElementById('stuFbRightRows').innerHTML = '';
+        leftEl.innerHTML  = '<div style="padding:60px 0;text-align:center;color:#555;font-size:13px;">No transactions yet.<br>Start being awesome to earn MET!</div>';
+        rightEl.innerHTML = '';
+        document.getElementById('stuFbCont').textContent = '';
+        return;
     }
+
+    const half = Math.ceil(txs.length / 2);
+    leftEl.innerHTML  = txs.slice(0, half).map((tx, i) => renderRow(tx, i + 1)).join('');
+    rightEl.innerHTML = txs.slice(half).map((tx, i) => renderRow(tx, half + i + 1)).join('');
+    document.getElementById('stuFbTotal').textContent = `${txs.length} entries`;
+    if (txs.length <= half) document.getElementById('stuFbCont').textContent = '';
 })();
 </script>
 
