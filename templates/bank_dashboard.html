@@ -239,6 +239,7 @@
         .bd-set {background:#ffedd5;color:#7c2d12;border:1px solid #fb923c}
         .bd-xfr {background:#dcfce7;color:#14532d;border:1px solid #4ade80}
         .bk-party{font-size:11px;font-weight:600;max-width:88px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .bk-party-full{max-width:none;white-space:normal;overflow:visible;text-overflow:unset;display:table-cell;word-break:break-word;font-size:11px;font-weight:600}
         .bk-amt{font-family:'Courier New',monospace;font-size:12px;font-weight:bold;white-space:nowrap}
         .ac-cr{color:#166534}.ac-dr{color:#991b1b}.ac-ne{color:#374151}
         .bk-det{font-size:10px;color:#4a4a5a;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -277,6 +278,9 @@
                   <th class="bk-rn">#</th>
                   <th>Blk</th>
                   <th>Type</th>
+                  <th>Amount</th>
+                  <th>Details</th>
+                  <th>Date</th>
                 </tr></thead>
                 <tbody id="bkLB"></tbody>
               </table>
@@ -286,19 +290,16 @@
             <!-- SPINE (book binding) -->
             <div class="bk-spine"></div>
 
-            <!-- RIGHT PAGE: Amount · Details · Date -->
+            <!-- RIGHT PAGE: From · To -->
             <div class="bk-pg bk-pg-r">
               <div class="bk-phdr">
-                <span>Transactions</span>
+                <span>Participants</span>
                 <span id="bkRH"></span>
               </div>
               <table class="bk-tbl">
                 <thead><tr>
-                  <th>From</th>
-                  <th>To</th>
-                  <th>Amount</th>
-                  <th>Details</th>
-                  <th>Date</th>
+                  <th style="width:50%">From</th>
+                  <th style="width:50%">To</th>
                 </tr></thead>
                 <tbody id="bkRB"></tbody>
               </table>
@@ -419,30 +420,32 @@
     /* ── Render rows ───────────────────────────────────── */
     function leftRows(chunk, offset) {
         if (!chunk.length)
-            return `<tr><td colspan="3" class="bk-nil">No transactions recorded</td></tr>`;
+            return `<tr><td colspan="6" class="bk-nil">No transactions recorded</td></tr>`;
         return chunk.map((tx,i) => {
             const [cls,lbl] = txBadge(tx.type);
+            const toBC   = (tx.to  ||'').includes('Blockchain Centre');
+            const fromBC = (tx.from||'').includes('Blockchain Centre')||tx.from==='MINT';
+            const [ac,sg] = toBC?['ac-cr','+']:fromBC?['ac-dr','−']:['ac-ne',''];
+            const dateStr = tx.ts && tx.ts!=='—' ? tx.ts : '—';
             return `<tr>
               <td class="bk-rn">${offset+i+1}</td>
               <td class="bk-blk">#${tx.block}</td>
               <td><span class="bk-bdg ${cls}">${txIcon(tx.type)}${lbl}</span></td>
+              <td class="bk-amt ${ac}">${sg}${tx.amount} MET</td>
+              <td class="bk-det" title="${tx.det}">${tx.det}</td>
+              <td class="bk-dt">${dateStr}</td>
             </tr>`;
         }).join('');
     }
     function rightRows(chunk) {
-        if (!chunk.length) return '';
+        if (!chunk.length)
+            return `<tr><td colspan="2" class="bk-nil"></td></tr>`;
         return chunk.map(tx => {
-            const toBC   = (tx.to  ||'').includes('Blockchain Centre');
-            const fromBC = (tx.from||'').includes('Blockchain Centre')||tx.from==='MINT';
-            const [ac,sg] = toBC?['ac-cr','+']:fromBC?['ac-dr','−']:['ac-ne',''];
             const from = (tx.from||'').includes('Mining') ? 'System (Mining)' : (tx.from||'—');
             const to   = tx.to || '—';
             return `<tr>
-              <td class="bk-party" title="${from}">${from}</td>
-              <td class="bk-party" title="${to}">${to}</td>
-              <td class="bk-amt ${ac}">${sg}${tx.amount} MET</td>
-              <td class="bk-det" title="${tx.det}">${tx.det}</td>
-              <td class="bk-dt">${tx.ts}</td>
+              <td class="bk-party bk-party-full">${from}</td>
+              <td class="bk-party bk-party-full">${to}</td>
             </tr>`;
         }).join('');
     }
