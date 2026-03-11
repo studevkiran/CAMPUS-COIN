@@ -1225,6 +1225,19 @@ def merchant_dashboard():
     
     return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, settlement_requests=settlement_requests)
 
+@main.route('/settlement', methods=['GET'])
+@login_required
+def settlement_page():
+    if current_user.role != 'merchant':
+        return redirect(url_for('main.index'))
+    settlement_requests = []
+    try:
+        from models import SettlementRequest
+        settlement_requests = SettlementRequest.query.filter_by(merchant_id=current_user.id).order_by(SettlementRequest.timestamp.desc()).all()
+    except Exception as e:
+        print(f"SettlementRequest table not found: {e}")
+    return render_template('settlement.html', coins=current_user.coins, settlement_requests=settlement_requests)
+
 @main.route('/merchant/settlement', methods=['POST'])
 @login_required
 def merchant_settlement():

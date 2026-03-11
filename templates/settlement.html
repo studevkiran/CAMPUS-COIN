@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-8">
+        <a href="{{ url_for('main.merchant_dashboard') }}"
+           class="p-2 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <div>
+            <p class="text-gray-400 text-sm uppercase tracking-widest mb-1">Merchant Portal</p>
+            <h1 class="text-3xl font-bold flex items-center gap-3">
+                <svg class="w-7 h-7 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Settlement
+            </h1>
+        </div>
+    </div>
+
+    <!-- Balance Card -->
+    <div class="glass-panel rounded-2xl p-5 mb-6 border border-theme-yellow/30 flex items-center justify-between">
+        <div>
+            <p class="text-gray-400 text-xs uppercase tracking-widest">Available Balance</p>
+            <p class="text-3xl font-bold text-white mt-1">{{ coins }} <span class="text-theme-yellow text-xl">MET</span></p>
+        </div>
+        <div class="w-14 h-14 rounded-xl bg-theme-yellow/10 border border-theme-yellow/30 flex items-center justify-center">
+            <svg class="w-7 h-7 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Settlement Form -->
+    <div class="glass-panel p-8 rounded-2xl border-t-4 border-green-500 relative overflow-hidden mb-8">
+        <div class="absolute inset-0 bg-green-500/5 -z-10"></div>
+
+        <h2 class="text-xl font-bold mb-2 flex items-center gap-2">
+            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Request Settlement
+        </h2>
+        <p class="text-gray-400 text-sm mb-6">Recycle your MET balance back to Blockchain Centre. Upon approval, coins return to circulation.</p>
+
+        <form method="POST" action="{{ url_for('main.merchant_settlement') }}" class="space-y-5">
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Settlement Amount</label>
+                <input type="number" name="amount" min="1" max="{{ coins }}" required
+                    class="w-full bg-theme-black text-white px-4 py-4 rounded-xl border border-theme-black-border focus:border-theme-yellow outline-none text-lg font-mono transition"
+                    placeholder="Enter amount to settle">
+                <p class="text-xs text-green-400 mt-1.5 font-bold">Max: {{ coins }} MET</p>
+            </div>
+
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Notes <span class="font-normal text-gray-600">(Optional)</span></label>
+                <textarea name="notes" rows="3"
+                    class="w-full bg-theme-black text-white px-4 py-4 rounded-xl border border-theme-black-border focus:border-theme-yellow outline-none resize-none transition"
+                    placeholder="Add any notes for the settlement request"></textarea>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-yellow text-black font-bold py-4 rounded-xl hover:opacity-90 transition flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(212,160,23,0.3)]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Submit Settlement Request
+            </button>
+        </form>
+    </div>
+
+    <!-- Settlement History -->
+    <div class="glass-panel p-6 rounded-2xl">
+        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Settlement History
+        </h3>
+        {% if settlement_requests %}
+        <div class="space-y-3">
+            {% for req in settlement_requests %}
+            <div class="p-4 bg-theme-black-surface rounded-xl flex items-center justify-between border border-theme-black-border">
+                <div>
+                    <p class="text-white font-bold text-lg">{{ req.amount }} <span class="text-theme-yellow text-sm">MET</span></p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ req.timestamp.strftime('%b %d, %Y  %I:%M %p') }}</p>
+                    {% if req.notes %}
+                    <p class="text-xs text-gray-400 mt-1 italic">{{ req.notes }}</p>
+                    {% endif %}
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold
+                    {% if req.status == 'APPROVED' %}bg-green-500/20 text-green-400 border border-green-500/30
+                    {% elif req.status == 'REJECTED' %}bg-red-500/20 text-red-400 border border-red-500/30
+                    {% else %}bg-yellow-500/20 text-yellow-400 border border-yellow-500/30{% endif %}">
+                    {{ req.status }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-10 text-gray-500">
+            <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-sm">No settlement requests yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
