@@ -146,6 +146,36 @@ def ensure_schema_compatibility():
                 db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_third INTEGER DEFAULT 0'))
             if 'coin_reward_participation' not in comp_columns:
                 db.session.execute(text('ALTER TABLE competition ADD COLUMN coin_reward_participation INTEGER DEFAULT 0'))
+            if 'approved_by' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN approved_by INTEGER'))
+            if 'approved_at' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN approved_at TIMESTAMP'))
+            if 'approval_notes' not in comp_columns:
+                db.session.execute(text('ALTER TABLE competition ADD COLUMN approval_notes TEXT'))
+
+        # Add missing columns to coin_request if it exists
+        if 'coin_request' in tables:
+            cr_columns = [col['name'] for col in inspector.get_columns('coin_request')]
+            if 'approved_by' not in cr_columns:
+                db.session.execute(text('ALTER TABLE coin_request ADD COLUMN approved_by INTEGER'))
+            if 'approved_at' not in cr_columns:
+                db.session.execute(text('ALTER TABLE coin_request ADD COLUMN approved_at TIMESTAMP'))
+            if 'approval_notes' not in cr_columns:
+                db.session.execute(text('ALTER TABLE coin_request ADD COLUMN approval_notes TEXT'))
+            if 'coins_used' not in cr_columns:
+                db.session.execute(text('ALTER TABLE coin_request ADD COLUMN coins_used INTEGER DEFAULT 0'))
+            if 'coins_remaining' not in cr_columns:
+                db.session.execute(text('ALTER TABLE coin_request ADD COLUMN coins_remaining INTEGER DEFAULT 0'))
+
+        # Add missing columns to reward_request if it exists
+        if 'reward_request' in tables:
+            rr2_columns = [col['name'] for col in inspector.get_columns('reward_request')]
+            if 'approved_by' not in rr2_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN approved_by INTEGER'))
+            if 'approved_at' not in rr2_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN approved_at TIMESTAMP'))
+            if 'rejection_reason' not in rr2_columns:
+                db.session.execute(text('ALTER TABLE reward_request ADD COLUMN rejection_reason TEXT'))
 
         db.session.commit()
     except Exception as schema_error:
