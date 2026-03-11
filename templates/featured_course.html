@@ -22,18 +22,25 @@
             Featured Course
             <span class="text-blue-400 text-sm font-normal ml-1">— Earn 150 MET on completion</span>
         </h2>
-        <p class="text-xs text-gray-400 mb-6">Watch this course to earn MET tokens. Complete to claim your reward.</p>
+        <p class="text-xs text-gray-400 mb-4">Watch the full video to unlock your 150 MET reward. Skipping ahead won't count.</p>
 
-        <!-- Embedded YouTube Video -->
-        <div class="relative w-full mb-6" style="padding-top: 56.25%">
-            <iframe
-                class="absolute inset-0 w-full h-full rounded-xl"
-                src="https://www.youtube.com/embed/KtFPhA79W80?rel=0"
-                title="Featured Course"
-                frameborder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen>
-            </iframe>
+        {% if not course_completed %}
+        <!-- Watch progress bar -->
+        <div class="mb-4">
+            <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span>Watch progress</span>
+                <span id="progress-label">0%</span>
+            </div>
+            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-blue-500 rounded-full transition-all duration-1000" style="width:0%"></div>
+            </div>
+            <p id="watch-hint" class="text-xs text-gray-500 mt-1">▶ Start watching to unlock the claim button</p>
+        </div>
+        {% endif %}
+
+        <!-- YouTube player container -->
+        <div class="relative w-full mb-6 rounded-xl overflow-hidden" style="padding-top: 56.25%">
+            <div id="yt-player" class="absolute inset-0 w-full h-full"></div>
         </div>
 
         {% if course_completed %}
@@ -48,18 +55,114 @@
             </div>
         </div>
         {% else %}
-        <!-- Complete Course Button -->
-        <form action="{{ url_for('main.featured_course') }}" method="POST">
+        <!-- Claim form — button locked until watched -->
+        <form action="{{ url_for('main.featured_course') }}" method="POST" id="claim-form">
             <input type="hidden" name="action" value="complete_course">
-            <button type="submit"
-                class="w-full bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-lg hover:shadow-blue-500/30 flex items-center justify-center gap-2">
+            <!-- Locked state -->
+            <div id="btn-locked" class="w-full flex items-center justify-center gap-3 py-3 px-6 rounded-xl bg-gray-800 border border-gray-700 text-gray-500 font-bold cursor-not-allowed select-none">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                Watch the full video to unlock
+            </div>
+            <!-- Unlocked state (hidden until ready) -->
+            <button type="submit" id="btn-unlocked"
+                class="hidden w-full bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-lg hover:shadow-blue-500/30 flex items-center justify-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                I've Watched the Course — Claim 150 MET
+                Claim 150 MET — Course Complete!
             </button>
         </form>
         {% endif %}
     </div>
 </div>
+
+<script>
+    var player;
+    var trackInterval;
+    var maxWatched = 0;   // highest position ever seen (prevents skip-to-end trick)
+    var unlocked = false;
+    var THRESHOLD = 0.90; // 90% watch required
+
+    // Load YouTube IFrame API
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    function onYouTubeIframeAPIReady() {
+        player = new YT.Player('yt-player', {
+            videoId: 'KtFPhA79W80',
+            playerVars: { rel: 0, modestbranding: 1 },
+            events: {
+                onStateChange: onPlayerStateChange
+            }
+        });
+    }
+
+    function onPlayerStateChange(event) {
+        // YT.PlayerState.PLAYING = 1, PAUSED = 2, ENDED = 0
+        if (event.data === YT.PlayerState.PLAYING) {
+            trackInterval = setInterval(tick, 1000);
+        } else {
+            clearInterval(trackInterval);
+        }
+        if (event.data === YT.PlayerState.ENDED) {
+            tick();
+            unlock();
+        }
+    }
+
+    function tick() {
+        if (!player || typeof player.getCurrentTime !== 'function') return;
+        var current  = player.getCurrentTime();
+        var duration = player.getDuration();
+        if (!duration || duration <= 0) return;
+
+        // Anti-skip: only advance maxWatched if current is within 3s of it
+        // (big jumps forward are skips and shouldn't count)
+        if (current <= maxWatched + 3) {
+            maxWatched = Math.max(maxWatched, current);
+        }
+
+        var pct = Math.min(maxWatched / duration, 1);
+        updateBar(pct);
+
+        if (!unlocked && pct >= THRESHOLD) unlock();
+    }
+
+    function updateBar(pct) {
+        var bar   = document.getElementById('progress-bar');
+        var label = document.getElementById('progress-label');
+        var hint  = document.getElementById('watch-hint');
+        if (!bar) return;
+        var display = Math.round(pct * 100);
+        bar.style.width = display + '%';
+        if (label) label.textContent = display + '%';
+        if (hint) {
+            if (display < 90) {
+                hint.textContent = display + '% watched — keep going to unlock the reward';
+                hint.className = 'text-xs text-gray-400 mt-1';
+            } else {
+                hint.textContent = '✅ Watched enough! Claim your reward below.';
+                hint.className = 'text-xs text-green-400 mt-1 font-semibold';
+            }
+        }
+        // Turn bar green when above threshold
+        if (pct >= THRESHOLD) bar.classList.replace('bg-blue-500', 'bg-green-500');
+    }
+
+    function unlock() {
+        if (unlocked) return;
+        unlocked = true;
+        clearInterval(trackInterval);
+        var locked   = document.getElementById('btn-locked');
+        var unlockBtn = document.getElementById('btn-unlocked');
+        if (locked)    locked.style.display = 'none';
+        if (unlockBtn) {
+            unlockBtn.classList.remove('hidden');
+            unlockBtn.classList.add('flex');
+        }
+    }
+</script>
 {% endblock %}
