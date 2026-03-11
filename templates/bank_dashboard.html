@@ -78,15 +78,6 @@
             </svg>
             Approvals
         </button>
-        <button onclick="showTab('rewards')" id="tab-rewards" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            Reward Requests
-            {% if pending_requests|length > 0 %}
-            <span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ pending_requests|length }}</span>
-            {% endif %}
-        </button>
         <button onclick="showTab('settlements')" id="tab-settlements" class="tab-button px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
@@ -186,14 +177,10 @@
     </div>
 
     <!-- Quick Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="glass-panel p-4 rounded-xl">
             <p class="text-xs text-gray-500 uppercase tracking-wider">Pending User Approvals</p>
             <p class="text-2xl font-bold text-white mt-2">{{ pending_users|length }}</p>
-        </div>
-        <div class="glass-panel p-4 rounded-xl">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Pending Reward Requests</p>
-            <p class="text-2xl font-bold text-white mt-2">{{ pending_requests|length }}</p>
         </div>
         <div class="glass-panel p-4 rounded-xl">
             <p class="text-xs text-gray-500 uppercase tracking-wider">Reserve Node</p>
@@ -637,69 +624,6 @@
             <p class="text-blue-400 font-bold text-sm mb-2">💡 Why Approval is Required</p>
             <p class="text-gray-400 text-sm">Coin requests ensure proper allocation tracking. Competition approval maintains quality standards and prevents unauthorized reward distribution on the blockchain.</p>
         </div>
-    </div>
-</div>
-
-<!-- REWARD REQUESTS TAB -->
-<div id="content-rewards" class="tab-content hidden">
-    <div class="glass-panel p-6 rounded-2xl border-t-2 border-green-500">
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            Pending Lecturer Reward Requests
-        </h3>
-
-        {% if pending_requests %}
-        <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="text-gray-400 border-b border-theme-black-border">
-                        <th class="pb-3 px-4">Lecturer</th>
-                        <th class="pb-3 px-4">Student</th>
-                        <th class="pb-3 px-4">Amount</th>
-                        <th class="pb-3 px-4">Reason</th>
-                        <th class="pb-3 px-4">Date</th>
-                        <th class="pb-3 px-4 text-right">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% for req in pending_requests %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-4 px-4 text-white font-bold">{{ req.lecturer.username }}</td>
-                        <td class="py-4 px-4 text-gray-300">{{ req.student.username }}</td>
-                        <td class="py-4 px-4 text-theme-yellow font-mono">{{ req.amount }} MET</td>
-                        <td class="py-4 px-4 text-gray-400 italic">{{ req.reason }}</td>
-                        <td class="py-4 px-4 text-xs text-gray-500">{{ req.timestamp.strftime('%Y-%m-%d') }}</td>
-                        <td class="py-4 px-4 text-right">
-                            <div class="flex gap-2 justify-end">
-                                <a href="{{ url_for('main.bank_approve_request', request_id=req.id) }}"
-                                    class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-green-500/20">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                    </svg>
-                                    Approve
-                                </a>
-                                <a href="{{ url_for('main.bank_reject_request', request_id=req.id) }}"
-                                    onclick="return confirm('Reject this reward request?')"
-                                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-lg shadow-red-500/20">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                    </svg>
-                                    Reject
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="text-center py-8 text-gray-500">
-            <p>No pending reward requests. All clear!</p>
-        </div>
-        {% endif %}
     </div>
 </div>
 
