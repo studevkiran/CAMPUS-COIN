@@ -218,45 +218,177 @@
         {% endif %}
     </div>
 
-    <!-- Transaction History -->
-    <h3 class="text-xl font-bold mb-6">Recent Activity</h3>
-    <div class="glass-panel rounded-2xl overflow-hidden p-1">
-        {% if blockchain|length > 1 %}
-        <div class="divide-y divide-theme-black-border">
-            {% for block in blockchain[::-1] %}
-            {% for tx in block.transactions %}
-            {% if tx.to == name or tx.from == name %}
-            <div class="p-4 flex items-center justify-between hover:bg-theme-black-surface transition">
-                <div class="flex items-center gap-4">
-                    <div
-                        class="w-10 h-10 rounded-full {% if tx.to == name %}bg-green-500/20 text-green-400{% else %}bg-red-500/20 text-red-400{% endif %} flex items-center justify-center font-bold text-lg">
-                        {% if tx.to == name %}↓{% else %}↑{% endif %}
-                    </div>
-                    <div>
-                        <p class="font-bold text-sm">{{ tx.type }}</p>
-                        <p class="text-xs text-gray-500">{{ 'From: ' + tx['from'] if tx.to == name else 'To: ' + tx.to
-                            }}</p>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <p class="font-bold {% if tx.to == name %}text-green-400{% else %}text-white{% endif %}">
-                        {% if tx.to == name %}+{% else %}-{% endif %}{{ tx.amount }} MET
-                    </p>
-                    <p class="text-[10px] text-gray-600 font-mono">Block #{{ block.index }}</p>
+    <!-- Transaction History – Flipbook -->
+    <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+            <svg class="w-5 h-5 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            Recent Activity
+        </h3>
+        <span class="text-xs text-gray-500 bg-white/5 px-3 py-1 rounded-full border border-white/10">Ledger</span>
+    </div>
+
+    <!-- Jinja2 → JS data bridge (filtered to this user) -->
+    <script id="fbStudentData" type="application/json">
+    [{% set ns = namespace(first=true) %}{% for block in blockchain[::-1] %}{% for tx in block.transactions %}{% if tx.to == name or tx['from'] == name %}{% if not ns.first %},{% endif %}{% set ns.first = false %}{"block":{{ block.index }},"type":"{{ tx.get('type','TRANSFER') | replace('"','') }}","from":"{{ tx['from'] | replace('"','') | replace('\\','') }}","to":"{{ tx.to | replace('"','') | replace('\\','') }}","amount":{{ tx.amount }},"isIn":{% if tx.to == name %}true{% else %}false{% endif %},"ts":"{% if tx.get('timestamp') %}{{ (tx.timestamp | int) | format_timestamp }}{% else %}-{% endif %}"}{% endif %}{% endfor %}{% endfor %}]
+    </script>
+
+    <div id="studentFlipbook" class="flipbook-scene">
+        <div class="flipbook-wrapper" id="stuFbWrapper">
+            <div class="flipbook-spine"></div>
+            <!-- Left page -->
+            <div class="flipbook-page-left" id="stuFbLeft">
+                <div class="flipbook-lines"></div>
+                <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Activity</p>
+                <div id="stuFbLeftRows" class="space-y-0"></div>
+                <div class="absolute bottom-4 left-4 right-4 text-center">
+                    <p id="stuFbLeftNum" class="text-[10px] text-gray-700 font-mono"></p>
                 </div>
             </div>
-            {% endif %}
-            {% endfor %}
-            {% endfor %}
+            <!-- Right page -->
+            <div class="flipbook-page-right" id="stuFbRight">
+                <div class="flipbook-lines"></div>
+                <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Transactions</p>
+                <div id="stuFbRightRows" class="space-y-0"></div>
+                <div class="absolute bottom-4 left-4 right-4 text-center">
+                    <p id="stuFbRightNum" class="text-[10px] text-gray-700 font-mono"></p>
+                </div>
+                <div class="flipbook-turn" id="stuFbTurn">
+                    <div class="turn-front"></div>
+                    <div class="turn-back" id="stuFbTurnBack"></div>
+                </div>
+            </div>
         </div>
-        {% else %}
-        <div class="p-8 text-center text-gray-500">
-            <p>No transactions yet. Start being awesome to earn MET!</p>
+        <div class="flipbook-nav mt-3">
+            <button class="flipbook-nav-btn" id="stuFbPrev" onclick="stuFbFlip(-1)">&#8592; Prev</button>
+            <span class="flipbook-page-indicator" id="stuFbIndicator">—</span>
+            <button class="flipbook-nav-btn" id="stuFbNext" onclick="stuFbFlip(1)">Next &#8594;</button>
         </div>
-        {% endif %}
     </div>
 
 </div>
+
+<script>
+(function(){
+    const raw = document.getElementById('fbStudentData');
+    if (!raw) return;
+    let txs = [];
+    try { txs = JSON.parse(raw.textContent.trim()) || []; } catch(e){ txs = []; }
+
+    const PER_SIDE   = 5;
+    const PER_SPREAD = PER_SIDE * 2;
+    let currentSpread = 0;
+    const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
+
+    function renderRow(tx) {
+        if (!tx) return '<div class="fb-tx-row" style="min-height:42px;opacity:0.1"><div class="fb-tx-icon" style="background:rgba(255,255,255,0.03)"></div></div>';
+        const isIn  = tx.isIn;
+        const color = isIn ? '#4ADE80' : '#F87171';
+        const bg    = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
+        const sign  = isIn ? '+' : '-';
+        const arrow = isIn ? '↓' : '↑';
+        const typeLabel = (tx.type||'').replace('_',' ').substring(0,12);
+        const party = isIn ? `From: ${(tx.from||'').substring(0,16)}` : `To: ${(tx.to||'').substring(0,16)}`;
+        return `<div class="fb-tx-row">
+          <div class="fb-tx-icon" style="background:${bg};color:${color};font-size:16px">${arrow}</div>
+          <div class="fb-tx-info">
+            <div class="fb-tx-type" style="color:${color}">${typeLabel}</div>
+            <div class="fb-tx-sub">${party}</div>
+            <div class="fb-tx-sub">${(tx.ts||'').substring(0,10)}</div>
+          </div>
+          <div>
+            <div class="fb-tx-amount" style="color:${color}">${sign}${tx.amount} MET</div>
+            <div class="fb-tx-block">Blk #${tx.block}</div>
+          </div>
+        </div>`;
+    }
+
+    function render(spread, dir) {
+        const start = spread * PER_SPREAD;
+        const lTxs = txs.slice(start, start + PER_SIDE);
+        const rTxs = txs.slice(start + PER_SIDE, start + PER_SPREAD);
+        while (lTxs.length < PER_SIDE) lTxs.push(null);
+        while (rTxs.length < PER_SIDE) rTxs.push(null);
+
+        const lHTML = lTxs.map(renderRow).join('');
+        const rHTML = rTxs.map(renderRow).join('');
+
+        const lRows     = document.getElementById('stuFbLeftRows');
+        const rRows     = document.getElementById('stuFbRightRows');
+        const turnBack  = document.getElementById('stuFbTurnBack');
+        const turnEl    = document.getElementById('stuFbTurn');
+        const indicator = document.getElementById('stuFbIndicator');
+        const lNum      = document.getElementById('stuFbLeftNum');
+        const rNum      = document.getElementById('stuFbRightNum');
+
+        const gL = start + 1;
+        const gR = Math.min(start + PER_SPREAD, txs.length);
+        indicator.innerHTML = `Spread <b>${spread+1}</b> / ${totalSpreads} &nbsp;·&nbsp; ${txs.length === 0 ? 0 : gL}–${gR} of ${txs.length}`;
+        lNum.textContent = `◀  ${gL}–${Math.min(start + PER_SIDE, txs.length)}`;
+        rNum.textContent = `${Math.min(start + PER_SIDE + 1, txs.length)}–${gR}  ▶`;
+
+        if (dir === 0) {
+            lRows.innerHTML = lHTML;
+            rRows.innerHTML = rHTML;
+            return;
+        }
+        if (dir > 0) {
+            turnBack.innerHTML = rHTML;
+            turnEl.classList.remove('flipping');
+            void turnEl.offsetWidth;
+            turnEl.classList.add('flipping');
+            setTimeout(() => {
+                rRows.innerHTML = rHTML;
+                lRows.innerHTML = lHTML;
+                lRows.classList.add('flipbook-content-in');
+                rRows.classList.add('flipbook-content-in');
+                setTimeout(() => {
+                    turnEl.classList.remove('flipping');
+                    lRows.classList.remove('flipbook-content-in');
+                    rRows.classList.remove('flipbook-content-in');
+                }, 350);
+            }, 300);
+        } else {
+            lRows.classList.add('flipbook-content-out');
+            rRows.classList.add('flipbook-content-out');
+            setTimeout(() => {
+                lRows.classList.remove('flipbook-content-out');
+                rRows.classList.remove('flipbook-content-out');
+                lRows.innerHTML = lHTML;
+                rRows.innerHTML = rHTML;
+                lRows.classList.add('flipbook-content-in');
+                rRows.classList.add('flipbook-content-in');
+                setTimeout(() => {
+                    lRows.classList.remove('flipbook-content-in');
+                    rRows.classList.remove('flipbook-content-in');
+                }, 350);
+            }, 250);
+        }
+
+        document.getElementById('stuFbPrev').disabled = spread === 0;
+        document.getElementById('stuFbNext').disabled = spread >= totalSpreads - 1;
+    }
+
+    window.stuFbFlip = function(dir) {
+        const next = currentSpread + dir;
+        if (next < 0 || next >= totalSpreads) return;
+        currentSpread = next;
+        render(currentSpread, dir);
+        document.getElementById('stuFbPrev').disabled = currentSpread === 0;
+        document.getElementById('stuFbNext').disabled = currentSpread >= totalSpreads - 1;
+    };
+
+    render(0, 0);
+    document.getElementById('stuFbPrev').disabled = true;
+    document.getElementById('stuFbNext').disabled = totalSpreads <= 1;
+
+    if (txs.length === 0) {
+        document.getElementById('stuFbLeftRows').innerHTML = '<div style="padding:40px 0;text-align:center;color:#555;font-size:13px">No transactions yet.<br>Start being awesome to earn MET!</div>';
+        document.getElementById('stuFbRightRows').innerHTML = '';
+    }
+})();
+</script>
 
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>

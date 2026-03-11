@@ -12,8 +12,10 @@
         <p class="text-gray-500 text-sm mt-1">Status: <span class="text-green-400 font-bold">● Operational</span></p>
     </div>
     <div class="sm:text-right">
-        <div class="text-xs text-gray-600 uppercase">Your Reserve</div>
-        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ smart_contract.bank_reserve }} MET</div>
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-900/30 border border-green-500/30 text-green-400 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+            Blockchain Active
+        </span>
     </div>
 </div>
 
@@ -201,108 +203,62 @@
         </div>
     </div>
 
-    <!-- BLOCKCHAIN LEDGER -->
+    <!-- BLOCKCHAIN LEDGER – Flipbook -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-indigo-500 mt-6">
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            Complete Blockchain Ledger
-        </h3>
-        
-        <div class="mb-4 flex items-center justify-between">
-            <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                Complete Blockchain Ledger
+            </h3>
+            <span class="text-xs text-gray-400 bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 rounded-full">
+                {{ smart_contract.total_transactions }} transactions · {{ smart_contract.blockchain_height }} blocks
+            </span>
         </div>
-        
-        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
-                    <tr class="text-gray-400">
-                        <th class="pb-3 px-3">Block #</th>
-                        <th class="pb-3 px-3">Type</th>
-                        <th class="pb-3 px-3">From</th>
-                        <th class="pb-3 px-3">To</th>
-                        <th class="pb-3 px-3">Amount</th>
-                        <th class="pb-3 px-3">Details</th>
-                        <th class="pb-3 px-3">Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% for block in blockchain %}
-                    {% for tx in block.transactions %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ block.index }}</td>
-                        <td class="py-3 px-3">
-                            {% if tx.get('type') == 'TOPUP_PURCHASE' %}
-                            <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
-                            {% elif tx.get('type') == 'LECTURER_REWARD' %}
-                            <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
-                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
-                            <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
-                            {% else %}
-                            <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
-                            {% if 'Mining Reward' in tx['from'] %}
-                            <span class="text-purple-400">⛏️ Mining Reward</span>
-                            {% else %}
-                            {{ tx['from'] }}
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
-                        <td class="py-3 px-3 font-mono font-bold">
-                            {% if 'Blockchain Centre' in tx['from'] or 'MINT' in tx['from'] %}
-                            {# Outgoing from bank - show as negative (debit) #}
-                            <span class="text-red-400">-{{ tx.amount }} MET</span>
-                            {% elif 'Blockchain Centre' in tx.to %}
-                            {# Incoming to bank - show as positive (credit) #}
-                            <span class="text-green-400">+{{ tx.amount }} MET</span>
-                            {% else %}
-                            {# Transaction between other parties - show neutral #}
-                            <span class="text-gray-400">{{ tx.amount }} MET</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('payment_id') %}
-                            Payment: {{ tx.payment_id[:20] }}...
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
-                            {% elif tx.get('reason') %}
-                            {{ tx.reason }}
-                            {% elif tx.get('purpose') %}
-                            {{ tx.purpose }}
-                            {% else %}
-                            P2P Transfer
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('timestamp') %}
-                            {{ (tx.timestamp | int) | format_timestamp }}
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% endfor %}
-                    
-                    {% if smart_contract.total_transactions == 0 %}
-                    <tr>
-                        <td colspan="7" class="py-8 text-center text-gray-500">
-                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                            </svg>
-                            <p>No transactions yet. Start by minting coins or approving student purchases.</p>
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
+
+        <!-- Hidden raw data rendered by Jinja2 → picked up by JS -->
+        <script id="fbBankData" type="application/json">
+        [{% for block in blockchain %}{% for tx in block.transactions %}{"block":{{ block.index }},"type":"{{ tx.get('type','TRANSFER') | replace('"','') }}","from":"{{ tx['from'] | replace('"','') | replace('\\','') }}","to":"{{ tx.to | replace('"','') | replace('\\','') }}","amount":{{ tx.amount }},"ts":"{% if tx.get('timestamp') %}{{ (tx.timestamp | int) | format_timestamp }}{% else %}-{% endif %}","details":"{% if tx.get('payment_id') %}Payment{% elif tx.get('reason') %}{{ tx.reason | replace('"','') | truncate(30, True, '') }}{% elif tx.get('purpose') %}{{ tx.purpose | replace('"','') | truncate(30, True, '') }}{% elif tx.get('type') == 'SETTLEMENT' %}Settlement{% else %}P2P Transfer{% endif %}"}{% if not loop.last or not loop.revindex0 == 0 %},{% endif %}{% endfor %}{% if not loop.last %},{% endif %}{% endfor %}]
+        </script>
+
+        <!-- Flipbook mount point -->
+        <div id="bankFlipbook" class="flipbook-scene">
+            <div class="flipbook-wrapper" id="bankFbWrapper">
+                <!-- Spine -->
+                <div class="flipbook-spine"></div>
+                <!-- Left page (info / page number decoration) -->
+                <div class="flipbook-page-left" id="bankFbLeft">
+                    <div class="flipbook-lines"></div>
+                    <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Ledger</p>
+                    <div id="bankFbLeftRows" class="space-y-0"></div>
+                    <div class="absolute bottom-4 left-4 right-4 text-center">
+                        <p id="bankFbLeftNum" class="text-[10px] text-gray-700 font-mono"></p>
+                    </div>
+                </div>
+                <!-- Right page -->
+                <div class="flipbook-page-right" id="bankFbRight">
+                    <div class="flipbook-lines"></div>
+                    <p class="text-xs text-gray-600 uppercase tracking-widest mb-4 font-bold">Transactions</p>
+                    <div id="bankFbRightRows" class="space-y-0"></div>
+                    <div class="absolute bottom-4 left-4 right-4 text-center">
+                        <p id="bankFbRightNum" class="text-[10px] text-gray-700 font-mono"></p>
+                    </div>
+                    <!-- Page turn layer -->
+                    <div class="flipbook-turn" id="bankFbTurn">
+                        <div class="turn-front"></div>
+                        <div class="turn-back" id="bankFbTurnBack"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Navigation -->
+            <div class="flipbook-nav mt-3">
+                <button class="flipbook-nav-btn" id="bankFbPrev" onclick="bankFbFlip(-1)">&#8592; Prev</button>
+                <span class="flipbook-page-indicator" id="bankFbIndicator">—</span>
+                <button class="flipbook-nav-btn" id="bankFbNext" onclick="bankFbFlip(1)">Next &#8594;</button>
+            </div>
         </div>
-        
+
         <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
             <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
             <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
@@ -311,6 +267,147 @@
         </div>
     </div>
 </div>
+
+<script>
+(function(){
+    const raw = document.getElementById('fbBankData');
+    if (!raw) return;
+    let txs = [];
+    try { txs = JSON.parse(raw.textContent.trim()) || []; } catch(e){ txs = []; }
+    // Newest first
+    txs = txs.slice().reverse();
+
+    const PER_SIDE = 5; // rows per half-spread
+    const PER_SPREAD = PER_SIDE * 2;
+    let currentSpread = 0;
+    const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
+
+    function typeColor(type) {
+        const t = (type||'').toUpperCase();
+        if (t.includes('MINT'))       return { bg:'rgba(234,179,8,0.12)',  text:'#EAB308', label:'MINT' };
+        if (t.includes('PURCHASE'))   return { bg:'rgba(59,130,246,0.12)', text:'#60A5FA', label:'PURCHASE' };
+        if (t.includes('REWARD'))     return { bg:'rgba(168,85,247,0.12)', text:'#C084FC', label:'REWARD' };
+        if (t.includes('SETTLEMENT')) return { bg:'rgba(251,146,60,0.12)', text:'#FB923C', label:'SETTLE' };
+        return { bg:'rgba(34,197,94,0.12)', text:'#4ADE80', label:'TRANSFER' };
+    }
+
+    function renderRow(tx) {
+        if (!tx) return '<div class="fb-tx-row" style="min-height:42px;opacity:0.15"><div class="fb-tx-icon" style="background:rgba(255,255,255,0.03)"></div></div>';
+        const c = typeColor(tx.type);
+        const isIn  = (tx.to   || '').includes('Blockchain Centre');
+        const isOut = (tx.from || '').includes('Blockchain Centre') || tx.from === 'MINT';
+        const amtColor = isIn ? '#4ADE80' : isOut ? '#F87171' : '#A1A1AA';
+        const amtSign  = isIn ? '+' : isOut ? '-' : '';
+        const arrow    = isIn ? '↓' : isOut ? '↑' : '⇄';
+        const icon     = tx.type.includes('MINT') ? '🪙' : isIn ? '↓' : isOut ? '↑' : '⇄';
+        return `<div class="fb-tx-row">
+          <div class="fb-tx-icon" style="background:${c.bg};color:${c.text}">${icon}</div>
+          <div class="fb-tx-info">
+            <div class="fb-tx-type" style="color:${c.text}">${c.label}</div>
+            <div class="fb-tx-sub">${(tx.from||'').substring(0,14)} → ${(tx.to||'').substring(0,14)}</div>
+            <div class="fb-tx-sub">${tx.details||''}</div>
+          </div>
+          <div>
+            <div class="fb-tx-amount" style="color:${amtColor}">${amtSign}${tx.amount} MET</div>
+            <div class="fb-tx-block">Blk #${tx.block} · ${(tx.ts||'').substring(0,10)}</div>
+          </div>
+        </div>`;
+    }
+
+    function render(spread, direction) {
+        const start = spread * PER_SPREAD;
+        const leftTxs  = txs.slice(start, start + PER_SIDE);
+        const rightTxs = txs.slice(start + PER_SIDE, start + PER_SPREAD);
+
+        // Pad to PER_SIDE rows
+        while (leftTxs.length  < PER_SIDE) leftTxs.push(null);
+        while (rightTxs.length < PER_SIDE) rightTxs.push(null);
+
+        const leftHTML  = leftTxs.map(renderRow).join('');
+        const rightHTML = rightTxs.map(renderRow).join('');
+
+        const leftRows  = document.getElementById('bankFbLeftRows');
+        const rightRows = document.getElementById('bankFbRightRows');
+        const turnBack  = document.getElementById('bankFbTurnBack');
+        const turnEl    = document.getElementById('bankFbTurn');
+        const indicator = document.getElementById('bankFbIndicator');
+        const leftNum   = document.getElementById('bankFbLeftNum');
+        const rightNum  = document.getElementById('bankFbRightNum');
+
+        const globalLeft  = spread * PER_SPREAD + 1;
+        const globalRight = Math.min(start + PER_SPREAD, txs.length);
+
+        indicator.innerHTML = `Spread <b>${spread+1}</b> / ${totalSpreads} &nbsp;·&nbsp; Tx ${txs.length === 0 ? 0 : globalLeft}–${globalRight} of ${txs.length}`;
+        leftNum.textContent  = `◀  ${spread * PER_SPREAD + 1}–${Math.min(start + PER_SIDE, txs.length)}`;
+        rightNum.textContent = `${Math.min(start + PER_SIDE + 1, txs.length)}–${globalRight}  ▶`;
+
+        if (direction === 0) {
+            // initial – no animation
+            leftRows.innerHTML  = leftHTML;
+            rightRows.innerHTML = rightHTML;
+            return;
+        }
+
+        if (direction > 0) {
+            // Flip forward: turn layer shows old right content, flips, reveals new
+            turnBack.innerHTML = rightHTML;
+            turnEl.classList.remove('flipping');
+            // Force reflow
+            void turnEl.offsetWidth;
+            turnEl.classList.add('flipping');
+            setTimeout(() => {
+                rightRows.innerHTML = rightHTML;
+                leftRows.innerHTML  = leftHTML;
+                leftRows.classList.add('flipbook-content-in');
+                rightRows.classList.add('flipbook-content-in');
+                setTimeout(() => {
+                    turnEl.classList.remove('flipping');
+                    leftRows.classList.remove('flipbook-content-in');
+                    rightRows.classList.remove('flipbook-content-in');
+                }, 350);
+            }, 300);
+        } else {
+            // Flip backward
+            leftRows.classList.add('flipbook-content-out');
+            rightRows.classList.add('flipbook-content-out');
+            setTimeout(() => {
+                leftRows.classList.remove('flipbook-content-out');
+                rightRows.classList.remove('flipbook-content-out');
+                leftRows.innerHTML  = leftHTML;
+                rightRows.innerHTML = rightHTML;
+                leftRows.classList.add('flipbook-content-in');
+                rightRows.classList.add('flipbook-content-in');
+                setTimeout(() => {
+                    leftRows.classList.remove('flipbook-content-in');
+                    rightRows.classList.remove('flipbook-content-in');
+                }, 350);
+            }, 250);
+        }
+
+        document.getElementById('bankFbPrev').disabled = spread === 0;
+        document.getElementById('bankFbNext').disabled = spread >= totalSpreads - 1;
+    }
+
+    window.bankFbFlip = function(dir) {
+        const next = currentSpread + dir;
+        if (next < 0 || next >= totalSpreads) return;
+        currentSpread = next;
+        render(currentSpread, dir);
+        document.getElementById('bankFbPrev').disabled = currentSpread === 0;
+        document.getElementById('bankFbNext').disabled = currentSpread >= totalSpreads - 1;
+    };
+
+    // Initial render
+    render(0, 0);
+    document.getElementById('bankFbPrev').disabled = true;
+    document.getElementById('bankFbNext').disabled = totalSpreads <= 1;
+
+    if (txs.length === 0) {
+        document.getElementById('bankFbLeftRows').innerHTML  = '<div class="py-8 text-center text-gray-600 text-sm col-span-full" style="padding:40px 0">No transactions yet</div>';
+        document.getElementById('bankFbRightRows').innerHTML = '';
+    }
+})();
+</script>
 
 <!-- MINT COINS TAB -->
 <div id="content-mint" class="tab-content hidden">

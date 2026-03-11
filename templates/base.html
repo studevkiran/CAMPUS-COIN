@@ -149,6 +149,235 @@
         * {
             -webkit-tap-highlight-color: transparent;
         }
+
+        /* ── Flipbook Ledger Styles ───────────────────────── */
+        .flipbook-scene {
+            perspective: 2000px;
+            width: 100%;
+        }
+
+        .flipbook-wrapper {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            min-height: 420px;
+            border-radius: 12px;
+            box-shadow:
+                0 30px 80px rgba(0,0,0,0.7),
+                inset 0 1px 0 rgba(255,255,255,0.06);
+            overflow: visible;
+        }
+
+        /* Spine glow */
+        .flipbook-spine {
+            width: 12px;
+            background: linear-gradient(180deg, #D4A017 0%, #6B3A00 50%, #D4A017 100%);
+            border-radius: 4px 0 0 4px;
+            flex-shrink: 0;
+            box-shadow: 2px 0 12px rgba(212,160,23,0.35), inset 2px 0 4px rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Left (even) page */
+        .flipbook-page-left {
+            flex: 1;
+            background: linear-gradient(135deg, #0d0d0d 0%, #111 100%);
+            border-right: 1px solid rgba(212,160,23,0.15);
+            border-radius: 0;
+            padding: 24px;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flipbook-page-left::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0;
+            width: 24px;
+            background: linear-gradient(to left, rgba(0,0,0,0.4), transparent);
+            pointer-events: none;
+        }
+
+        /* Right (odd) page */
+        .flipbook-page-right {
+            flex: 1;
+            background: linear-gradient(135deg, #111 0%, #0d0d0d 100%);
+            border-radius: 0 12px 12px 0;
+            padding: 24px;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+
+        /* Page-turn animation layer */
+        .flipbook-turn {
+            position: absolute;
+            top: 0; right: 0;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.645, 0.045, 0.355, 1.000);
+            pointer-events: none;
+            z-index: 20;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .flipbook-turn.flipping {
+            transform: rotateY(-180deg);
+        }
+
+        .flipbook-turn .turn-front,
+        .flipbook-turn .turn-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .flipbook-turn .turn-front {
+            background: linear-gradient(135deg, #111 0%, #0d0d0d 100%);
+            border-left: 1px solid rgba(212,160,23,0.1);
+        }
+
+        .flipbook-turn .turn-back {
+            background: linear-gradient(135deg, #0d0d0d 0%, #111 100%);
+            transform: rotateY(180deg);
+            border-left: 1px solid rgba(212,160,23,0.1);
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        /* Page curl shadow when hovering nav */
+        .flipbook-page-right::after {
+            content: '';
+            position: absolute;
+            bottom: 0; right: 0;
+            width: 0; height: 0;
+            border-style: solid;
+            border-width: 0 0 28px 28px;
+            border-color: transparent transparent rgba(212,160,23,0.20) transparent;
+            transition: border-width 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* Navigation bar */
+        .flipbook-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding: 10px 16px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(212,160,23,0.15);
+            border-radius: 10px;
+            backdrop-filter: blur(8px);
+        }
+
+        .flipbook-nav-btn {
+            display: flex; align-items: center; gap-4px;
+            padding: 6px 16px;
+            background: rgba(212,160,23,0.12);
+            border: 1px solid rgba(212,160,23,0.3);
+            color: #D4A017;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+            letter-spacing: 0.03em;
+        }
+
+        .flipbook-nav-btn:hover:not(:disabled) {
+            background: rgba(212,160,23,0.25);
+            transform: scale(1.04);
+        }
+
+        .flipbook-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .flipbook-page-indicator {
+            font-size: 12px;
+            color: #888;
+            font-family: 'Outfit', monospace;
+            letter-spacing: 0.05em;
+        }
+
+        .flipbook-page-indicator b {
+            color: #D4A017;
+        }
+
+        /* Page lines for paper effect */
+        .flipbook-lines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 31px,
+                rgba(255,255,255,0.025) 31px,
+                rgba(255,255,255,0.025) 32px
+            );
+            background-position: 0 48px;
+        }
+
+        /* Flip-in / flip-out keyframes for content */
+        @keyframes pageContentIn {
+            from { opacity: 0; transform: translateX(18px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes pageContentOut {
+            from { opacity: 1; transform: translateX(0); }
+            to   { opacity: 0; transform: translateX(-18px); }
+        }
+
+        .flipbook-content-in  { animation: pageContentIn  0.35s ease forwards; }
+        .flipbook-content-out { animation: pageContentOut 0.25s ease forwards; }
+
+        /* Transaction row inside flipbook */
+        .fb-tx-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            gap: 8px;
+        }
+
+        .fb-tx-row:last-child { border-bottom: none; }
+
+        .fb-tx-icon {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0;
+        }
+
+        .fb-tx-info { flex: 1; min-width: 0; }
+        .fb-tx-type { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+        .fb-tx-sub  { font-size: 10px; color: #555; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fb-tx-amount { font-size: 13px; font-weight: 700; white-space: nowrap; text-align: right; }
+        .fb-tx-block  { font-size: 9px; color: #444; font-family: monospace; text-align: right; margin-top: 2px; }
+
+        /* Mobile: hide left page on narrow screens */
+        @media (max-width: 640px) {
+            .flipbook-page-left { display: none; }
+            .flipbook-spine     { display: none; }
+            .flipbook-page-right {
+                border-radius: 12px;
+                flex: 1;
+            }
+            .flipbook-wrapper { min-height: 280px; }
+            .fb-tx-sub { display: none; }
+            .fb-tx-type { font-size: 10px; }
+        }
+        /* ─────────────────────────────────────────────────── */
     </style>
 </head>
 
