@@ -33,27 +33,27 @@
             </svg>
         </div>
 
-        <!-- Card Balance + inline actions -->
+        <!-- Card Balance + BUY action -->
         <div class="z-10">
             <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Lecturer Balance</p>
-            <div class="flex items-center gap-2 flex-wrap">
-                <div class="text-4xl font-bold text-white tracking-tight flex items-baseline gap-1.5">
-                    {{ coins }}
-                    <span class="text-base text-theme-yellow font-normal">MET</span>
-                </div>
+            <div class="text-4xl font-bold text-white tracking-tight mb-2">
+                {{ coins }}
+            </div>
+            <div class="flex items-center gap-3">
                 <a href="{{ url_for('payment.buy_coins') }}"
-                   class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-500/80 hover:bg-green-500 text-white text-[11px] font-bold transition shadow-lg">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/80 hover:bg-green-500 text-white text-xs font-bold transition shadow-lg">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                     </svg>
-                    Buy
+                    BUY
                 </a>
-                <button type="button" onclick="openScanModal('lqtRecipient')"
-                   class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/80 hover:bg-blue-500 text-white text-[11px] font-bold transition shadow-lg">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9V5a2 2 0 012-2h4M3 15v4a2 2 0 002 2h4m10-16h-4a2 2 0 00-2 2v4m6 6v4a2 2 0 01-2 2h-4"/>
+                <span class="text-xl text-theme-yellow font-bold tracking-wide">MET</span>
+                <button type="button" onclick="openQuickTransfer()"
+                   class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-500/70 hover:bg-purple-500 text-white text-xs font-bold transition shadow-lg">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                     </svg>
-                    Scan &amp; Pay
+                    SEND
                 </button>
             </div>
         </div>
@@ -475,39 +475,36 @@
         
         <form action="{{ url_for('main.transfer_universal') }}" method="POST" class="space-y-4">
             <div>
-                <label class="block text-gray-400 text-sm mb-2 font-bold">Recipient ID</label>
-                <div class="flex gap-2">
+                <label class="block text-gray-400 text-sm mb-2 font-bold">Recipient</label>
+                <div class="relative">
                     <input type="text" name="recipient_id" id="lqtRecipient" required
                         placeholder="REG12345, EMP001, or username"
-                        class="flex-1 bg-theme-black-surface border-2 border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                        class="w-full bg-theme-black-surface border-2 border-theme-black-border rounded-xl py-3 pl-4 pr-12 text-white focus:outline-none focus:border-theme-yellow transition">
                     <button type="button" onclick="openScanModal('lqtRecipient')"
-                        class="flex items-center gap-1.5 px-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/40 text-blue-400 border-2 border-blue-500/30 transition text-xs font-bold flex-shrink-0">
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/40 text-blue-400 transition"
+                        title="Scan QR">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9V5a2 2 0 012-2h4M3 15v4a2 2 0 002 2h4m10-16h-4a2 2 0 00-2 2v4m6 6v4a2 2 0 01-2 2h-4"/>
                         </svg>
-                        Scan
                     </button>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Enter REG, EMP, SHOP, or Username</p>
             </div>
-            
             <div>
                 <label class="block text-gray-400 text-sm mb-2 font-bold">Amount (MET)</label>
                 <input type="number" name="amount" required min="1" max="{{ coins }}"
+                    placeholder="How much to send?"
                     class="w-full bg-theme-black-surface border-2 border-theme-black-border rounded-xl py-3 px-4 text-white font-mono focus:outline-none focus:border-theme-yellow transition">
                 <p class="text-xs text-theme-yellow mt-1 font-bold">Available: {{ coins }} MET</p>
             </div>
-            
             <div>
-                <label class="block text-gray-400 text-sm mb-2 font-bold">Purpose (Optional)</label>
-                <input type="text" name="purpose" 
-                    placeholder="e.g., Reward, Gift, Prize"
+                <label class="block text-gray-400 text-sm mb-2 font-bold">Remarks</label>
+                <input type="text" name="purpose"
+                    placeholder="e.g. Reward, Gift, Prize"
                     class="w-full bg-theme-black-surface border-2 border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
             </div>
-            
             <button type="submit"
                 class="w-full bg-gradient-yellow hover:opacity-90 text-black font-bold py-4 rounded-xl transition transform hover:scale-[1.02] shadow-[0_0_20px_rgba(212,160,23,0.3)] flex items-center justify-center gap-2">
-                Send MET
+                Pay
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                 </svg>

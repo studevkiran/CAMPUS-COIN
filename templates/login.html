@@ -39,43 +39,30 @@
         {% else %}
 
         <!-- Role Selection -->
-        <div class="mb-6">
-            <label class="block text-gray-400 text-xs font-bold mb-3 uppercase tracking-wider text-center">Select
-                Role</label>
-            <div class="flex flex-wrap justify-center gap-2" id="role-selector">
+        <div class="mb-5">
+            <label class="block text-gray-400 text-xs font-bold mb-3 uppercase tracking-wider text-center">Select Role</label>
+            <div class="flex flex-nowrap justify-center gap-1.5" id="role-selector">
                 <button onclick="setRole('bank')"
-                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="bank">Blockchain Centre</button>
                 <button onclick="setRole('lecturer')"
-                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="lecturer">Faculty</button>
                 <button onclick="setRole('student')"
-                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="student">Student</button>
                 <button onclick="setRole('merchant')"
-                    class="role-btn px-4 py-2 rounded-full text-xs font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition"
+                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="merchant">Merchant</button>
             </div>
         </div>
 
-        <!-- User Selection Dropdown -->
-        <div class="mb-6 relative transition-all duration-300" id="user-select-container">
-            <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Select User</label>
-            <select id="user-select" onchange="autoFillLogin()"
-                class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white appearance-none focus:outline-none focus:border-theme-yellow transition cursor-pointer">
-                <option value="" disabled selected>-- Choose a User --</option>
-            </select>
-            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 mt-6">
-                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                </svg>
+        <!-- User Chips (click to select) -->
+        <div class="mb-5">
+            <label class="block text-gray-400 text-xs font-bold mb-2 uppercase tracking-wider">Select User</label>
+            <div id="user-chips" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
+                <!-- chips populated by JS -->
             </div>
-            <p class="text-xs text-green-400 mt-2 flex items-center gap-1">
-                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                </svg>
-                Username & password will auto-fill
-            </p>
         </div>
 
         <!-- Actual Login Form (Auto-filled) -->
@@ -161,7 +148,7 @@
             };
 
             function setRole(role) {
-                // Highlight active button
+                // Highlight active role button
                 document.querySelectorAll('.role-btn').forEach(btn => {
                     btn.classList.remove('bg-theme-yellow', 'text-black', 'border-transparent');
                     btn.classList.add('text-theme-yellow', 'border-gray-600');
@@ -171,44 +158,38 @@
                     }
                 });
 
-                // Populate Dropdown with subcategories
-                const select = document.getElementById('user-select');
-                select.innerHTML = '<option value="" disabled selected>-- Choose User --</option>';
-
+                // Render user chips
+                const container = document.getElementById('user-chips');
+                container.innerHTML = '';
                 users[role].forEach(user => {
-                    const option = document.createElement('option');
-                    
-                    // Check if this is a section header
-                    if (user.startsWith('---')) {
-                        option.value = '';
-                        option.textContent = user.replace(/---/g, '').trim();
-                        option.disabled = true;
-                        option.style.fontWeight = 'bold';
-                        option.style.color = '#D4A017'; // Gold color for headers
-                        option.style.backgroundColor = '#1A1A1A';
-                    } else {
-                        option.value = user;
-                        option.textContent = '  ' + user; // Indent regular users
-                    }
-                    
-                    select.appendChild(option);
+                    if (user.startsWith('---')) return;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = user;
+                    btn.className = 'user-chip px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 text-gray-300 hover:border-theme-yellow hover:text-theme-yellow hover:bg-theme-yellow/10 transition cursor-pointer';
+                    btn.onclick = () => selectUser(user, btn);
+                    container.appendChild(btn);
                 });
             }
 
-            function autoFillLogin() {
-                const username = document.getElementById('user-select').value;
+            function selectUser(username, chipEl) {
+                // Deselect all chips
+                document.querySelectorAll('.user-chip').forEach(c => {
+                    c.classList.remove('bg-theme-yellow', 'text-black', 'border-transparent');
+                    c.classList.add('border-gray-700', 'text-gray-300');
+                });
+                // Highlight selected chip
+                chipEl.classList.remove('border-gray-700', 'text-gray-300');
+                chipEl.classList.add('bg-theme-yellow', 'text-black', 'border-transparent');
+
                 const password = passwords[username] || '123456';
-                
-                // Auto-fill both username and password
                 document.getElementById('username').value = username;
                 document.getElementById('password').value = password;
-                
-                // Show visual feedback
-                const passwordField = document.getElementById('password');
-                passwordField.classList.add('border-green-500');
-                setTimeout(() => {
-                    passwordField.classList.remove('border-green-500');
-                }, 1000);
+
+                // Brief green flash on password field
+                const pw = document.getElementById('password');
+                pw.classList.add('border-green-500');
+                setTimeout(() => pw.classList.remove('border-green-500'), 800);
             }
 
             // Default select Student
