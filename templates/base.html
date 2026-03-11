@@ -307,21 +307,56 @@
         </div>
 
         <div class="max-w-6xl mx-auto">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            <div class="mb-8 flex flex-col gap-2">
-                {% for category, message in messages %}
-                <div
-                    class="glass-panel p-4 rounded-xl border-l-4 {% if category == 'success' %}border-green-500 text-green-400{% elif category == 'danger' %}border-red-500 text-red-400{% else %}border-blue-500 text-blue-400{% endif %}">
-                    {{ message }}
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-            {% endwith %}
-
             {% block content %}{% endblock %}
         </div>
+
+        <!-- Toast container -->
+        <div id="toast-container" class="fixed top-20 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <script>
+        (function(){
+            var toasts = [
+                {% for category, message in messages %}
+                { cat: {{ category|tojson }}, msg: {{ message|tojson }} }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ];
+            function showToasts(){
+                var container = document.getElementById('toast-container');
+                toasts.forEach(function(t, i){
+                    var colors = t.cat === 'success' ? 'border-green-500 text-green-300'
+                               : t.cat === 'danger'  ? 'border-red-500 text-red-300'
+                               : 'border-blue-400 text-blue-300';
+                    var el = document.createElement('div');
+                    el.className = 'pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border-l-4 shadow-2xl text-sm font-medium transition-all duration-500 opacity-0 translate-x-4 ' + colors;
+                    el.style.background = 'rgba(10,10,10,0.92)';
+                    el.style.backdropFilter = 'blur(12px)';
+                    el.style.maxWidth = '320px';
+                    el.innerHTML = '<span class="flex-1">' + t.msg + '</span><button onclick="this.parentElement.remove()" class="opacity-50 hover:opacity-100 text-base leading-none mt-0.5">&times;</button>';
+                    container.appendChild(el);
+                    // Animate in
+                    requestAnimationFrame(function(){
+                        requestAnimationFrame(function(){
+                            el.classList.remove('opacity-0','translate-x-4');
+                        });
+                    });
+                    // Auto dismiss after 3.5s
+                    setTimeout(function(){
+                        el.classList.add('opacity-0','translate-x-4');
+                        setTimeout(function(){ el.remove(); }, 500);
+                    }, 3500 + i * 300);
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', showToasts);
+            } else {
+                showToasts();
+            }
+        })();
+        </script>
+        {% endif %}
+        {% endwith %}
     </main>
 
     <!-- Minimal Footer -->
