@@ -203,114 +203,292 @@
 
     <!-- BLOCKCHAIN LEDGER -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-indigo-500 mt-6">
-        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            Complete Blockchain Ledger
-        </h3>
-        
-        <div class="mb-4 flex items-center justify-between">
-            <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                Complete Blockchain Ledger
+            </h3>
+            <span class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</span>
         </div>
+
+        <!-- JSON data bridge -->
+        <script id="fbBankData" type="application/json">{{ blockchain | tojson }}</script>
+
+        <style>
+        .bk-scene{perspective:3000px;width:100%}
+        .bk-wrap{display:flex;align-items:stretch;position:relative;border-radius:6px 8px 8px 6px;filter:drop-shadow(0 28px 50px rgba(0,0,0,.72)) drop-shadow(0 6px 14px rgba(0,0,0,.45));transform:rotateX(1.5deg);transform-style:preserve-3d}
+        .bk-pg{flex:1;min-height:500px;background:#faf7ee;color:#1c1c28;padding:20px 20px 42px;position:relative;overflow:hidden}
+        .bk-pg-l{border-radius:6px 0 0 6px;background:linear-gradient(96deg,#e6e1ce 0%,#f4f1e5 9%,#faf7ee 100%);box-shadow:inset -14px 0 28px rgba(0,0,0,.11),inset 2px 0 4px rgba(0,0,0,.04)}
+        .bk-pg-r{border-radius:0 8px 8px 0;background:linear-gradient(264deg,#e6e1ce 0%,#f4f1e5 9%,#faf7ee 100%);box-shadow:inset 14px 0 28px rgba(0,0,0,.11),inset -2px 0 4px rgba(0,0,0,.04);transform-style:preserve-3d}
+        .bk-pg::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(transparent 0,transparent 36px,rgba(110,120,180,.10) 36px,rgba(110,120,180,.10) 37px);background-position:0 68px;pointer-events:none;z-index:0}
+        .bk-pg-l::after{content:'';position:absolute;top:0;bottom:0;left:32px;width:1px;background:rgba(200,65,65,.15);pointer-events:none;z-index:1}
+        .bk-spine{width:30px;flex-shrink:0;position:relative;z-index:10;background:linear-gradient(180deg,#7a4a1e 0%,#5c3010 10%,#8a5828 22%,#4a2600 38%,#6a3800 50%,#4a2600 62%,#8a5828 78%,#5c3010 90%,#7a4a1e 100%);box-shadow:4px 0 14px rgba(0,0,0,.55),-4px 0 14px rgba(0,0,0,.55),inset 3px 0 7px rgba(255,255,255,.07),inset -3px 0 7px rgba(0,0,0,.35)}
+        .bk-spine::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:linear-gradient(180deg,transparent,rgba(255,255,255,.12) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.12) 70%,transparent)}
+        .bk-tbl{width:100%;border-collapse:collapse;position:relative;z-index:2;font-family:Georgia,serif}
+        .bk-tbl thead th{font-size:8px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;color:#5a4830;border-bottom:2px solid #c4a870;padding:5px 7px 7px;white-space:nowrap;background:transparent}
+        .bk-tbl tbody td{font-size:11px;padding:6px 7px;border-bottom:1px dotted rgba(180,155,100,.25);vertical-align:middle;color:#1c1c28}
+        .bk-tbl tbody tr:hover td{background:rgba(200,180,130,.09)}
+        .bk-rn{color:#a09060;font-size:9px;font-style:italic;text-align:right;min-width:20px}
+        .bk-blk{color:#2a4a7a;font-family:'Courier New',monospace;font-size:10px;white-space:nowrap}
+        .bk-bdg{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;font-weight:bold;padding:2px 6px;border-radius:3px;font-family:'Courier New',monospace;letter-spacing:.03em;white-space:nowrap}
+        .bd-mint{background:#fef3c7;color:#78350f;border:1px solid #fbbf24}
+        .bd-buy {background:#dbeafe;color:#1e3a8a;border:1px solid #60a5fa}
+        .bd-rew {background:#ede9fe;color:#5b21b6;border:1px solid #a78bfa}
+        .bd-set {background:#ffedd5;color:#7c2d12;border:1px solid #fb923c}
+        .bd-xfr {background:#dcfce7;color:#14532d;border:1px solid #4ade80}
+        .bk-party{font-size:11px;font-weight:600;max-width:88px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .bk-amt{font-family:'Courier New',monospace;font-size:12px;font-weight:bold;white-space:nowrap}
+        .ac-cr{color:#166534}.ac-dr{color:#991b1b}.ac-ne{color:#374151}
+        .bk-det{font-size:10px;color:#4a4a5a;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .bk-dt {font-size:10px;color:#5a5060;white-space:nowrap;font-family:'Courier New',monospace}
+        .bk-foot{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-family:Georgia,serif;font-size:9px;color:#a09060;font-style:italic;z-index:3}
+        .bk-phdr{display:flex;justify-content:space-between;font-family:Georgia,serif;font-size:7.5px;color:#a09060;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid #d4c080;position:relative;z-index:2}
+        .bk-turn{position:absolute;inset:0;border-radius:0 8px 8px 0;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;z-index:20;display:none}
+        .bk-turn.on{display:block}
+        .bk-tf,.bk-tb{position:absolute;inset:0;backface-visibility:hidden;border-radius:0 8px 8px 0;background:linear-gradient(264deg,#e6e1ce 0%,#f4f1e5 9%,#faf7ee 100%)}
+        .bk-tb{transform:rotateY(180deg);box-shadow:inset -14px 0 28px rgba(0,0,0,.1)}
+        .bk-turn.fwd{animation:bkFwd .52s cubic-bezier(.645,.045,.355,1) forwards}
+        .bk-turn.bwd{animation:bkBwd .52s cubic-bezier(.645,.045,.355,1) forwards}
+        @keyframes bkFwd{0%{transform:rotateY(0);box-shadow:-6px 0 18px rgba(0,0,0,.22)}45%{box-shadow:-26px 0 46px rgba(0,0,0,.44)}100%{transform:rotateY(-180deg);box-shadow:none}}
+        @keyframes bkBwd{0%{transform:rotateY(-180deg);box-shadow:none}100%{transform:rotateY(0);box-shadow:-6px 0 18px rgba(0,0,0,.22)}}
+        .bk-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+        .bk-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:8px;color:#d4c8a0;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.03em}
+        .bk-btn:hover:not(:disabled){background:rgba(255,255,255,.09);border-color:rgba(212,160,23,.4);color:#f5e0a0}
+        .bk-btn:disabled{opacity:.3;cursor:default}
+        .bk-ifo{font-family:Georgia,serif;font-size:12px;color:#a09060;font-style:italic;min-width:180px;text-align:center}
+        .bk-ico{width:9px;height:9px;flex-shrink:0;stroke-width:2}
+        .bk-nil{text-align:center;padding:60px 0;color:#8a7a50;font-family:Georgia,serif;font-style:italic}
+        </style>
+
+        <!-- Open-book ledger -->
+        <div class="bk-scene">
+          <div class="bk-wrap">
+
+            <!-- LEFT PAGE: # · Block · Type · From · To -->
+            <div class="bk-pg bk-pg-l">
+              <div class="bk-phdr">
+                <span>Blockchain Centre &mdash; MET Ledger</span>
+                <span id="bkHdrDate"></span>
+              </div>
+              <table class="bk-tbl">
+                <thead><tr>
+                  <th class="bk-rn">#</th>
+                  <th>Blk</th>
+                  <th>Type</th>
+                  <th>From</th>
+                  <th>To</th>
+                </tr></thead>
+                <tbody id="bkLB"></tbody>
+              </table>
+              <div class="bk-foot" id="bkLP">&mdash;&thinsp;1&thinsp;&mdash;</div>
+            </div>
+
+            <!-- SPINE (book binding) -->
+            <div class="bk-spine"></div>
+
+            <!-- RIGHT PAGE: Amount · Details · Date -->
+            <div class="bk-pg bk-pg-r">
+              <div class="bk-phdr">
+                <span>Transactions</span>
+                <span id="bkRH"></span>
+              </div>
+              <table class="bk-tbl">
+                <thead><tr>
+                  <th>Amount</th>
+                  <th>Details</th>
+                  <th>Date</th>
+                </tr></thead>
+                <tbody id="bkRB"></tbody>
+              </table>
+              <div class="bk-foot" id="bkRP">&mdash;&thinsp;2&thinsp;&mdash;</div>
+              <!-- 3-D page-turn layer -->
+              <div class="bk-turn" id="bkTurn">
+                <div class="bk-tf"></div>
+                <div class="bk-tb"></div>
+              </div>
+            </div>
+
+          </div><!-- /bk-wrap -->
+
+          <div class="bk-nav">
+            <button class="bk-btn" id="bkPrev" onclick="bkFlip(-1)">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              Previous
+            </button>
+            <span class="bk-ifo" id="bkIfo">&mdash;</span>
+            <button class="bk-btn" id="bkNext" onclick="bkFlip(1)">
+              Next
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div><!-- /bk-scene -->
         
-        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
-                    <tr class="text-gray-400">
-                        <th class="pb-3 px-3">Block #</th>
-                        <th class="pb-3 px-3">Type</th>
-                        <th class="pb-3 px-3">From</th>
-                        <th class="pb-3 px-3">To</th>
-                        <th class="pb-3 px-3">Amount</th>
-                        <th class="pb-3 px-3">Details</th>
-                        <th class="pb-3 px-3">Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% for block in blockchain %}
-                    {% for tx in block.transactions %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ block.index }}</td>
-                        <td class="py-3 px-3">
-                            {% if tx.get('type') == 'TOPUP_PURCHASE' %}
-                            <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
-                            {% elif tx.get('type') == 'LECTURER_REWARD' %}
-                            <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
-                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
-                            <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
-                            {% else %}
-                            <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
-                            {% if 'Mining Reward' in tx['from'] %}
-                            <span class="text-purple-400">⛏️ Mining Reward</span>
-                            {% else %}
-                            {{ tx['from'] }}
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
-                        <td class="py-3 px-3 font-mono font-bold">
-                            {% if 'Blockchain Centre' in tx['from'] or 'MINT' in tx['from'] %}
-                            {# Outgoing from bank - show as negative (debit) #}
-                            <span class="text-red-400">-{{ tx.amount }} MET</span>
-                            {% elif 'Blockchain Centre' in tx.to %}
-                            {# Incoming to bank - show as positive (credit) #}
-                            <span class="text-green-400">+{{ tx.amount }} MET</span>
-                            {% else %}
-                            {# Transaction between other parties - show neutral #}
-                            <span class="text-gray-400">{{ tx.amount }} MET</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('payment_id') %}
-                            Payment: {{ tx.payment_id[:20] }}...
-                            {% elif tx.get('type') == 'SETTLEMENT' %}
-                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
-                            {% elif tx.get('reason') %}
-                            {{ tx.reason }}
-                            {% elif tx.get('purpose') %}
-                            {{ tx.purpose }}
-                            {% else %}
-                            P2P Transfer
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-3 text-xs text-gray-500">
-                            {% if tx.get('timestamp') %}
-                            {{ (tx.timestamp | int) | format_timestamp }}
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% endfor %}
-                    
-                    {% if smart_contract.total_transactions == 0 %}
-                    <tr>
-                        <td colspan="7" class="py-8 text-center text-gray-500">
-                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                            </svg>
-                            <p>No transactions yet. Start by minting coins or approving student purchases.</p>
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
-            <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
-            <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
-            <p class="text-xs text-gray-500">✓ Each block contains hash of previous block (immutable chain)</p>
-            <p class="text-xs text-gray-500">✓ Proof-of-Work consensus ensures data integrity</p>
+        <div class="mt-4 p-3 bg-black/20 rounded-xl border border-white/5">
+            <p class="text-xs text-gray-500">
+                <svg class="w-3 h-3 inline mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                SHA-256 secured &nbsp;&middot;&nbsp;
+                <svg class="w-3 h-3 inline mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                Immutable chain &nbsp;&middot;&nbsp;
+                <svg class="w-3 h-3 inline mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                Proof-of-Work consensus
+            </p>
         </div>
     </div>
 </div>
+
+<script>
+(function(){
+    /* ── SVG icons (no emojis) ─────────────────────────── */
+    function txIcon(type) {
+        const t = (type||'').toUpperCase();
+        const a = 'class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+        if (t.includes('MINT'))
+            return `<svg ${a}><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 010 3h-4"/></svg>`;
+        if (t.includes('PURCHASE'))
+            return `<svg ${a}><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h3"/></svg>`;
+        if (t.includes('REWARD'))
+            return `<svg ${a}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+        if (t.includes('SETTLEMENT'))
+            return `<svg ${a}><path d="M16 3l3 3-3 3M8 21l-3-3 3-3M21 6H10a4 4 0 000 8h4a4 4 0 010 8H3"/></svg>`;
+        return `<svg ${a}><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>`;
+    }
+    function txBadge(type) {
+        const t = (type||'').toUpperCase();
+        if (t.includes('MINT'))       return ['bd-mint', 'MINT'];
+        if (t.includes('PURCHASE'))   return ['bd-buy',  'PURCHASE'];
+        if (t.includes('REWARD'))     return ['bd-rew',  'REWARD'];
+        if (t.includes('SETTLEMENT')) return ['bd-set',  'SETTLE'];
+        return                               ['bd-xfr',  'TRANSFER'];
+    }
+
+    /* ── Paper-rustle sound ────────────────────────────── */
+    function pageSound() {
+        try {
+            const ctx = new (window.AudioContext||window.webkitAudioContext)();
+            const dur = 0.24, sr = ctx.sampleRate;
+            const buf = ctx.createBuffer(1, sr*dur, sr);
+            const d   = buf.getChannelData(0);
+            for (let i=0;i<d.length;i++) {
+                const t = i/sr;
+                const env = Math.pow(Math.sin(Math.PI*t/dur),.3)*Math.exp(-t*13);
+                d[i] = (Math.random()*2-1)*env*.38;
+            }
+            const src=ctx.createBufferSource(); src.buffer=buf;
+            const flt=ctx.createBiquadFilter();
+            flt.type='bandpass'; flt.frequency.value=3000; flt.Q.value=.7;
+            const g=ctx.createGain();
+            g.gain.setValueAtTime(.55,ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+            src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+            src.start(); src.stop(ctx.currentTime+dur);
+        } catch(e) {}
+    }
+
+    /* ── Parse blockchain JSON ─────────────────────────── */
+    const raw = document.getElementById('fbBankData');
+    if (!raw) return;
+    let txs = [];
+    try {
+        const blocks = JSON.parse(raw.textContent.trim()) || [];
+        for (const bl of blocks) {
+            for (const tx of (bl.transactions||[])) {
+                const ts = tx.timestamp
+                    ? new Date(tx.timestamp*1000).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})
+                    : '—';
+                const det = tx.payment_id ? 'Payment'
+                    : (tx.reason||tx.purpose
+                      ||(tx.type==='SETTLEMENT'?(tx.notes||'Settlement')
+                      :((tx.type||'').includes('REWARD')?'Reward':'P2P Transfer')));
+                txs.push({
+                    block:bl.index, type:tx.type||'TRANSFER',
+                    from:tx.from||'', to:tx.to||'',
+                    amount:tx.amount, ts, det:String(det||'').substring(0,30)
+                });
+            }
+        }
+        txs.reverse();
+    } catch(e) { console.error('bkData',e); }
+
+    const ROWS  = 8;
+    let sp      = 0;
+    let busy    = false;
+    const total = Math.max(1, Math.ceil(txs.length/ROWS));
+
+    /* ── Render rows ───────────────────────────────────── */
+    function leftRows(chunk, offset) {
+        if (!chunk.length)
+            return `<tr><td colspan="5" class="bk-nil">No transactions recorded</td></tr>`;
+        return chunk.map((tx,i) => {
+            const [cls,lbl] = txBadge(tx.type);
+            const from = (tx.from||'').includes('Mining') ? 'System (Mining)' : (tx.from||'—');
+            const fSh  = from.length>13  ? from.substring(0,13)+'…'  : from;
+            const tSh  = (tx.to||'').length>13 ? tx.to.substring(0,13)+'…' : (tx.to||'—');
+            return `<tr>
+              <td class="bk-rn">${offset+i+1}</td>
+              <td class="bk-blk">#${tx.block}</td>
+              <td><span class="bk-bdg ${cls}">${txIcon(tx.type)}${lbl}</span></td>
+              <td title="${from}"><span class="bk-party">${fSh}</span></td>
+              <td title="${tx.to||''}"><span class="bk-party">${tSh}</span></td>
+            </tr>`;
+        }).join('');
+    }
+    function rightRows(chunk) {
+        if (!chunk.length) return '';
+        return chunk.map(tx => {
+            const toBC   = (tx.to  ||'').includes('Blockchain Centre');
+            const fromBC = (tx.from||'').includes('Blockchain Centre')||tx.from==='MINT';
+            const [ac,sg] = toBC?['ac-cr','+']:fromBC?['ac-dr','−']:['ac-ne',''];
+            return `<tr>
+              <td class="bk-amt ${ac}">${sg}${tx.amount} MET</td>
+              <td class="bk-det" title="${tx.det}">${tx.det}</td>
+              <td class="bk-dt">${tx.ts}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    /* ── Fill spread ───────────────────────────────────── */
+    function fill(n) {
+        const start = n*ROWS;
+        const chunk = txs.slice(start, start+ROWS);
+        document.getElementById('bkLB').innerHTML = leftRows(chunk, start);
+        document.getElementById('bkRB').innerHTML = rightRows(chunk);
+        const p1=n*2+1, p2=n*2+2;
+        document.getElementById('bkLP').innerHTML = `&mdash;&thinsp;${p1}&thinsp;&mdash;`;
+        document.getElementById('bkRP').innerHTML = `&mdash;&thinsp;${p2}&thinsp;&mdash;`;
+        const f=start+1, t2=Math.min(start+ROWS,txs.length);
+        document.getElementById('bkRH').textContent = txs.length ? `${f}–${t2}` : '';
+        document.getElementById('bkIfo').innerHTML  = txs.length===0
+            ? 'No entries yet'
+            : `Spread ${n+1}&thinsp;/&thinsp;${total} &nbsp;&middot;&nbsp; Entries ${f}&ndash;${t2} of ${txs.length}`;
+        document.getElementById('bkPrev').disabled = n===0;
+        document.getElementById('bkNext').disabled = n>=total-1;
+    }
+
+    /* ── Flip ──────────────────────────────────────────── */
+    window.bkFlip = function(dir) {
+        if (busy) return;
+        const nxt = sp+dir;
+        if (nxt<0||nxt>=total) return;
+        busy = true;
+        pageSound();
+        const turn = document.getElementById('bkTurn');
+        turn.className = 'bk-turn on '+(dir>0?'fwd':'bwd');
+        sp = nxt;
+        fill(sp);
+        function done() { turn.className='bk-turn'; busy=false; }
+        turn.addEventListener('animationend', function h(){ turn.removeEventListener('animationend',h); done(); });
+        setTimeout(done, 700);
+    };
+
+    /* ── Init ──────────────────────────────────────────── */
+    const now = new Date();
+    document.getElementById('bkHdrDate').textContent =
+        now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    fill(0);
+})();
+</script>
 
 <!-- MINT COINS TAB -->
 <div id="content-mint" class="tab-content hidden">

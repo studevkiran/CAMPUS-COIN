@@ -28,6 +28,17 @@ class Block:
             self.hash = self.calculate_hash()
         print(f"Block Mined: {self.hash}")
 
+    def to_dict(self):
+        """Return a plain JSON-serialisable dict for this block."""
+        return {
+            "index":         self.index,
+            "timestamp":     self.timestamp,
+            "transactions":  self.transactions,
+            "previous_hash": self.previous_hash,
+            "nonce":         self.nonce,
+            "hash":          self.hash,
+        }
+
 class Blockchain:
     def __init__(self, db=None):
         self.db = db  # Database connection for persistence

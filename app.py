@@ -594,6 +594,28 @@ def student_dashboard():
 
 @main.route('/bank', methods=['GET', 'POST'])
 @login_required
+def serialize_chain(chain):
+    """Convert a list of Block objects to JSON-serialisable dicts."""
+    if not chain:
+        return []
+    out = []
+    for b in chain:
+        if hasattr(b, 'to_dict'):
+            out.append(b.to_dict())
+        elif isinstance(b, dict):
+            out.append(b)
+        else:
+            out.append({
+                "index":         getattr(b, 'index', 0),
+                "timestamp":     getattr(b, 'timestamp', 0),
+                "transactions":  getattr(b, 'transactions', []),
+                "previous_hash": getattr(b, 'previous_hash', ''),
+                "nonce":         getattr(b, 'nonce', 0),
+                "hash":          getattr(b, 'hash', ''),
+            })
+    return out
+
+
 def bank_dashboard():
     if current_user.role != 'bank':
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
@@ -690,7 +712,7 @@ def bank_dashboard():
         return render_template(
             'bank_dashboard.html',
             name=current_user.username,
-            blockchain=blockchain.chain,
+            blockchain=serialize_chain(blockchain.chain),
             pending_users=pending_users,
             pending_requests=pending_requests,
             pending_settlements=pending_settlements,
