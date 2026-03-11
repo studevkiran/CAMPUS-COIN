@@ -277,8 +277,6 @@
                   <th class="bk-rn">#</th>
                   <th>Blk</th>
                   <th>Type</th>
-                  <th>From</th>
-                  <th>To</th>
                 </tr></thead>
                 <tbody id="bkLB"></tbody>
               </table>
@@ -296,6 +294,8 @@
               </div>
               <table class="bk-tbl">
                 <thead><tr>
+                  <th>From</th>
+                  <th>To</th>
                   <th>Amount</th>
                   <th>Details</th>
                   <th>Date</th>
@@ -419,18 +419,13 @@
     /* ── Render rows ───────────────────────────────────── */
     function leftRows(chunk, offset) {
         if (!chunk.length)
-            return `<tr><td colspan="5" class="bk-nil">No transactions recorded</td></tr>`;
+            return `<tr><td colspan="3" class="bk-nil">No transactions recorded</td></tr>`;
         return chunk.map((tx,i) => {
             const [cls,lbl] = txBadge(tx.type);
-            const from = (tx.from||'').includes('Mining') ? 'System (Mining)' : (tx.from||'—');
-            const fSh  = from.length>13  ? from.substring(0,13)+'…'  : from;
-            const tSh  = (tx.to||'').length>13 ? tx.to.substring(0,13)+'…' : (tx.to||'—');
             return `<tr>
               <td class="bk-rn">${offset+i+1}</td>
               <td class="bk-blk">#${tx.block}</td>
               <td><span class="bk-bdg ${cls}">${txIcon(tx.type)}${lbl}</span></td>
-              <td title="${from}"><span class="bk-party">${fSh}</span></td>
-              <td title="${tx.to||''}"><span class="bk-party">${tSh}</span></td>
             </tr>`;
         }).join('');
     }
@@ -440,7 +435,11 @@
             const toBC   = (tx.to  ||'').includes('Blockchain Centre');
             const fromBC = (tx.from||'').includes('Blockchain Centre')||tx.from==='MINT';
             const [ac,sg] = toBC?['ac-cr','+']:fromBC?['ac-dr','−']:['ac-ne',''];
+            const from = (tx.from||'').includes('Mining') ? 'System (Mining)' : (tx.from||'—');
+            const to   = tx.to || '—';
             return `<tr>
+              <td class="bk-party" title="${from}">${from}</td>
+              <td class="bk-party" title="${to}">${to}</td>
               <td class="bk-amt ${ac}">${sg}${tx.amount} MET</td>
               <td class="bk-det" title="${tx.det}">${tx.det}</td>
               <td class="bk-dt">${tx.ts}</td>
