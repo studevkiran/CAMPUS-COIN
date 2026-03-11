@@ -12,10 +12,8 @@
         <p class="text-gray-500 text-sm mt-1">Status: <span class="text-green-400 font-bold">● Operational</span></p>
     </div>
     <div class="sm:text-right">
-        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-900/30 border border-green-500/30 text-green-400 text-xs font-bold">
-            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-            Blockchain Active
-        </span>
+        <div class="text-xs text-gray-600 uppercase">Your Reserve</div>
+        <div class="text-2xl font-mono font-bold text-theme-yellow">{{ smart_contract.bank_reserve }} MET</div>
     </div>
 </div>
 
@@ -203,49 +201,108 @@
         </div>
     </div>
 
-    <!-- BLOCKCHAIN LEDGER – Flipbook -->
+    <!-- BLOCKCHAIN LEDGER -->
     <div class="glass-panel p-6 rounded-2xl border-t-2 border-indigo-500 mt-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <h3 class="text-xl font-bold flex items-center gap-2">
-                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
-                Complete Blockchain Ledger
-            </h3>
-            <span class="text-xs text-gray-400 bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 rounded-full">
-                {{ smart_contract.total_transactions }} transactions · {{ smart_contract.blockchain_height }} blocks
-            </span>
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            Complete Blockchain Ledger
+        </h3>
+        
+        <div class="mb-4 flex items-center justify-between">
+            <p class="text-sm text-gray-400">Showing all {{ smart_contract.total_transactions }} transactions across {{ smart_contract.blockchain_height }} blocks</p>
         </div>
-
-        <!-- Blockchain data serialised safely via tojson -->
-        <script id="fbBankData" type="application/json">{{ blockchain | tojson }}</script>
-
-        <!-- Flipbook mount point -->
-        <div id="bankFlipbook" class="flipbook-scene">
-            <div class="flipbook-wrapper" id="bankFbWrapper">
-                <!-- Spine -->
-                <div class="flipbook-spine"></div>
-                <!-- Left page: Ledger (first half) -->
-                <div class="flipbook-page-left" id="bankFbLeft">
-                    <div class="flipbook-lines"></div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Ledger</p>
-                        <span id="bankFbTotal" style="font-size:9px;color:#444;"></span>
-                    </div>
-                    <div id="bankFbLeftRows" style="overflow-y:auto;max-height:520px;"></div>
-                </div>
-                <!-- Right page: continuation -->
-                <div class="flipbook-page-right" id="bankFbRight">
-                    <div class="flipbook-lines"></div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Transactions</p>
-                        <span style="font-size:9px;color:#444;" id="bankFbCont">continued →</span>
-                    </div>
-                    <div id="bankFbRightRows" style="overflow-y:auto;max-height:520px;"></div>
-                </div>
-            </div>
+        
+        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="sticky top-0 bg-theme-black-surface border-b border-theme-black-border">
+                    <tr class="text-gray-400">
+                        <th class="pb-3 px-3">Block #</th>
+                        <th class="pb-3 px-3">Type</th>
+                        <th class="pb-3 px-3">From</th>
+                        <th class="pb-3 px-3">To</th>
+                        <th class="pb-3 px-3">Amount</th>
+                        <th class="pb-3 px-3">Details</th>
+                        <th class="pb-3 px-3">Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme-black-border">
+                    {% for block in blockchain %}
+                    {% for tx in block.transactions %}
+                    <tr class="group hover:bg-white/5 transition">
+                        <td class="py-3 px-3 text-indigo-400 font-mono text-xs">{{ block.index }}</td>
+                        <td class="py-3 px-3">
+                            {% if tx.get('type') == 'TOPUP_PURCHASE' %}
+                            <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">PURCHASE</span>
+                            {% elif tx.get('type') == 'LECTURER_REWARD' %}
+                            <span class="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs font-bold">REWARD</span>
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="px-2 py-1 bg-orange-500/20 text-orange-400 rounded text-xs font-bold">SETTLEMENT</span>
+                            {% elif tx.get('type') == 'MINT_ALLOCATION' or tx.get('type') == 'MINT_TO_RESERVE' or tx['from'] == 'MINT' %}
+                            <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs font-bold">MINT</span>
+                            {% else %}
+                            <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">TRANSFER</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 font-bold {{ 'text-theme-yellow' if 'Blockchain' in tx['from'] or tx['from'] == 'MINT' else 'text-white' }}">
+                            {% if 'Mining Reward' in tx['from'] %}
+                            <span class="text-purple-400">⛏️ Mining Reward</span>
+                            {% else %}
+                            {{ tx['from'] }}
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-gray-300">{{ tx.to }}</td>
+                        <td class="py-3 px-3 font-mono font-bold">
+                            {% if 'Blockchain Centre' in tx['from'] or 'MINT' in tx['from'] %}
+                            {# Outgoing from bank - show as negative (debit) #}
+                            <span class="text-red-400">-{{ tx.amount }} MET</span>
+                            {% elif 'Blockchain Centre' in tx.to %}
+                            {# Incoming to bank - show as positive (credit) #}
+                            <span class="text-green-400">+{{ tx.amount }} MET</span>
+                            {% else %}
+                            {# Transaction between other parties - show neutral #}
+                            <span class="text-gray-400">{{ tx.amount }} MET</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-xs text-gray-500">
+                            {% if tx.get('payment_id') %}
+                            Payment: {{ tx.payment_id[:20] }}...
+                            {% elif tx.get('type') == 'SETTLEMENT' %}
+                            <span class="text-orange-400">{{ tx.get('notes', 'Merchant settlement - coins recycled') }}</span>
+                            {% elif tx.get('reason') %}
+                            {{ tx.reason }}
+                            {% elif tx.get('purpose') %}
+                            {{ tx.purpose }}
+                            {% else %}
+                            P2P Transfer
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-xs text-gray-500">
+                            {% if tx.get('timestamp') %}
+                            {{ (tx.timestamp | int) | format_timestamp }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                    
+                    {% if smart_contract.total_transactions == 0 %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-gray-500">
+                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                            <p>No transactions yet. Start by minting coins or approving student purchases.</p>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
         </div>
-
+        
         <div class="mt-4 p-4 bg-black/30 rounded-xl border border-theme-black-border">
             <p class="text-xs text-gray-400 mb-2"><span class="font-bold text-white">Blockchain Integrity:</span></p>
             <p class="text-xs text-gray-500">✓ All transactions are cryptographically secured with SHA-256 hashing</p>
@@ -254,83 +311,6 @@
         </div>
     </div>
 </div>
-
-<script>
-(function(){
-    const raw = document.getElementById('fbBankData');
-    if (!raw) return;
-    let txs = [];
-    try {
-        const blocks = JSON.parse(raw.textContent.trim()) || [];
-        for (const block of blocks) {
-            for (const tx of (block.transactions || [])) {
-                const ts = tx.timestamp
-                    ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
-                    : '';
-                txs.push({
-                    block:  block.index,
-                    type:   tx.type || 'TRANSFER',
-                    from:   tx.from || '',
-                    to:     tx.to   || '',
-                    amount: tx.amount,
-                    ts
-                });
-            }
-        }
-        txs.reverse(); // newest first
-    } catch(e) { txs = []; }
-
-    function typeColor(type) {
-        const t = (type||'').toUpperCase();
-        if (t.includes('MINT'))       return { text:'#EAB308', label:'MINT',     icon:'🪙' };
-        if (t.includes('PURCHASE'))   return { text:'#60A5FA', label:'PURCHASE', icon:'💳' };
-        if (t.includes('REWARD'))     return { text:'#C084FC', label:'REWARD',   icon:'🏆' };
-        if (t.includes('SETTLEMENT')) return { text:'#FB923C', label:'SETTLE',   icon:'🔄' };
-        return                               { text:'#4ADE80', label:'TRANSFER', icon:'⇄'  };
-    }
-
-    function renderRow(tx, idx) {
-        const c        = typeColor(tx.type);
-        const isIn     = (tx.to   || '').includes('Blockchain Centre');
-        const isOut    = (tx.from || '').includes('Blockchain Centre') || tx.from === 'MINT';
-        const amtColor = isIn ? '#4ADE80' : isOut ? '#F87171' : '#A1A1AA';
-        const amtSign  = isIn ? '+' : isOut ? '−' : '';
-        const fromTrim = (tx.from||'').length > 15 ? tx.from.substring(0,15)+'…' : (tx.from||'—');
-        const toTrim   = (tx.to  ||'').length > 15 ? tx.to.substring(0,15)  +'…' : (tx.to  ||'—');
-        return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
-          <span style="color:#2e2e2e;font-size:9px;min-width:22px;text-align:right;flex-shrink:0;">${idx}</span>
-          <span style="font-size:13px;flex-shrink:0;">${c.icon}</span>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:4px;margin-bottom:1px;">
-              <span style="font-size:9px;font-weight:800;color:${c.text};text-transform:uppercase;letter-spacing:0.04em;background:${c.text}1a;padding:1px 4px;border-radius:3px;">${c.label}</span>
-              <span style="font-size:9px;color:#383838;">Blk#${tx.block}</span>
-              ${tx.ts ? `<span style="font-size:9px;color:#2e2e2e;">${tx.ts}</span>` : ''}
-            </div>
-            <div style="font-size:10px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fromTrim}<span style="color:#2e2e2e;margin:0 3px;">→</span>${toTrim}</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:12px;font-weight:800;color:${amtColor};">${amtSign}${tx.amount}</div>
-            <div style="font-size:8px;color:#383838;">MET</div>
-          </div>
-        </div>`;
-    }
-
-    const leftEl  = document.getElementById('bankFbLeftRows');
-    const rightEl = document.getElementById('bankFbRightRows');
-
-    if (txs.length === 0) {
-        leftEl.innerHTML  = '<div style="padding:60px 0;text-align:center;color:#444;font-size:13px;">No transactions yet</div>';
-        rightEl.innerHTML = '';
-        return;
-    }
-
-    const half = Math.ceil(txs.length / 2);
-    leftEl.innerHTML  = txs.slice(0, half).map((tx, i) => renderRow(tx, i + 1)).join('');
-    rightEl.innerHTML = txs.slice(half).map((tx, i) => renderRow(tx, half + i + 1)).join('');
-    document.getElementById('bankFbTotal').textContent = `${txs.length} entries`;
-    if (txs.length <= half) document.getElementById('bankFbCont').textContent = '';
-})();
-</script>
 
 <!-- MINT COINS TAB -->
 <div id="content-mint" class="tab-content hidden">

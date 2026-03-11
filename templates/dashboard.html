@@ -218,118 +218,45 @@
         {% endif %}
     </div>
 
-    <!-- Transaction History – Flipbook -->
-    <div class="flex items-center justify-between mb-4">
-        <h3 class="text-xl font-bold flex items-center gap-2">
-            <svg class="w-5 h-5 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            Recent Activity
-        </h3>
-        <span class="text-xs text-gray-500 bg-white/5 px-3 py-1 rounded-full border border-white/10">Ledger</span>
-    </div>
-
-    <!-- Blockchain data serialised safely via tojson + current user name -->
-    <script id="fbStudentData" type="application/json">{{ blockchain | tojson }}</script>
-    <script>var _fbStudentName = {{ name | tojson }};</script>
-
-    <div id="studentFlipbook" class="flipbook-scene">
-        <div class="flipbook-wrapper" id="stuFbWrapper">
-            <div class="flipbook-spine"></div>
-            <!-- Left page: Activity (first half) -->
-            <div class="flipbook-page-left" id="stuFbLeft">
-                <div class="flipbook-lines"></div>
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                    <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Activity</p>
-                    <span id="stuFbTotal" style="font-size:9px;color:#444;"></span>
+    <!-- Transaction History -->
+    <h3 class="text-xl font-bold mb-6">Recent Activity</h3>
+    <div class="glass-panel rounded-2xl overflow-hidden p-1">
+        {% if blockchain|length > 1 %}
+        <div class="divide-y divide-theme-black-border">
+            {% for block in blockchain[::-1] %}
+            {% for tx in block.transactions %}
+            {% if tx.to == name or tx.from == name %}
+            <div class="p-4 flex items-center justify-between hover:bg-theme-black-surface transition">
+                <div class="flex items-center gap-4">
+                    <div
+                        class="w-10 h-10 rounded-full {% if tx.to == name %}bg-green-500/20 text-green-400{% else %}bg-red-500/20 text-red-400{% endif %} flex items-center justify-center font-bold text-lg">
+                        {% if tx.to == name %}↓{% else %}↑{% endif %}
+                    </div>
+                    <div>
+                        <p class="font-bold text-sm">{{ tx.type }}</p>
+                        <p class="text-xs text-gray-500">{{ 'From: ' + tx['from'] if tx.to == name else 'To: ' + tx.to
+                            }}</p>
+                    </div>
                 </div>
-                <div id="stuFbLeftRows" style="overflow-y:auto;max-height:520px;"></div>
-            </div>
-            <!-- Right page: continuation -->
-            <div class="flipbook-page-right" id="stuFbRight">
-                <div class="flipbook-lines"></div>
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                    <p class="text-xs text-gray-600 uppercase tracking-widest font-bold">Transactions</p>
-                    <span style="font-size:9px;color:#444;" id="stuFbCont">continued →</span>
+                <div class="text-right">
+                    <p class="font-bold {% if tx.to == name %}text-green-400{% else %}text-white{% endif %}">
+                        {% if tx.to == name %}+{% else %}-{% endif %}{{ tx.amount }} MET
+                    </p>
+                    <p class="text-[10px] text-gray-600 font-mono">Block #{{ block.index }}</p>
                 </div>
-                <div id="stuFbRightRows" style="overflow-y:auto;max-height:520px;"></div>
             </div>
+            {% endif %}
+            {% endfor %}
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="p-8 text-center text-gray-500">
+            <p>No transactions yet. Start being awesome to earn MET!</p>
+        </div>
+        {% endif %}
     </div>
 
 </div>
-
-<script>
-(function(){
-    const raw    = document.getElementById('fbStudentData');
-    const myName = (typeof _fbStudentName !== 'undefined') ? _fbStudentName : '';
-    if (!raw) return;
-    let txs = [];
-    try {
-        const blocks = JSON.parse(raw.textContent.trim()) || [];
-        for (const block of [...blocks].reverse()) {
-            for (const tx of (block.transactions || [])) {
-                const from = tx.from || '';
-                const to   = tx.to   || '';
-                if (from !== myName && to !== myName) continue;
-                const isIn = (to === myName);
-                const ts   = tx.timestamp
-                    ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
-                    : '';
-                txs.push({
-                    block:  block.index,
-                    type:   tx.type || 'TRANSFER',
-                    from, to, amount: tx.amount, isIn, ts
-                });
-            }
-        }
-    } catch(e) { txs = []; }
-
-    function renderRow(tx, idx) {
-        const isIn  = tx.isIn;
-        const color = isIn ? '#4ADE80' : '#F87171';
-        const bg    = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
-        const sign  = isIn ? '+' : '−';
-        const arrow = isIn ? '↓' : '↑';
-        const typeLabel = (tx.type||'').replace(/_/g,' ').substring(0,14);
-        const party = isIn
-            ? `From: ${ (tx.from||'').length>16 ? tx.from.substring(0,16)+'…' : (tx.from||'—') }`
-            : `To: ${   (tx.to  ||'').length>18 ? tx.to.substring(0,18)  +'…' : (tx.to  ||'—') }`;
-        return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
-          <span style="color:#2e2e2e;font-size:9px;min-width:22px;text-align:right;flex-shrink:0;">${idx}</span>
-          <span style="font-size:14px;flex-shrink:0;background:${bg};border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;color:${color};">${arrow}</span>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:4px;margin-bottom:1px;">
-              <span style="font-size:9px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.04em;background:${bg};padding:1px 4px;border-radius:3px;">${typeLabel}</span>
-              <span style="font-size:9px;color:#383838;">Blk#${tx.block}</span>
-              ${ tx.ts ? `<span style="font-size:9px;color:#2e2e2e;">${tx.ts}</span>` : '' }
-            </div>
-            <div style="font-size:10px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${party}</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div style="font-size:12px;font-weight:800;color:${color};">${sign}${tx.amount}</div>
-            <div style="font-size:8px;color:#383838;">MET</div>
-          </div>
-        </div>`;
-    }
-
-    const leftEl  = document.getElementById('stuFbLeftRows');
-    const rightEl = document.getElementById('stuFbRightRows');
-
-    if (txs.length === 0) {
-        leftEl.innerHTML  = '<div style="padding:60px 0;text-align:center;color:#555;font-size:13px;">No transactions yet.<br>Start being awesome to earn MET!</div>';
-        rightEl.innerHTML = '';
-        document.getElementById('stuFbCont').textContent = '';
-        return;
-    }
-
-    const half = Math.ceil(txs.length / 2);
-    leftEl.innerHTML  = txs.slice(0, half).map((tx, i) => renderRow(tx, i + 1)).join('');
-    rightEl.innerHTML = txs.slice(half).map((tx, i) => renderRow(tx, half + i + 1)).join('');
-    document.getElementById('stuFbTotal').textContent = `${txs.length} entries`;
-    if (txs.length <= half) document.getElementById('stuFbCont').textContent = '';
-})();
-</script>
 
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>

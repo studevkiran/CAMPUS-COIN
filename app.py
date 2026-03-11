@@ -210,28 +210,6 @@ def get_blockchain():
         return edu_chain
     return None
 
-def serialize_chain(chain):
-    """Convert a list of Block objects to a JSON-serialisable list of dicts."""
-    if not chain:
-        return []
-    result = []
-    for block in chain:
-        if hasattr(block, 'to_dict'):
-            result.append(block.to_dict())
-        elif isinstance(block, dict):
-            result.append(block)
-        else:
-            # Fallback: grab known attributes
-            result.append({
-                "index":        getattr(block, 'index', 0),
-                "timestamp":    getattr(block, 'timestamp', 0),
-                "transactions": getattr(block, 'transactions', []),
-                "previous_hash":getattr(block, 'previous_hash', ''),
-                "nonce":        getattr(block, 'nonce', 0),
-                "hash":         getattr(block, 'hash', ''),
-            })
-    return result
-
 # Register auth blueprint only if models imported
 if MODELS_IMPORTED:
     try:
@@ -609,7 +587,7 @@ def student_dashboard():
     return render_template('dashboard.html', 
                          name=current_user.username, 
                          coins=current_user.coins, 
-                         blockchain=serialize_chain(get_blockchain().chain), 
+                         blockchain=get_blockchain().chain, 
                          merchants=merchants,
                          nfts=user_nfts,
                          course_completed=course_completed)
@@ -712,7 +690,7 @@ def bank_dashboard():
         return render_template(
             'bank_dashboard.html',
             name=current_user.username,
-            blockchain=serialize_chain(blockchain.chain),
+            blockchain=blockchain.chain,
             pending_users=pending_users,
             pending_requests=pending_requests,
             pending_settlements=pending_settlements,
@@ -1099,7 +1077,7 @@ def lecturer_dashboard():
         return render_template('lecturer_dashboard.html', 
                              name=current_user.username, 
                              coins=current_user.coins, 
-                             blockchain=serialize_chain(get_blockchain().chain), 
+                             blockchain=get_blockchain().chain, 
                              merchants=merchants,
                              pending_reward_requests=pending_reward_requests)
     
@@ -1132,7 +1110,7 @@ def merchant_dashboard():
     # Force refresh current_user from database to get updated coin balance
     db.session.refresh(current_user)
     
-    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=serialize_chain(get_blockchain().chain), settlement_requests=settlement_requests)
+    return render_template('merchant_dashboard.html', name=current_user.username, coins=current_user.coins, blockchain=get_blockchain().chain, settlement_requests=settlement_requests)
 
 @main.route('/merchant/settlement', methods=['POST'])
 @login_required
