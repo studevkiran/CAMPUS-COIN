@@ -229,10 +229,9 @@
         <span class="text-xs text-gray-500 bg-white/5 px-3 py-1 rounded-full border border-white/10">Ledger</span>
     </div>
 
-    <!-- Jinja2 → JS data bridge (filtered to this user) -->
-    <script id="fbStudentData" type="application/json">
-    [{% set ns = namespace(first=true) %}{% for block in blockchain[::-1] %}{% for tx in block.transactions %}{% if tx.to == name or tx['from'] == name %}{% if not ns.first %},{% endif %}{% set ns.first = false %}{"block":{{ block.index }},"type":"{{ tx.get('type','TRANSFER') | replace('"','') }}","from":"{{ tx['from'] | replace('"','') | replace('\\','') }}","to":"{{ tx.to | replace('"','') | replace('\\','') }}","amount":{{ tx.amount }},"isIn":{% if tx.to == name %}true{% else %}false{% endif %},"ts":"{% if tx.get('timestamp') %}{{ (tx.timestamp | int) | format_timestamp }}{% else %}-{% endif %}"}{% endif %}{% endfor %}{% endfor %}]
-    </script>
+    <!-- Blockchain data serialised safely via tojson + current user name -->
+    <script id="fbStudentData" type="application/json">{{ blockchain | tojson }}</script>
+    <script>var _fbStudentName = {{ name | tojson }};</script>
 
     <div id="studentFlipbook" class="flipbook-scene">
         <div class="flipbook-wrapper" id="stuFbWrapper">
@@ -271,10 +270,36 @@
 
 <script>
 (function(){
-    const raw = document.getElementById('fbStudentData');
+    const raw    = document.getElementById('fbStudentData');
+    const myName = (typeof _fbStudentName !== 'undefined') ? _fbStudentName : '';
     if (!raw) return;
     let txs = [];
-    try { txs = JSON.parse(raw.textContent.trim()) || []; } catch(e){ txs = []; }
+    try {
+        const blocks = JSON.parse(raw.textContent.trim()) || [];
+        for (const block of [...blocks].reverse()) {
+            for (const tx of (block.transactions || [])) {
+                const from = tx.from || '';
+                const to   = tx.to   || '';
+                if (from !== myName && to !== myName) continue;
+                const isIn = (to === myName);
+                const ts   = tx.timestamp
+                    ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
+                    : '-';
+                txs.push({
+                    block:  block.index,
+                    type:   tx.type || 'TRANSFER',
+                    from,
+                    to,
+                    amount: tx.amount,
+                    isIn,
+                    ts
+                });
+            }
+        }
+    } catch(e) {
+        console.error('fbStudentData parse error', e);
+        txs = [];
+    }
 
     const PER_SIDE   = 5;
     const PER_SPREAD = PER_SIDE * 2;

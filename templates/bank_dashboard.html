@@ -217,10 +217,8 @@
             </span>
         </div>
 
-        <!-- Hidden raw data rendered by Jinja2 → picked up by JS -->
-        <script id="fbBankData" type="application/json">
-        [{% for block in blockchain %}{% for tx in block.transactions %}{"block":{{ block.index }},"type":"{{ tx.get('type','TRANSFER') | replace('"','') }}","from":"{{ tx['from'] | replace('"','') | replace('\\','') }}","to":"{{ tx.to | replace('"','') | replace('\\','') }}","amount":{{ tx.amount }},"ts":"{% if tx.get('timestamp') %}{{ (tx.timestamp | int) | format_timestamp }}{% else %}-{% endif %}","details":"{% if tx.get('payment_id') %}Payment{% elif tx.get('reason') %}{{ tx.reason | replace('"','') | truncate(30, True, '') }}{% elif tx.get('purpose') %}{{ tx.purpose | replace('"','') | truncate(30, True, '') }}{% elif tx.get('type') == 'SETTLEMENT' %}Settlement{% else %}P2P Transfer{% endif %}"}{% if not loop.last or not loop.revindex0 == 0 %},{% endif %}{% endfor %}{% if not loop.last %},{% endif %}{% endfor %}]
-        </script>
+        <!-- Blockchain data serialised safely via tojson -->
+        <script id="fbBankData" type="application/json">{{ blockchain | tojson }}</script>
 
         <!-- Flipbook mount point -->
         <div id="bankFlipbook" class="flipbook-scene">
@@ -273,9 +271,31 @@
     const raw = document.getElementById('fbBankData');
     if (!raw) return;
     let txs = [];
-    try { txs = JSON.parse(raw.textContent.trim()) || []; } catch(e){ txs = []; }
-    // Newest first
-    txs = txs.slice().reverse();
+    try {
+        const blocks = JSON.parse(raw.textContent.trim()) || [];
+        for (const block of blocks) {
+            for (const tx of (block.transactions || [])) {
+                const ts = tx.timestamp
+                    ? new Date(tx.timestamp * 1000).toLocaleDateString('en-GB')
+                    : '-';
+                const details = tx.payment_id ? 'Payment'
+                    : (tx.reason || tx.purpose || (tx.type === 'SETTLEMENT' ? 'Settlement' : 'P2P Transfer'));
+                txs.push({
+                    block:  block.index,
+                    type:   tx.type || 'TRANSFER',
+                    from:   tx.from || '',
+                    to:     tx.to   || '',
+                    amount: tx.amount,
+                    ts,
+                    details: String(details || '').substring(0, 30)
+                });
+            }
+        }
+        txs.reverse(); // newest first
+    } catch(e) {
+        console.error('fbBankData parse error', e);
+        txs = [];
+    }
 
     const PER_SIDE = 5; // rows per half-spread
     const PER_SPREAD = PER_SIDE * 2;
