@@ -301,30 +301,40 @@
         txs = [];
     }
 
-    const PER_SIDE   = 5;
+    const PER_SIDE   = 2; // 2 transaction cards per page (left page = 2, right page = 2)
     const PER_SPREAD = PER_SIDE * 2;
     let currentSpread = 0;
     const totalSpreads = Math.max(1, Math.ceil(txs.length / PER_SPREAD));
 
     function renderRow(tx) {
-        if (!tx) return '<div class="fb-tx-row" style="min-height:42px;opacity:0.1"><div class="fb-tx-icon" style="background:rgba(255,255,255,0.03)"></div></div>';
-        const isIn  = tx.isIn;
-        const color = isIn ? '#4ADE80' : '#F87171';
-        const bg    = isIn ? 'rgba(34,197,94,0.12)' : 'rgba(248,113,113,0.12)';
-        const sign  = isIn ? '+' : '-';
-        const arrow = isIn ? '↓' : '↑';
-        const typeLabel = (tx.type||'').replace('_',' ').substring(0,12);
-        const party = isIn ? `From: ${(tx.from||'').substring(0,16)}` : `To: ${(tx.to||'').substring(0,16)}`;
-        return `<div class="fb-tx-row">
-          <div class="fb-tx-icon" style="background:${bg};color:${color};font-size:16px">${arrow}</div>
-          <div class="fb-tx-info">
-            <div class="fb-tx-type" style="color:${color}">${typeLabel}</div>
-            <div class="fb-tx-sub">${party}</div>
-            <div class="fb-tx-sub">${(tx.ts||'').substring(0,10)}</div>
+        if (!tx) return `<div style="flex:1;background:rgba(255,255,255,0.015);border:1px dashed rgba(255,255,255,0.05);border-radius:14px;margin-bottom:10px;"></div>`;
+        const isIn   = tx.isIn;
+        const color  = isIn ? '#4ADE80' : '#F87171';
+        const bg     = isIn ? 'rgba(34,197,94,0.10)'  : 'rgba(248,113,113,0.10)';
+        const border = isIn ? 'rgba(34,197,94,0.25)'  : 'rgba(248,113,113,0.25)';
+        const sign   = isIn ? '+' : '-';
+        const icon   = isIn ? '↓' : '↑';
+        const typeLabel = (tx.type||'').replace(/_/g,' ');
+        const party  = isIn
+            ? `FROM: ${(tx.from||'').length > 20 ? tx.from.substring(0,20)+'…' : tx.from}`
+            : `TO: ${(tx.to||'').length > 22 ? tx.to.substring(0,22)+'…' : tx.to}`;
+        return `<div style="background:${bg};border:1px solid ${border};border-radius:14px;padding:14px 16px;margin-bottom:10px;flex:1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:40px;height:40px;border-radius:50%;background:${border};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;color:${color};">${icon}</div>
+              <div>
+                <div style="font-size:11px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:0.06em;">${typeLabel}</div>
+                <div style="font-size:10px;color:#555;margin-top:2px;">Block #${tx.block}</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:20px;font-weight:900;color:${color};letter-spacing:-0.03em;">${sign}${tx.amount}</div>
+              <div style="font-size:10px;color:#666;font-weight:700;">MET</div>
+            </div>
           </div>
-          <div>
-            <div class="fb-tx-amount" style="color:${color}">${sign}${tx.amount} MET</div>
-            <div class="fb-tx-block">Blk #${tx.block}</div>
+          <div style="border-top:1px solid rgba(255,255,255,0.05);padding-top:9px;">
+            <div style="font-size:10px;color:#777;margin-bottom:3px;">${party}</div>
+            <div style="font-size:10px;color:#444;">${tx.ts}</div>
           </div>
         </div>`;
     }
@@ -336,8 +346,9 @@
         while (lTxs.length < PER_SIDE) lTxs.push(null);
         while (rTxs.length < PER_SIDE) rTxs.push(null);
 
-        const lHTML = lTxs.map(renderRow).join('');
-        const rHTML = rTxs.map(renderRow).join('');
+        const wrapCards = (html) => `<div style="display:flex;flex-direction:column;gap:10px;height:100%;">${html}</div>`;
+        const lHTML = wrapCards(lTxs.map(renderRow).join(''));
+        const rHTML = wrapCards(rTxs.map(renderRow).join(''));
 
         const lRows     = document.getElementById('stuFbLeftRows');
         const rRows     = document.getElementById('stuFbRightRows');
