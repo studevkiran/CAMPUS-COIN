@@ -296,6 +296,60 @@
             </a>
         </div>
 
+        <!-- MY COMPETITIONS LIST -->
+        <div class="mb-8">
+            <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                My Competitions
+            </h4>
+            {% if my_competitions %}
+            <div class="space-y-3">
+                {% for comp in my_competitions %}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border
+                    {% if comp.approval_status == 'APPROVED' %}bg-green-500/10 border-green-500/40
+                    {% elif comp.approval_status == 'REJECTED' %}bg-red-500/10 border-red-500/40
+                    {% else %}bg-yellow-500/10 border-yellow-500/40{% endif %}">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-white truncate">{{ comp.name }}</span>
+                            {% if comp.approval_status == 'APPROVED' %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-bold">APPROVED</span>
+                            {% elif comp.approval_status == 'REJECTED' %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">REJECTED</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 font-bold">PENDING</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">{{ comp.competition_type | upper }} &nbsp;·&nbsp; Created {{ comp.created_at.strftime('%d %b %y') if comp.created_at else '—' }}</p>
+                        {% if comp.approval_status == 'REJECTED' and comp.approval_notes %}
+                        <p class="text-xs text-red-400 mt-1">Reason: {{ comp.approval_notes }}</p>
+                        {% endif %}
+                    </div>
+                    {% if comp.approval_status == 'APPROVED' %}
+                    <a href="{{ url_for('main.award_nft', competition_id=comp.id) }}"
+                        class="flex-shrink-0 inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm py-2 px-5 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                        </svg>
+                        Award NFT
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+                <p class="text-sm">No competitions created yet.</p>
+                <a href="{{ url_for('main.create_competition') }}" class="text-purple-400 text-xs hover:underline mt-1 inline-block">Create your first →</a>
+            </div>
+            {% endif %}
+        </div>
+
         <!-- NFT Rarity Guide -->
         <div class="bg-theme-black-surface/50 backdrop-blur rounded-xl p-6 border border-theme-black-border">
             <h4 class="font-bold mb-4 flex items-center gap-2">
@@ -313,7 +367,7 @@
                 <div class="text-center p-4 bg-purple-500/10 rounded-lg border border-purple-500/30">
                     <div class="text-3xl mb-2">🥈</div>
                     <div class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold text-xs mb-2">RARE</div>
-                    <p class="text-xs text-gray-400">2nd & 3rd Place</p>
+                    <p class="text-xs text-gray-400">2nd &amp; 3rd Place</p>
                 </div>
                 <div class="text-center p-4 bg-gray-500/10 rounded-lg border border-gray-500/30">
                     <div class="text-3xl mb-2">🎖️</div>

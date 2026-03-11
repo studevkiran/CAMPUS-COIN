@@ -1123,14 +1123,23 @@ def lecturer_dashboard():
             pending_reward_requests = RewardRequest.query.filter_by(status='PENDING').order_by(RewardRequest.submitted_at.desc()).all()
         except Exception as e:
             print(f"RewardRequest query error: {e}")  # Table might not exist yet
-        
+
+        # Load this lecturer's competitions
+        my_competitions = []
+        try:
+            from models import Competition
+            my_competitions = Competition.query.filter_by(created_by=current_user.id).order_by(Competition.created_at.desc()).all()
+        except Exception as e:
+            print(f"Competition query error: {e}")
+
         merchants = User.query.filter_by(role='merchant', is_approved=True).all()
         return render_template('lecturer_dashboard.html', 
                              name=current_user.username, 
                              coins=current_user.coins, 
                              blockchain=get_blockchain().chain, 
                              merchants=merchants,
-                             pending_reward_requests=pending_reward_requests)
+                             pending_reward_requests=pending_reward_requests,
+                             my_competitions=my_competitions)
     
     except Exception as e:
         import traceback
