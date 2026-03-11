@@ -1744,6 +1744,84 @@ def create_competition():
         my_pending=my_pending,
         today=today)
 
+@main.route('/competition/<int:competition_id>/edit', methods=['POST'])
+@login_required
+def edit_competition(competition_id):
+    """Edit an existing competition (owner or admin only)"""
+    from models import Competition
+
+    if current_user.role not in ['bank', 'lecturer', 'admin']:
+        flash('Only administrators and lecturers can edit competitions.', 'danger')
+        return redirect(url_for('main.create_competition'))
+
+    competition = Competition.query.get_or_404(competition_id)
+
+    if competition.created_by != current_user.id and current_user.role != 'admin':
+        flash('You can only edit your own competitions.', 'danger')
+        return redirect(url_for('main.create_competition'))
+
+    try:
+        def safe_int(val, default=0):
+            try:
+                return int(str(val).strip()) if val and str(val).strip() else default
+            except (ValueError, TypeError):
+                return default
+
+        name = (request.form.get('name') or '').strip()
+        description = (request.form.get('description') or '').strip()
+        competition_type = request.form.get('competition_type', competition.competition_type or 'other')
+        start_date_str = (request.form.get('start_date') or '').strip()
+        end_date_str = (request.form.get('end_date') or '').strip()
+        max_winners = safe_int(request.form.get('max_winners'), 3)
+        coin_pool = safe_int(request.form.get('coin_pool'))
+        coin_reward_first = safe_int(request.form.get('coin_reward_first'))
+        coin_reward_second = safe_int(request.form.get('coin_reward_second'))
+        coin_reward_third = safe_int(request.form.get('coin_reward_third'))
+        coin_reward_participation = safe_int(request.form.get('coin_reward_participation'))
+
+        if not name:
+            flash('Competition name is required.', 'danger')
+            return redirect(url_for('main.create_competition'))
+
+        if start_date_str:
+            try:
+                competition.start_date = dt.strptime(start_date_str, '%Y-%m-%d')
+            except ValueError:
+                flash(f'Invalid start date: {start_date_str}', 'danger')
+                return redirect(url_for('main.create_competition'))
+
+        competition.end_date = None
+        if end_date_str:
+            try:
+                competition.end_date = dt.strptime(end_date_str, '%Y-%m-%d')
+            except ValueError:
+                flash(f'Invalid end date: {end_date_str}', 'danger')
+                return redirect(url_for('main.create_competition'))
+
+        competition.name = name
+        competition.description = description
+        competition.competition_type = competition_type
+        competition.max_winners = max_winners
+        competition.coin_pool = coin_pool
+        competition.coin_reward_first = coin_reward_first
+        competition.coin_reward_second = coin_reward_second
+        competition.coin_reward_third = coin_reward_third
+        competition.coin_reward_participation = coin_reward_participation
+
+        db.session.add(competition)
+        db.session.commit()
+
+        flash(f'Competition "{competition.name}" updated successfully!', 'success')
+
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        print(f"Competition edit error: {e}\n{traceback.format_exc()}")
+        flash(f'Error updating competition: {str(e)}', 'danger')
+
+    return redirect(url_for('main.create_competition'))
+
+
 @main.route('/competition/<int:competition_id>/award', methods=['GET', 'POST'])
 @login_required
 def award_nft(competition_id):

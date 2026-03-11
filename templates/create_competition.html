@@ -45,6 +45,11 @@
                     <span class="text-xs px-2 py-1 rounded-lg bg-theme-yellow/20 text-theme-yellow font-bold">🏅 {{ comp.coin_pool }} MET</span>
                     {% endif %}
                     {% if current_user.role in ['lecturer', 'admin'] and comp.created_by == current_user.id %}
+                    <button onclick="openEditModal({{ comp.id }}, {{ comp.name | tojson }}, {{ (comp.description or '') | tojson }}, {{ comp.competition_type | tojson }}, '{{ comp.start_date.strftime('%Y-%m-%d') }}', '{{ comp.end_date.strftime('%Y-%m-%d') if comp.end_date else '' }}', {{ comp.max_winners or 3 }}, {{ comp.coin_pool or 0 }}, {{ comp.coin_reward_first or 0 }}, {{ comp.coin_reward_second or 0 }}, {{ comp.coin_reward_third or 0 }}, {{ comp.coin_reward_participation or 0 }})"
+                        class="text-xs px-3 py-1.5 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/40 text-yellow-400 font-bold transition flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Edit
+                    </button>
                     <a href="{{ url_for('main.award_nft', competition_id=comp.id) }}"
                         class="text-xs px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold transition">
                         Award NFT
@@ -128,10 +133,18 @@
                     <p class="text-xs text-red-400 mt-0.5">Reason: {{ comp.approval_notes }}</p>
                     {% endif %}
                 </div>
-                <span class="text-[10px] px-2 py-1 rounded-full font-bold flex-shrink-0
-                    {% if comp.approval_status == 'REJECTED' %}bg-red-500/20 text-red-400{% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
-                    {{ comp.approval_status }}
-                </span>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="openEditModal({{ comp.id }}, {{ comp.name | tojson }}, {{ (comp.description or '') | tojson }}, {{ comp.competition_type | tojson }}, '{{ comp.start_date.strftime('%Y-%m-%d') if comp.start_date else '' }}', '{{ comp.end_date.strftime('%Y-%m-%d') if comp.end_date else '' }}', {{ comp.max_winners or 3 }}, {{ comp.coin_pool or 0 }}, {{ comp.coin_reward_first or 0 }}, {{ comp.coin_reward_second or 0 }}, {{ comp.coin_reward_third or 0 }}, {{ comp.coin_reward_participation or 0 }})"
+                        class="text-[10px] px-2.5 py-1 rounded-full font-bold flex items-center gap-1
+                        {% if comp.approval_status == 'REJECTED' %}bg-orange-500/20 text-orange-400 hover:bg-orange-500/40{% else %}bg-blue-500/20 text-blue-400 hover:bg-blue-500/40{% endif %} transition">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Edit
+                    </button>
+                    <span class="text-[10px] px-2 py-1 rounded-full font-bold
+                        {% if comp.approval_status == 'REJECTED' %}bg-red-500/20 text-red-400{% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
+                        {{ comp.approval_status }}
+                    </span>
+                </div>
             </div>
             {% endfor %}
         </div>
@@ -295,4 +308,181 @@
     </div>
 
 </div>
+
+<!-- ===== EDIT COMPETITION MODAL ===== -->
+<div id="editCompetitionModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeEditModal()"></div>
+
+    <!-- Modal Panel -->
+    <div class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto glass-panel rounded-2xl border border-theme-yellow/40 shadow-[0_0_40px_rgba(212,160,23,0.2)] p-6">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <svg class="w-6 h-6 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    Edit Competition
+                </h2>
+                <p class="text-gray-400 text-sm mt-0.5">Update the details for this competition</p>
+            </div>
+            <button onclick="closeEditModal()" class="text-gray-400 hover:text-white transition p-1.5 rounded-lg hover:bg-white/10">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <form id="editCompetitionForm" method="POST" class="space-y-5">
+            <!-- Competition Name -->
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Competition Name *</label>
+                <input id="edit_name" type="text" name="name" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Description</label>
+                <textarea id="edit_description" name="description" rows="3"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition"></textarea>
+            </div>
+
+            <!-- Competition Type -->
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Competition Type *</label>
+                <select id="edit_type" name="competition_type" required
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                    <option value="technical">Technical</option>
+                    <option value="sports">Sports</option>
+                    <option value="cultural">Cultural</option>
+                    <option value="academic">Academic</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <!-- Date Range -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Start Date *</label>
+                    <input id="edit_start_date" type="date" name="start_date" required
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                </div>
+                <div>
+                    <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">End Date</label>
+                    <input id="edit_end_date" type="date" name="end_date"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                </div>
+            </div>
+
+            <!-- Max Winners -->
+            <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Maximum Winners</label>
+                <input id="edit_max_winners" type="number" name="max_winners" min="1" max="100"
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+            </div>
+
+            <!-- Coin Rewards Section -->
+            <div class="bg-theme-black-surface border-2 border-yellow-500/30 rounded-xl p-5 space-y-4">
+                <h3 class="text-base font-bold text-yellow-400 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Coin Rewards
+                </h3>
+                <div>
+                    <label class="block text-gray-400 text-sm font-bold mb-2">Total Coin Pool</label>
+                    <input id="edit_coin_pool" type="number" name="coin_pool" min="0"
+                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-gray-400 text-xs font-bold mb-1.5">1st Place</label>
+                        <input id="edit_reward_1" type="number" name="coin_reward_first" min="0"
+                            class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-theme-yellow transition">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-xs font-bold mb-1.5">2nd Place</label>
+                        <input id="edit_reward_2" type="number" name="coin_reward_second" min="0"
+                            class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-theme-yellow transition">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-xs font-bold mb-1.5">3rd Place</label>
+                        <input id="edit_reward_3" type="number" name="coin_reward_third" min="0"
+                            class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-theme-yellow transition">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-xs font-bold mb-1.5">Participation</label>
+                        <input id="edit_reward_p" type="number" name="coin_reward_participation" min="0"
+                            class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-theme-yellow transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-3 pt-1">
+                <button type="button" onclick="closeEditModal()"
+                    class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="flex-1 bg-gradient-yellow hover:opacity-90 text-black font-bold py-3 rounded-xl transition shadow-[0_0_15px_rgba(212,160,23,0.3)] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditModal(id, name, description, type, startDate, endDate, maxWinners, coinPool, reward1, reward2, reward3, rewardP) {
+    // Set form action
+    document.getElementById('editCompetitionForm').action = '/competition/' + id + '/edit';
+
+    // Populate fields
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_description').value = description;
+    document.getElementById('edit_start_date').value = startDate;
+    document.getElementById('edit_end_date').value = endDate;
+    document.getElementById('edit_max_winners').value = maxWinners;
+    document.getElementById('edit_coin_pool').value = coinPool;
+    document.getElementById('edit_reward_1').value = reward1;
+    document.getElementById('edit_reward_2').value = reward2;
+    document.getElementById('edit_reward_3').value = reward3;
+    document.getElementById('edit_reward_p').value = rewardP;
+
+    // Set competition type
+    const typeSelect = document.getElementById('edit_type');
+    for (let i = 0; i < typeSelect.options.length; i++) {
+        if (typeSelect.options[i].value === type) {
+            typeSelect.selectedIndex = i;
+            break;
+        }
+    }
+
+    // Show modal
+    const modal = document.getElementById('editCompetitionModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeEditModal() {
+    const modal = document.getElementById('editCompetitionModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+}
+
+// Close on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeEditModal();
+});
+</script>
+
 {% endblock %}
