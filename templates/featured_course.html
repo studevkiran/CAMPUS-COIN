@@ -22,7 +22,7 @@
             Featured Course
             <span class="text-blue-400 text-sm font-normal ml-1">— Earn 150 MET on completion</span>
         </h2>
-        <p class="text-xs text-gray-400 mb-4">Watch the full video to unlock your 150 MET reward. Skipping ahead won't count.</p>
+        <p class="text-xs text-gray-400 mb-4">Watch the full video to unlock your 150 MET reward. Skipping ahead is disabled.</p>
 
         {% if not course_completed %}
         <!-- Watch progress bar -->
@@ -81,7 +81,8 @@
 <script>
     var player;
     var trackInterval;
-    var maxWatched = 0;   // highest position ever seen (prevents skip-to-end trick)
+    var maxWatched = 0;   // highest legitimate position watched
+    var seeking = false;  // debounce flag while we force-seek back
     var unlocked = false;
     var THRESHOLD = 0.90; // 90% watch required
 
@@ -93,37 +94,57 @@
     function onYouTubeIframeAPIReady() {
         player = new YT.Player('yt-player', {
             videoId: 'KtFPhA79W80',
-            playerVars: { rel: 0, modestbranding: 1 },
+            playerVars: {
+                rel: 0,
+                modestbranding: 1,
+                disablekb: 1,       // disable keyboard shortcuts (arrow key seek)
+                origin: window.location.origin  // required for API events to fire cross-origin
+            },
             events: {
+                onReady: function(e) {
+                    // Confirm API is wired up — start polling immediately so
+                    // the bar moves even before the user clicks play
+                    trackInterval = setInterval(tick, 500);
+                },
                 onStateChange: onPlayerStateChange
             }
         });
     }
 
     function onPlayerStateChange(event) {
-        // YT.PlayerState.PLAYING = 1, PAUSED = 2, ENDED = 0
+        // YT.PlayerState: UNSTARTED=-1, ENDED=0, PLAYING=1, PAUSED=2, BUFFERING=3, CUED=5
         if (event.data === YT.PlayerState.PLAYING) {
-            trackInterval = setInterval(tick, 1000);
-        } else {
             clearInterval(trackInterval);
-        }
-        if (event.data === YT.PlayerState.ENDED) {
+            trackInterval = setInterval(tick, 500); // faster poll = snappier bar
+        } else if (event.data === YT.PlayerState.ENDED) {
+            clearInterval(trackInterval);
             tick();
             unlock();
         }
+        // Keep interval running even while paused so resume detection works
     }
 
     function tick() {
         if (!player || typeof player.getCurrentTime !== 'function') return;
+        if (seeking) return; // skip while a forced seek is in progress
+
         var current  = player.getCurrentTime();
         var duration = player.getDuration();
         if (!duration || duration <= 0) return;
 
-        // Anti-skip: only advance maxWatched if current is within 3s of it
-        // (big jumps forward are skips and shouldn't count)
-        if (current <= maxWatched + 3) {
-            maxWatched = Math.max(maxWatched, current);
+        // ── SKIP PREVENTION ──────────────────────────────────────────────
+        // If the current position is more than 5 s ahead of everything
+        // we have ever legitimately watched, the user seeked forward.
+        // Force them back immediately.
+        if (current > maxWatched + 5) {
+            seeking = true;
+            player.seekTo(maxWatched, true);
+            setTimeout(function() { seeking = false; }, 800);
+            return;
         }
+        // ─────────────────────────────────────────────────────────────────
+
+        maxWatched = Math.max(maxWatched, current);
 
         var pct = Math.min(maxWatched / duration, 1);
         updateBar(pct);
@@ -149,7 +170,10 @@
             }
         }
         // Turn bar green when above threshold
-        if (pct >= THRESHOLD) bar.classList.replace('bg-blue-500', 'bg-green-500');
+        if (pct >= THRESHOLD) {
+            bar.classList.remove('bg-blue-500');
+            bar.classList.add('bg-green-500');
+        }
     }
 
     function unlock() {
