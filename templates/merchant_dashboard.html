@@ -43,42 +43,43 @@
                 </svg>
             </div>
 
-            <!-- Card Balance -->
+            <!-- Card Balance + inline scan action -->
             <div class="z-10">
                 <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Merchant Balance</p>
-                <div class="text-5xl font-bold text-white tracking-tight flex items-baseline gap-2">
-                    {{ coins }}
-                    <span class="text-lg text-theme-yellow font-normal">MET</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="text-4xl font-bold text-white tracking-tight flex items-baseline gap-1.5">
+                        {{ coins }}
+                        <span class="text-base text-theme-yellow font-normal">MET</span>
+                    </div>
+                    <button type="button" onclick="openScanModal('mqtRecipient')"
+                       class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/80 hover:bg-blue-500 text-white text-[11px] font-bold transition shadow-lg">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9V5a2 2 0 012-2h4M3 15v4a2 2 0 002 2h4m10-16h-4a2 2 0 00-2 2v4m6 6v4a2 2 0 01-2 2h-4"/>
+                        </svg>
+                        Scan &amp; Pay
+                    </button>
                 </div>
             </div>
 
-<!-- Card Bottom - User Info -->
-        <div class="z-10 space-y-1">
-            <div class="text-white font-semibold text-sm tracking-wide">{{ name }}</div>
-            {% if current_user.profile and current_user.profile.shop_name %}
-            <div class="text-theme-yellow font-mono text-xs font-bold">SHOP: {{ current_user.profile.shop_name }}</div>
-            {% else %}
-            <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
-            {% endif %}
+<!-- Card Bottom - User Info + Clickable QR -->
+        <div class="z-10 flex items-end justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+                <div class="text-white font-semibold text-sm tracking-wide truncate">{{ name }}</div>
+                {% if current_user.profile and current_user.profile.shop_name %}
+                <div class="text-theme-yellow font-mono text-xs font-bold">SHOP: {{ current_user.profile.shop_name }}</div>
+                {% else %}
+                <div class="text-theme-yellow font-mono text-xs font-bold">USERNAME: {{ current_user.username }}</div>
+                {% endif %}
             </div>
-
-            <!-- Quick Action Buttons on Card -->
-            <div class="absolute top-2 right-2 z-20 flex gap-2">
-                <button onclick="openQuickTransfer()" 
-                        class="w-8 h-8 rounded-full bg-purple-500/80 hover:bg-purple-500 flex items-center justify-center transition shadow-lg backdrop-blur-sm" 
-                        title="Quick Transfer">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- My QR — scan to pay me -->
-            <div class="absolute bottom-3 right-3 z-20">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=64x64&bgcolor=ffffff&margin=2"
-                     alt="Scan to pay"
-                     class="w-14 h-14 rounded-md shadow-lg">
-            </div>
+            <!-- Clickable QR -->
+            <button type="button" onclick="openMyQr()" title="Tap to show your QR"
+                class="flex-shrink-0 group/qr relative">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=72x72&bgcolor=ffffff&margin=2"
+                     alt="My QR"
+                     class="w-14 h-14 rounded-md shadow-lg ring-2 ring-white/20 group-hover/qr:ring-theme-yellow transition">
+                <div class="absolute -top-1.5 -right-1.5 bg-theme-yellow text-black text-[8px] font-black px-1 rounded">TAP</div>
+            </button>
+        </div>
 
             <!-- Abstract Glow -->
             <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-theme-yellow/20 blur-[50px] rounded-full"></div>
@@ -245,9 +246,18 @@
         <form action="{{ url_for('main.transfer_universal') }}" method="POST" class="space-y-4">
             <div>
                 <label class="block text-gray-400 text-sm mb-2">Recipient ID (REG/EMP/SHOP)</label>
-                <input type="text" name="recipient_id" required
-                    placeholder="e.g., REG12345, EMP001, or username"
-                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <div class="flex gap-2">
+                    <input type="text" name="recipient_id" id="mqtRecipient" required
+                        placeholder="e.g., REG12345, EMP001, or username"
+                        class="flex-1 bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                    <button type="button" onclick="openScanModal('mqtRecipient')"
+                        class="flex items-center gap-1.5 px-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/40 text-blue-400 border border-blue-500/30 transition text-xs font-bold flex-shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9V5a2 2 0 012-2h4M3 15v4a2 2 0 002 2h4m10-16h-4a2 2 0 00-2 2v4m6 6v4a2 2 0 01-2 2h-4"/>
+                        </svg>
+                        Scan
+                    </button>
+                </div>
                 <p class="text-xs text-gray-500 mt-1">Enter Registration No, Employee ID, Shop Name, or Username</p>
             </div>
             
@@ -278,6 +288,51 @@
     </div>
 </div>
 
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+<!-- ===== My QR Modal ===== -->
+<div id="myQrModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-xs rounded-2xl border-2 border-theme-yellow p-6 text-center relative">
+        <button onclick="closeMyQr()" class="absolute top-3 right-3 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        <h3 class="text-xl font-bold mb-1">Your Payment QR</h3>
+        <p class="text-gray-400 text-xs mb-4">Let others scan to send you MET</p>
+        <div class="bg-white p-3 rounded-xl inline-block mb-4 shadow-2xl">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=240x240&bgcolor=ffffff&margin=8"
+                 alt="My QR" class="w-60 h-60 block">
+        </div>
+        <p class="text-theme-yellow font-bold text-sm">{{ current_user.username }}</p>
+        {% if current_user.profile and current_user.profile.shop_name %}
+        <p class="text-gray-400 text-xs font-mono mt-1">SHOP: {{ current_user.profile.shop_name }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ===== QR Scanner Modal ===== -->
+<div id="scanModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-sm rounded-2xl border-2 border-blue-400 p-6 relative">
+        <button onclick="closeScanModal()" class="absolute top-3 right-3 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        <h3 class="text-xl font-bold mb-1 flex items-center gap-2">
+            <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9V5a2 2 0 012-2h4M3 15v4a2 2 0 002 2h4m10-16h-4a2 2 0 00-2 2v4m6 6v4a2 2 0 01-2 2h-4"/>
+            </svg>
+            Scan to Pay
+        </h3>
+        <p class="text-gray-400 text-xs mb-4">Point camera at their QR code to fill the recipient</p>
+        <div id="scan-modal-reader" class="rounded-xl overflow-hidden border-2 border-blue-400/50 min-h-[250px] flex items-center justify-center bg-black/50">
+            <p class="text-gray-500 text-sm">Starting camera...</p>
+        </div>
+        <p class="text-xs text-blue-400 mt-3 text-center font-semibold animate-pulse">📷 Scanning… Hold steady</p>
+    </div>
+</div>
+
 <script>
 function openQuickTransfer() {
     document.getElementById('quickTransferModal').classList.remove('hidden');
@@ -295,6 +350,73 @@ document.getElementById('quickTransferModal')?.addEventListener('click', functio
         closeQuickTransfer();
     }
 });
+
+// ============ My QR Modal ============
+function openMyQr() {
+    document.getElementById('myQrModal').classList.remove('hidden');
+    document.getElementById('myQrModal').classList.add('flex');
+}
+function closeMyQr() {
+    document.getElementById('myQrModal').classList.add('hidden');
+    document.getElementById('myQrModal').classList.remove('flex');
+}
+document.getElementById('myQrModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeMyQr();
+});
+
+// ============ QR Scanner Modal ============
+let scanQrCode = null;
+let scanQrTargetId = null;
+
+function openScanModal(targetInputId) {
+    scanQrTargetId = targetInputId;
+    document.getElementById('scanModal').classList.remove('hidden');
+    document.getElementById('scanModal').classList.add('flex');
+    startScanModal();
+}
+
+function closeScanModal() {
+    stopScanModalCamera();
+    document.getElementById('scanModal').classList.add('hidden');
+    document.getElementById('scanModal').classList.remove('flex');
+}
+
+document.getElementById('scanModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeScanModal();
+});
+
+async function startScanModal() {
+    const reader = document.getElementById('scan-modal-reader');
+    reader.innerHTML = '<div id="scan-modal-video" style="width:100%"></div>';
+    scanQrCode = new Html5Qrcode('scan-modal-video');
+    try {
+        await scanQrCode.start(
+            { facingMode: 'environment' },
+            { fps: 30, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+            (decodedText) => {
+                let val = decodedText.trim();
+                if (val.toLowerCase().startsWith('merchant:')) val = val.substring(9).trim();
+                if (scanQrTargetId) {
+                    const input = document.getElementById(scanQrTargetId);
+                    if (input) { input.value = val; input.focus(); }
+                }
+                closeScanModal();
+                if (scanQrTargetId === 'mqtRecipient') openQuickTransfer();
+            },
+            () => {}
+        );
+    } catch(e) {
+        alert('Camera access failed. Please allow camera permissions.');
+        closeScanModal();
+    }
+}
+
+async function stopScanModalCamera() {
+    if (scanQrCode) {
+        try { await scanQrCode.stop(); await scanQrCode.clear(); } catch(e) {}
+        scanQrCode = null;
+    }
+}
 </script>
 
 {% endblock %}
