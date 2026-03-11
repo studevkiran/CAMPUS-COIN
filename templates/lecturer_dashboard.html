@@ -85,70 +85,83 @@
 
 
 
-    <div class="glass-panel p-8 rounded-2xl border-t-4 border-blue-500 relative overflow-hidden">
+    <div class="glass-panel p-6 rounded-2xl border-t-4 border-blue-500 relative overflow-hidden">
         <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-transparent -z-10"></div>
-        
-        <h3 class="text-2xl font-bold mb-2 flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
-                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+
+        <h3 class="text-2xl font-bold mb-1 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-blue-500 flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            Your Reward History
+            Transaction History
         </h3>
-        <p class="text-gray-400 text-sm mb-6">All rewards you've sent to students • Permanent blockchain records</p>
+        <p class="text-gray-400 text-sm mb-6">All sent &amp; received transactions • Blockchain records</p>
 
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead class="border-b-2 border-theme-yellow/30">
-                    <tr class="text-sm text-gray-500 uppercase tracking-wider">
-                        <th class="pb-4 px-4 text-left font-bold">Recipient</th>
-                        <th class="pb-4 px-4 text-left font-bold">Amount</th>
-                        <th class="pb-4 px-4 text-left font-bold">Reason</th>
-                        <th class="pb-4 px-4 text-left font-bold">Type</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme-black-border">
-                    {% set found_transactions = false %}
-                    {% for block in blockchain[::-1] %}
-                    {% for tx in block.transactions %}
-                    {% if tx['from'] == name %}
-                    {% set found_transactions = true %}
-                    <tr class="group hover:bg-white/5 transition">
-                        <td class="py-4 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
-                                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                                    </svg>
-                                </div>
-                                <span class="text-white font-bold">{{ tx.to }}</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-4">
-                            <span class="text-red-400 font-mono font-bold text-lg">-{{ tx.amount }}</span>
-                            <span class="text-gray-500 text-sm ml-1">MET</span>
-                        </td>
-                        <td class="py-4 px-4 text-gray-400 italic">{{ tx.get('reason', 'Reward') }}</td>
-                        <td class="py-4 px-4">
-                            <span class="text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
-                        </td>
-                    </tr>
+        {% set ns = namespace(found=false) %}
+        {% set txlist = [] %}
+        {% for block in blockchain[::-1] %}
+        {% for tx in block.transactions %}
+        {% if tx['from'] == name or tx.to == name %}
+        {% set _ = txlist.append({'tx': tx, 'block': block}) %}
+        {% set ns.found = true %}
+        {% endif %}
+        {% endfor %}
+        {% endfor %}
+
+        {% if ns.found %}
+        <div class="divide-y divide-theme-black-border max-h-[480px] overflow-y-auto custom-scrollbar">
+            {% for item in txlist %}
+            {% set tx = item.tx %}
+            {% set block = item.block %}
+            {% set is_incoming = tx.to == name %}
+            <div class="py-4 px-2 flex items-center justify-between gap-4 hover:bg-white/5 transition rounded-xl">
+                <!-- Direction icon -->
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl
+                    {% if is_incoming %}bg-green-500/20 text-green-400{% else %}bg-red-500/20 text-red-400{% endif %}">
+                    {% if is_incoming %}↓{% else %}↑{% endif %}
+                </div>
+
+                <!-- Details -->
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-white font-bold text-sm truncate">
+                            {% if is_incoming %}From: {{ tx['from'] }}{% else %}To: {{ tx.to }}{% endif %}
+                        </span>
+                        <!-- Badge -->
+                        {% set tx_type = tx.get('type', 'TRANSFER') %}
+                        {% if tx_type == 'REWARD' or tx_type == 'reward_direct' %}
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 font-bold">REWARD</span>
+                        {% elif tx_type == 'PURCHASE' %}
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-bold">PURCHASE</span>
+                        {% else %}
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400 font-bold">{{ tx_type }}</span>
+                        {% endif %}
+                    </div>
+                    {% set note = tx.get('reason') or tx.get('purpose') or tx.get('description') %}
+                    {% if note %}
+                    <p class="text-xs text-gray-500 italic mt-0.5 truncate">{{ note }}</p>
                     {% endif %}
-                    {% endfor %}
-                    {% endfor %}
-                    {% if not found_transactions %}
-                    <tr>
-                        <td colspan="4" class="text-center py-12">
-                            <div class="text-gray-600 text-5xl mb-3">📋</div>
-                            <p class="text-gray-500 text-lg">No rewards sent yet</p>
-                            <p class="text-gray-600 text-sm mt-1">Your reward history will appear here</p>
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
+                    <p class="text-[10px] text-gray-600 font-mono mt-0.5">Block #{{ block.index }}</p>
+                </div>
+
+                <!-- Amount -->
+                <div class="flex-shrink-0 text-right">
+                    <span class="font-mono font-bold text-lg {% if is_incoming %}text-green-400{% else %}text-red-400{% endif %}">
+                        {% if is_incoming %}+{% else %}-{% endif %}{{ tx.amount }}
+                    </span>
+                    <span class="text-gray-500 text-xs ml-1">MET</span>
+                </div>
+            </div>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="text-center py-12">
+            <div class="text-gray-600 text-5xl mb-3">📋</div>
+            <p class="text-gray-500 text-lg">No transactions yet</p>
+            <p class="text-gray-600 text-sm mt-1">Your transaction history will appear here</p>
+        </div>
+        {% endif %}
     </div>
 
 <!-- Quick Transfer Modal -->
