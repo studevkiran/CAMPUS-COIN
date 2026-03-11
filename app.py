@@ -1396,12 +1396,21 @@ def transfer_universal():
     if recipient.id == current_user.id:
         flash('You cannot transfer to yourself!', 'warning')
         return redirect(request.referrer or url_for('main.index'))
-    
+
+    # Re-fetch recipient in the current session to avoid detached-object issues
+    # (when found via UserProfile relationship, the object may be in a stale state)
+    recipient = db.session.get(User, recipient.id)
+    if not recipient:
+        flash('Recipient account not found.', 'danger')
+        return redirect(request.referrer or url_for('main.index'))
+
     # Perform transfer
     try:
         current_user.coins -= amount
         recipient.coins += amount
-        
+
+        db.session.add(current_user)
+        db.session.add(recipient)
         # Create blockchain transaction
         tx_data = {
             "from": current_user.username,
