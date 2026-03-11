@@ -622,6 +622,59 @@ def student_dashboard():
                          nfts=user_nfts,
                          course_completed=course_completed)
 
+@main.route('/course', methods=['GET', 'POST'])
+@login_required
+def featured_course():
+    if current_user.role != 'student':
+        return redirect(url_for('main.student_dashboard'))
+
+    if request.method == 'POST' and request.form.get('action') == 'complete_course':
+        try:
+            already_done = RewardRequest.query.filter_by(
+                user_id=current_user.id,
+                activity_type='conservation_course',
+                status='APPROVED'
+            ).first()
+            if already_done:
+                flash('You have already completed this course and received your reward.', 'warning')
+            else:
+                COURSE_REWARD = 150
+                current_user.coins += COURSE_REWARD
+                course_req = RewardRequest(
+                    user_id=current_user.id,
+                    activity_type='conservation_course',
+                    activity_description='Completed Featured Video Course',
+                    token_amount=COURSE_REWARD,
+                    status='APPROVED',
+                    approved_by=current_user.id,
+                    approved_at=dt.utcnow()
+                )
+                db.session.add(course_req)
+                tx_data = {"from": "CampusCoin System", "to": current_user.username,
+                           "amount": COURSE_REWARD, "type": "COURSE_REWARD",
+                           "activity": "Video Course Completion"}
+                get_blockchain().create_transaction(tx_data)
+                db.session.commit()
+                flash(f'🎓 Congratulations! Course completed! You earned {COURSE_REWARD} MET tokens!', 'success')
+        except Exception as e:
+            db.session.rollback()
+            print(f'Course completion error: {e}')
+            flash('Error processing course completion. Please try again.', 'danger')
+        return redirect(url_for('main.featured_course'))
+
+    course_completed = False
+    try:
+        course_completed = RewardRequest.query.filter_by(
+            user_id=current_user.id,
+            activity_type='conservation_course',
+            status='APPROVED'
+        ).first() is not None
+    except Exception:
+        pass
+
+    return render_template('featured_course.html', course_completed=course_completed)
+
+
 def serialize_chain(chain):
     """Convert a list of Block objects to JSON-serialisable dicts."""
     if not chain:
