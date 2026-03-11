@@ -1728,31 +1728,38 @@ def award_nft(competition_id):
         # Award coins based on achievement type
         coin_reward = 0
         if achievement_type == 'first_place':
-            coin_reward = competition.coin_reward_first
+            coin_reward = competition.coin_reward_first or 0
         elif achievement_type == 'second_place':
-            coin_reward = competition.coin_reward_second
+            coin_reward = competition.coin_reward_second or 0
         elif achievement_type == 'third_place':
-            coin_reward = competition.coin_reward_third
+            coin_reward = competition.coin_reward_third or 0
         else:
-            coin_reward = competition.coin_reward_participation
-        
-        # Transfer coins to student if configured
-        if coin_reward > 0 and competition.coin_pool >= coin_reward:
-            student.coins += coin_reward
-            competition.coin_pool -= coin_reward
-            
-            # Create coin transaction on blockchain
-            tx_data = {
-                "from": "Competition Reward Pool",
-                "to": student.username,
-                "amount": coin_reward,
-                "reason": f"Competition reward: {nft_title}",
-                "timestamp": time.time()
-            }
-            get_blockchain().create_transaction(tx_data)
-            mining_block = get_blockchain().mine_pending_transactions(mining_reward_address="Competition System")
-            
-            flash(f'NFT Certificate and {coin_reward} MET coins awarded to {student.username}!', 'success')
+            coin_reward = competition.coin_reward_participation or 0
+
+        # Transfer coins to student — draw from bank (bank approved this competition)
+        if coin_reward > 0:
+            bank = User.query.filter_by(role='bank').first()
+            if bank and bank.coins >= coin_reward:
+                bank.coins -= coin_reward
+                student.coins += coin_reward
+                # Sync coin_pool bookkeeping if set
+                if competition.coin_pool and competition.coin_pool >= coin_reward:
+                    competition.coin_pool -= coin_reward
+
+                # Record on blockchain
+                tx_data = {
+                    "from": "Blockchain Centre",
+                    "to": student.username,
+                    "amount": coin_reward,
+                    "type": "COMPETITION_REWARD",
+                    "reason": f"Competition reward: {nft_title}",
+                    "timestamp": time.time()
+                }
+                get_blockchain().create_transaction(tx_data)
+                get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+                flash(f'NFT Certificate and {coin_reward} MET awarded to {student.username}!', 'success')
+            else:
+                flash(f'NFT awarded to {student.username}! (Coin reward of {coin_reward} MET skipped — bank insufficient funds)', 'warning')
         else:
             flash(f'NFT Certificate awarded to {student.username} successfully!', 'success')
         

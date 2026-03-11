@@ -75,6 +75,13 @@
                 </button>
             </div>
 
+            <!-- My QR — scan to pay me -->
+            <div class="absolute bottom-3 right-3 z-20">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=64x64&bgcolor=ffffff&margin=2"
+                     alt="Scan to pay"
+                     class="w-14 h-14 rounded-md shadow-lg">
+            </div>
+
             <!-- Abstract Glow -->
             <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-theme-yellow/20 blur-[50px] rounded-full"></div>
         </div>
@@ -515,11 +522,9 @@
 </style>
 
 <!-- Quick Transfer Modal -->
-<div id="quickTransferModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="glass-panel w-full max-w-2xl rounded-2xl border-2 border-theme-yellow relative flex flex-col max-h-[92vh]">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between p-5 pb-3 border-b border-theme-black-border flex-shrink-0">
+<div id="quickTransferModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl border-2 border-theme-yellow relative">
+        <div class="flex items-center justify-between p-5 pb-4 border-b border-theme-black-border">
             <h3 class="text-xl font-bold flex items-center gap-2">
                 <svg class="w-6 h-6 text-theme-yellow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
@@ -532,49 +537,14 @@
                 </svg>
             </button>
         </div>
-
-        <div class="overflow-y-auto flex-1 p-5 space-y-5">
-
-            {% if merchants %}
-            <!-- Merchant QR Grid -->
-            <div>
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Tap a merchant to select &amp; see QR</p>
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="merchantQrGrid">
-                    {% for merchant in merchants %}
-                    <button type="button"
-                        onclick="selectMerchant('{{ merchant.username }}', '{{ (merchant.profile.shop_name or merchant.username) if merchant.profile else merchant.username }}')"
-                        id="mcard-{{ loop.index }}"
-                        class="merchant-card flex flex-col items-center gap-2 p-3 rounded-xl border-2 border-theme-black-border bg-theme-black-surface hover:border-theme-yellow transition text-center group">
-                        <!-- QR code via qrserver API -->
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ merchant.username }}&size=110x110&bgcolor=ffffff&margin=4"
-                             alt="QR {{ merchant.username }}"
-                             class="rounded-lg w-full max-w-[110px] sm:max-w-[100px]"
-                             loading="lazy">
-                        <span class="text-xs font-bold text-white leading-tight group-hover:text-theme-yellow transition truncate w-full">
-                            {{ (merchant.profile.shop_name or merchant.username) if merchant.profile else merchant.username }}
-                        </span>
-                        <span class="text-[10px] text-gray-500 truncate w-full">@{{ merchant.username }}</span>
-                    </button>
-                    {% endfor %}
-                </div>
-                <!-- Selected merchant highlight -->
-                <div id="selectedMerchantBar" class="hidden mt-3 flex items-center gap-2 p-3 rounded-xl bg-theme-yellow/10 border border-theme-yellow/40 text-sm text-theme-yellow font-bold">
-                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <span id="selectedMerchantLabel">Selected</span>
-                </div>
-            </div>
-            {% endif %}
-
-            <!-- Transfer Form -->
+        <div class="p-5 space-y-4">
+            <p class="text-gray-400 text-sm">Send MET to anyone — enter their ID or scan their QR code with your camera.</p>
             <form action="{{ url_for('main.transfer_universal') }}" method="POST" class="space-y-4">
                 <div>
                     <label class="block text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Recipient ID</label>
                     <input type="text" name="recipient_id" id="qtRecipient" required
-                        placeholder="e.g. REG12345, EMP001, or @username"
+                        placeholder="REG12345, EMP001, shop name, or username"
                         class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition text-sm">
-                    <p class="text-xs text-gray-600 mt-1">Registration No, Employee ID, Shop Name, or Username</p>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
@@ -585,8 +555,7 @@
                     </div>
                     <div>
                         <label class="block text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Purpose</label>
-                        <input type="text" name="purpose"
-                            placeholder="Snacks, Books…"
+                        <input type="text" name="purpose" placeholder="Snacks, Books…"
                             class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition text-sm">
                     </div>
                 </div>
@@ -604,32 +573,12 @@ function openQuickTransfer() {
     document.getElementById('quickTransferModal').classList.remove('hidden');
     document.getElementById('quickTransferModal').classList.add('flex');
 }
-
 function closeQuickTransfer() {
     document.getElementById('quickTransferModal').classList.add('hidden');
     document.getElementById('quickTransferModal').classList.remove('flex');
 }
-
-function selectMerchant(username, displayName) {
-    document.getElementById('qtRecipient').value = username;
-    // Highlight selected card
-    document.querySelectorAll('.merchant-card').forEach(c => {
-        c.classList.remove('border-theme-yellow', 'bg-theme-yellow/10');
-        c.classList.add('border-theme-black-border');
-    });
-    event.currentTarget.classList.add('border-theme-yellow', 'bg-theme-yellow/10');
-    event.currentTarget.classList.remove('border-theme-black-border');
-    // Show bar
-    const bar = document.getElementById('selectedMerchantBar');
-    document.getElementById('selectedMerchantLabel').textContent = `${displayName} selected (@${username})`;
-    bar.classList.remove('hidden');
-    bar.classList.add('flex');
-}
-
 document.getElementById('quickTransferModal')?.addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeQuickTransfer();
-    }
+    if (e.target === this) closeQuickTransfer();
 });
 </script>
 

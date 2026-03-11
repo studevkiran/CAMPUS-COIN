@@ -70,6 +70,13 @@
             </button>
         </div>
 
+        <!-- My QR — scan to pay me -->
+        <div class="absolute bottom-3 right-3 z-20">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?data={{ current_user.username }}&size=64x64&bgcolor=ffffff&margin=2"
+                 alt="Scan to pay"
+                 class="w-14 h-14 rounded-md shadow-lg">
+        </div>
+
         <!-- Glow Effect -->
         <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-theme-yellow/20 blur-[50px] rounded-full"></div>
     </div>
