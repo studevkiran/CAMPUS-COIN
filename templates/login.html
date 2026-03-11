@@ -41,27 +41,19 @@
         <!-- Role Selection -->
         <div class="mb-5">
             <label class="block text-gray-400 text-xs font-bold mb-3 uppercase tracking-wider text-center">Select Role</label>
-            <div class="flex flex-nowrap justify-center gap-1.5" id="role-selector">
+            <div class="flex flex-wrap justify-center gap-1.5" id="role-selector">
                 <button onclick="setRole('bank')"
-                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
+                    class="role-btn px-3 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="bank">Blockchain Centre</button>
                 <button onclick="setRole('lecturer')"
-                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
+                    class="role-btn px-3 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="lecturer">Faculty</button>
                 <button onclick="setRole('student')"
-                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
+                    class="role-btn px-3 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="student">Student</button>
                 <button onclick="setRole('merchant')"
-                    class="role-btn flex-1 min-w-0 px-2 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
+                    class="role-btn px-3 py-1.5 rounded-full text-[11px] font-bold border border-gray-600 hover:border-theme-yellow hover:text-theme-yellow transition whitespace-nowrap"
                     data-role="merchant">Merchant</button>
-            </div>
-        </div>
-
-        <!-- User Chips (click to select) -->
-        <div class="mb-5">
-            <label class="block text-gray-400 text-xs font-bold mb-2 uppercase tracking-wider">Select User</label>
-            <div id="user-chips" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
-                <!-- chips populated by JS -->
             </div>
         </div>
 
@@ -69,9 +61,20 @@
         <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4 border-t border-gray-800 pt-6">
             <div>
                 <label class="block text-gray-500 text-xs font-bold mb-1 uppercase">Username or Email</label>
-                <input type="text" name="username" id="username" required
-                    class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none focus:border-theme-yellow"
-                    placeholder="Enter username or registered email">
+                <div class="relative">
+                    <input type="text" name="username" id="username" required autocomplete="off"
+                        class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 pr-9 text-gray-300 text-sm focus:outline-none focus:border-theme-yellow"
+                        placeholder="Enter username or select ▾"
+                        onfocus="showUserDropdown()" oninput="filterUserDropdown(this.value)">
+                    <button type="button" onclick="toggleUserDropdown()"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-theme-yellow transition text-base leading-none">▾</button>
+                    <!-- User dropdown -->
+                    <div id="user-dropdown"
+                        class="hidden absolute top-full left-0 right-0 mt-1 rounded-xl overflow-hidden shadow-xl z-50 border border-theme-yellow/30"
+                        style="background:#111;">
+                        <div id="user-dropdown-list" class="max-h-44 overflow-y-auto divide-y divide-gray-800"></div>
+                    </div>
+                </div>
             </div>
 
             <div>
@@ -79,12 +82,6 @@
                 <input type="password" name="password" id="password" required
                     class="w-full bg-black/20 border border-transparent rounded-lg py-2 px-3 text-gray-300 text-sm focus:outline-none focus:border-theme-yellow transition-all"
                     placeholder="••••••••" readonly onfocus="this.removeAttribute('readonly');">
-                <p class="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-                    </svg>
-                    Auto-filled from dropdown selection
-                </p>
             </div>
 
             <button type="submit"
@@ -147,50 +144,78 @@
                 'Event': '123456'
             };
 
+            let currentRole = 'student';
+
             function setRole(role) {
+                currentRole = role;
                 // Highlight active role button
                 document.querySelectorAll('.role-btn').forEach(btn => {
                     btn.classList.remove('bg-theme-yellow', 'text-black', 'border-transparent');
-                    btn.classList.add('text-theme-yellow', 'border-gray-600');
+                    btn.classList.add('border-gray-600');
+                    btn.style.color = '';
                     if (btn.dataset.role === role) {
-                        btn.classList.remove('text-theme-yellow', 'border-gray-600');
+                        btn.classList.remove('border-gray-600');
                         btn.classList.add('bg-theme-yellow', 'text-black', 'border-transparent');
                     }
                 });
+                buildDropdownList(users[role]);
+            }
 
-                // Render user chips
-                const container = document.getElementById('user-chips');
+            function buildDropdownList(list, filter) {
+                const container = document.getElementById('user-dropdown-list');
                 container.innerHTML = '';
-                users[role].forEach(user => {
-                    if (user.startsWith('---')) return;
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.textContent = user;
-                    btn.className = 'user-chip px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 text-gray-300 hover:border-theme-yellow hover:text-theme-yellow hover:bg-theme-yellow/10 transition cursor-pointer';
-                    btn.onclick = () => selectUser(user, btn);
-                    container.appendChild(btn);
+                list.forEach(user => {
+                    if (filter && !user.toLowerCase().includes(filter.toLowerCase())) return;
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.textContent = user;
+                    item.className = 'w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-theme-yellow/20 hover:text-theme-yellow transition';
+                    item.onclick = () => selectUser(user);
+                    container.appendChild(item);
                 });
             }
 
-            function selectUser(username, chipEl) {
-                // Deselect all chips
-                document.querySelectorAll('.user-chip').forEach(c => {
-                    c.classList.remove('bg-theme-yellow', 'text-black', 'border-transparent');
-                    c.classList.add('border-gray-700', 'text-gray-300');
-                });
-                // Highlight selected chip
-                chipEl.classList.remove('border-gray-700', 'text-gray-300');
-                chipEl.classList.add('bg-theme-yellow', 'text-black', 'border-transparent');
+            function showUserDropdown() {
+                buildDropdownList(users[currentRole]);
+                document.getElementById('user-dropdown').classList.remove('hidden');
+            }
 
+            function toggleUserDropdown() {
+                const dd = document.getElementById('user-dropdown');
+                if (dd.classList.contains('hidden')) {
+                    showUserDropdown();
+                } else {
+                    dd.classList.add('hidden');
+                }
+            }
+
+            function filterUserDropdown(val) {
+                document.getElementById('user-dropdown').classList.remove('hidden');
+                // search across all roles when typing
+                const all = Object.values(users).flat();
+                buildDropdownList(all, val);
+            }
+
+            function selectUser(username) {
                 const password = passwords[username] || '123456';
                 document.getElementById('username').value = username;
                 document.getElementById('password').value = password;
+                document.getElementById('user-dropdown').classList.add('hidden');
 
                 // Brief green flash on password field
                 const pw = document.getElementById('password');
                 pw.classList.add('border-green-500');
                 setTimeout(() => pw.classList.remove('border-green-500'), 800);
             }
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                const wrapper = document.getElementById('username') && document.getElementById('username').closest('.relative');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    const dd = document.getElementById('user-dropdown');
+                    if (dd) dd.classList.add('hidden');
+                }
+            });
 
             // Default select Student
             setRole('student');
