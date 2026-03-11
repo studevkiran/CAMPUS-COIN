@@ -1623,6 +1623,34 @@ def approve_competition(competition_id):
 
 # ============== END REQUEST CENTER ==============
 
+@main.route('/competition/')
+@main.route('/competition')
+@login_required
+def competitions():
+    """Public competitions page — students see listing; lecturers/bank/admin redirected to create"""
+    if current_user.role in ['bank', 'lecturer', 'admin']:
+        return redirect(url_for('main.create_competition'))
+
+    from models import Competition
+    from datetime import datetime as dt_now
+    today = dt_now.utcnow()
+
+    all_competitions = []
+    try:
+        all_competitions = Competition.query.filter_by(approval_status='APPROVED').order_by(Competition.start_date.desc()).all()
+    except Exception:
+        pass
+
+    active_competitions = [c for c in all_competitions
+        if c.start_date <= today and (c.end_date is None or c.end_date >= today)]
+    completed_competitions = [c for c in all_competitions
+        if c.end_date is not None and c.end_date < today]
+
+    return render_template('competitions.html',
+        active_competitions=active_competitions,
+        completed_competitions=completed_competitions)
+
+
 @main.route('/competition/create', methods=['GET', 'POST'])
 @login_required
 def create_competition():
