@@ -178,7 +178,7 @@
                 <a href="{{ url_for('main.settlement_page') }}" class="hover:text-theme-yellow transition">Settlement</a>
                 {% elif current_user.role == 'lecturer' %}
                 <a href="{{ url_for('main.lecturer_dashboard') }}" class="hover:text-theme-yellow transition">Lecturer Portal</a>
-                <a href="{{ url_for('main.create_competition') }}" class="hover:text-theme-yellow transition">Competitions &amp; NFTs</a>
+                <a href="{{ url_for('main.competitions') }}" class="hover:text-theme-yellow transition">Competitions</a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="hover:text-theme-yellow transition">Wallet</a>
                 <a href="{{ url_for('payment.buy_coins') }}" class="hover:text-theme-yellow transition flex items-center gap-1">
@@ -258,11 +258,11 @@
                     </svg>
                     Lecturer Portal
                 </a>
-                <a href="{{ url_for('main.create_competition') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
+                <a href="{{ url_for('main.competitions') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                     </svg>
-                    Competitions &amp; NFTs
+                    Competitions
                 </a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">

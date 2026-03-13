@@ -6,11 +6,11 @@
     <!-- Header -->
     <div class="mb-8">
         <h1 class="text-4xl font-bold mb-2">✅ Approval Dashboard</h1>
-        <p class="text-gray-400">Review and approve coin requests and competitions</p>
+        <p class="text-gray-400">Review and approve coin requests, competitions, and course assignments</p>
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
         <div class="glass-panel p-6 rounded-2xl border-l-4 border-yellow-500">
             <h3 class="text-sm text-gray-400 mb-2">Pending Coin Requests</h3>
             <p class="text-3xl font-bold text-yellow-400">{{ pending_coin_requests|length }}</p>
@@ -19,13 +19,17 @@
             <h3 class="text-sm text-gray-400 mb-2">Pending Competitions</h3>
             <p class="text-3xl font-bold text-purple-400">{{ pending_competitions|length }}</p>
         </div>
+        <div class="glass-panel p-6 rounded-2xl border-l-4 border-blue-500">
+            <h3 class="text-sm text-gray-400 mb-2">Pending Courses</h3>
+            <p class="text-3xl font-bold text-blue-400">{{ pending_courses|length }}</p>
+        </div>
         <div class="glass-panel p-6 rounded-2xl border-l-4 border-green-500">
             <h3 class="text-sm text-gray-400 mb-2">Approved Today</h3>
-            <p class="text-3xl font-bold text-green-400">{{ (recent_coin_requests + recent_competitions)|selectattr('status', 'equalto', 'APPROVED')|list|length }}</p>
+            <p class="text-3xl font-bold text-green-400">{{ approved_today_count }}</p>
         </div>
         <div class="glass-panel p-6 rounded-2xl border-l-4 border-red-500">
             <h3 class="text-sm text-gray-400 mb-2">Rejected Today</h3>
-            <p class="text-3xl font-bold text-red-400">{{ (recent_coin_requests + recent_competitions)|selectattr('status', 'equalto', 'REJECTED')|list|length }}</p>
+            <p class="text-3xl font-bold text-red-400">{{ rejected_today_count }}</p>
         </div>
     </div>
 
@@ -90,6 +94,60 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <p class="text-gray-500">No pending coin requests</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Pending Course Assignments -->
+    <div class="mb-12">
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <svg class="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21a12.083 12.083 0 01-6.16-10.422L12 14z"/>
+            </svg>
+            Pending Course Assignments
+            <span class="text-lg text-gray-500">({{ pending_courses|length }})</span>
+        </h2>
+
+        {% if pending_courses %}
+        <div class="space-y-4">
+            {% for course in pending_courses %}
+            <div class="glass-panel p-6 rounded-2xl border-l-4 border-blue-500">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold mb-2">{{ course.title }}</h3>
+                        <p class="text-sm text-gray-500 mb-3">
+                            <strong>Created by:</strong> {{ course.creator.username if course.creator else 'Faculty' }}
+                            <br><strong>Reward:</strong> {{ course.reward_coins }} MET
+                            <br><strong>Created:</strong> {{ course.created_at.strftime('%d %b %Y, %H:%M') if course.created_at else 'N/A' }}
+                        </p>
+                        <p class="text-gray-400">{{ course.description or 'No description provided' }}</p>
+                    </div>
+
+                    <div class="lg:w-80">
+                        <form method="POST" action="{{ url_for('main.approve_course', course_id=course.id) }}" class="space-y-3">
+                            <textarea name="notes" rows="2" placeholder="Optional notes..."
+                                class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg px-3 py-2 text-sm focus:border-theme-yellow focus:outline-none resize-none"></textarea>
+
+                            <div class="flex gap-2">
+                                <button type="submit" name="action" value="approve"
+                                    class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✓ Approve
+                                </button>
+                                <button type="submit" name="action" value="reject"
+                                    class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm">
+                                    ✕ Reject
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel p-12 rounded-2xl text-center">
+            <p class="text-gray-500">No pending course assignments</p>
         </div>
         {% endif %}
     </div>

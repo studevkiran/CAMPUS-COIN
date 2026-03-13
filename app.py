@@ -10,12 +10,12 @@ load_dotenv()
 
 # Import models with error handling
 try:
-    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest
+    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion
     from auth import auth as auth_blueprint
     from blockchain import Blockchain
     from network import NetworkSimulator
     from whatsapp_service import whatsapp_service
-    from sqlalchemy import inspect, text
+    from sqlalchemy import inspect, text, func
     MODELS_IMPORTED = True
 except Exception as import_error:
     print(f"⚠️ CRITICAL: Model import failed: {import_error}")
@@ -116,6 +116,10 @@ def ensure_schema_compatibility():
             missing_tables.append('coin_request')
         if 'reward_request' not in tables:
             missing_tables.append('reward_request')
+        if 'course_assignment' not in tables:
+            missing_tables.append('course_assignment')
+        if 'course_completion' not in tables:
+            missing_tables.append('course_completion')
             
         if missing_tables:
             print(f"Creating missing tables: {', '.join(missing_tables)}")
@@ -629,54 +633,109 @@ def student_dashboard():
 @main.route('/course', methods=['GET', 'POST'])
 @login_required
 def featured_course():
-    if current_user.role != 'student':
-        return redirect(url_for('main.student_dashboard'))
+    # Lecturer/Admin: create course assignments that go to bank approval.
+    if current_user.role in ['lecturer', 'admin']:
+        if request.method == 'POST' and request.form.get('action') == 'create_course':
+            title = (request.form.get('title') or '').strip()
+            description = (request.form.get('description') or '').strip()
+            try:
+                reward_coins = int((request.form.get('reward_coins') or '0').strip())
+            except ValueError:
+                reward_coins = 0
 
-    if request.method == 'POST' and request.form.get('action') == 'complete_course':
-        try:
-            already_done = RewardRequest.query.filter_by(
-                user_id=current_user.id,
-                activity_type='conservation_course',
-                status='APPROVED'
-            ).first()
-            if already_done:
-                flash('You have already completed this course and received your reward.', 'warning')
-            else:
-                COURSE_REWARD = 150
-                current_user.coins += COURSE_REWARD
-                course_req = RewardRequest(
-                    user_id=current_user.id,
-                    activity_type='conservation_course',
-                    activity_description='Completed Featured Video Course',
-                    token_amount=COURSE_REWARD,
-                    status='APPROVED',
-                    approved_by=current_user.id,
-                    approved_at=dt.utcnow()
+            if not title:
+                flash('Course title is required.', 'danger')
+                return redirect(url_for('main.featured_course'))
+
+            if reward_coins < 0:
+                flash('Reward coins cannot be negative.', 'danger')
+                return redirect(url_for('main.featured_course'))
+
+            try:
+                new_course = CourseAssignment(
+                    title=title,
+                    description=description,
+                    reward_coins=reward_coins,
+                    created_by=current_user.id,
+                    status='PENDING',
+                    approval_status='PENDING'
                 )
-                db.session.add(course_req)
-                tx_data = {"from": "CampusCoin System", "to": current_user.username,
-                           "amount": COURSE_REWARD, "type": "COURSE_REWARD",
-                           "activity": "Video Course Completion"}
-                get_blockchain().create_transaction(tx_data)
+                db.session.add(new_course)
                 db.session.commit()
-                flash(f'🎓 Congratulations! Course completed! You earned {COURSE_REWARD} MET tokens!', 'success')
+                flash('Course submitted to Blockchain Centre for approval.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                print(f'Course creation error: {e}')
+                flash('Failed to create course assignment.', 'danger')
+
+            return redirect(url_for('main.featured_course'))
+
+        my_courses = CourseAssignment.query.filter_by(created_by=current_user.id).order_by(CourseAssignment.created_at.desc()).all()
+        completion_rows = db.session.query(
+            CourseCompletion.course_id,
+            func.count(CourseCompletion.id)
+        ).group_by(CourseCompletion.course_id).all()
+        completion_counts = {course_id: count for course_id, count in completion_rows}
+
+        return render_template('course_management.html', my_courses=my_courses, completion_counts=completion_counts)
+
+    # Bank: approvals happen from the approval dashboard.
+    if current_user.role == 'bank':
+        flash('Review pending courses from Approval Dashboard.', 'info')
+        return redirect(url_for('main.bank_approvals'))
+
+    # Student: view approved courses and claim reward on completion.
+    if request.method == 'POST' and request.form.get('action') == 'complete_course':
+        course_id = request.form.get('course_id', type=int)
+        if not course_id:
+            flash('Invalid course selection.', 'danger')
+            return redirect(url_for('main.featured_course'))
+
+        course = CourseAssignment.query.filter_by(id=course_id, approval_status='APPROVED').first()
+        if not course:
+            flash('Course is not available yet.', 'danger')
+            return redirect(url_for('main.featured_course'))
+
+        existing = CourseCompletion.query.filter_by(course_id=course_id, student_id=current_user.id).first()
+        if existing:
+            flash('You already completed this course.', 'warning')
+            return redirect(url_for('main.featured_course'))
+
+        reward = max(course.reward_coins or 0, 0)
+
+        try:
+            completion = CourseCompletion(
+                course_id=course.id,
+                student_id=current_user.id,
+                awarded_coins=reward
+            )
+            db.session.add(completion)
+
+            if reward > 0:
+                current_user.coins += reward
+                tx_data = {
+                    "from": "CampusCoin System",
+                    "to": current_user.username,
+                    "amount": reward,
+                    "type": "COURSE_ASSIGNMENT_REWARD",
+                    "activity": f"Completed course: {course.title}"
+                }
+                get_blockchain().create_transaction(tx_data)
+
+            db.session.commit()
+            flash(f'Course completed. You received {reward} MET.', 'success')
         except Exception as e:
             db.session.rollback()
             print(f'Course completion error: {e}')
-            flash('Error processing course completion. Please try again.', 'danger')
+            flash('Could not complete course. Please try again.', 'danger')
+
         return redirect(url_for('main.featured_course'))
 
-    course_completed = False
-    try:
-        course_completed = RewardRequest.query.filter_by(
-            user_id=current_user.id,
-            activity_type='conservation_course',
-            status='APPROVED'
-        ).first() is not None
-    except Exception:
-        pass
+    approved_courses = CourseAssignment.query.filter_by(approval_status='APPROVED').order_by(CourseAssignment.created_at.desc()).all()
+    completed_rows = CourseCompletion.query.filter_by(student_id=current_user.id).all()
+    completed_course_ids = {row.course_id for row in completed_rows}
 
-    return render_template('featured_course.html', course_completed=course_completed)
+    return render_template('student_courses.html', approved_courses=approved_courses, completed_course_ids=completed_course_ids)
 
 
 def serialize_chain(chain):
@@ -1501,7 +1560,7 @@ def request_coins():
 @login_required
 def bank_approvals():
     """Bank dashboard for approving coin requests and competitions"""
-    from models import CoinRequest, Competition
+    from models import CoinRequest, Competition, CourseAssignment
     
     if current_user.role != 'bank':
         flash('Only bank can access approval dashboard.', 'danger')
@@ -1510,16 +1569,65 @@ def bank_approvals():
     # Get pending requests
     pending_coin_requests = CoinRequest.query.filter_by(status='PENDING').order_by(CoinRequest.requested_at.desc()).all()
     pending_competitions = Competition.query.filter_by(approval_status='PENDING').order_by(Competition.created_at.desc()).all()
+    pending_courses = CourseAssignment.query.filter_by(approval_status='PENDING').order_by(CourseAssignment.created_at.desc()).all()
     
     # Get recent approved/rejected
     recent_coin_requests = CoinRequest.query.filter(CoinRequest.status.in_(['APPROVED', 'REJECTED'])).order_by(CoinRequest.approved_at.desc()).limit(10).all()
     recent_competitions = Competition.query.filter(Competition.approval_status.in_(['APPROVED', 'REJECTED'])).order_by(Competition.approved_at.desc()).limit(10).all()
+    recent_courses = CourseAssignment.query.filter(CourseAssignment.approval_status.in_(['APPROVED', 'REJECTED'])).order_by(CourseAssignment.approved_at.desc()).limit(10).all()
+
+    approved_today_count = (
+        len([r for r in recent_coin_requests if r.status == 'APPROVED']) +
+        len([r for r in recent_competitions if r.approval_status == 'APPROVED']) +
+        len([r for r in recent_courses if r.approval_status == 'APPROVED'])
+    )
+    rejected_today_count = (
+        len([r for r in recent_coin_requests if r.status == 'REJECTED']) +
+        len([r for r in recent_competitions if r.approval_status == 'REJECTED']) +
+        len([r for r in recent_courses if r.approval_status == 'REJECTED'])
+    )
     
     return render_template('bank_approvals.html', 
                          pending_coin_requests=pending_coin_requests,
                          pending_competitions=pending_competitions,
+                         pending_courses=pending_courses,
                          recent_coin_requests=recent_coin_requests,
-                         recent_competitions=recent_competitions)
+                         recent_competitions=recent_competitions,
+                         recent_courses=recent_courses,
+                         approved_today_count=approved_today_count,
+                         rejected_today_count=rejected_today_count)
+
+@main.route('/bank/approve-course/<int:course_id>', methods=['POST'])
+@login_required
+def approve_course(course_id):
+    """Approve or reject lecturer-created course assignments."""
+    from models import CourseAssignment
+
+    if current_user.role != 'bank':
+        flash('Only bank can approve courses.', 'danger')
+        return redirect(url_for('main.student_dashboard'))
+
+    course = CourseAssignment.query.get_or_404(course_id)
+    action = request.form.get('action')
+    notes = request.form.get('notes', '')
+
+    if action == 'approve':
+        course.approval_status = 'APPROVED'
+        course.status = 'LIVE'
+        course.approved_by = current_user.id
+        course.approved_at = dt.utcnow()
+        course.approval_notes = notes
+        flash(f'Course "{course.title}" approved and published.', 'success')
+    elif action == 'reject':
+        course.approval_status = 'REJECTED'
+        course.status = 'REJECTED'
+        course.approved_by = current_user.id
+        course.approved_at = dt.utcnow()
+        course.approval_notes = notes
+        flash(f'Course "{course.title}" rejected.', 'info')
+
+    db.session.commit()
+    return redirect(url_for('main.bank_approvals'))
 
 @main.route('/bank/approve-coin-request/<int:request_id>', methods=['POST'])
 @login_required
@@ -1631,9 +1739,7 @@ def approve_competition(competition_id):
 @main.route('/competition')
 @login_required
 def competitions():
-    """Public competitions page — students see listing; lecturers/bank/admin redirected to create"""
-    if current_user.role in ['bank', 'lecturer', 'admin']:
-        return redirect(url_for('main.create_competition'))
+    """Competitions hub for all roles with current and completed listings."""
 
     from models import Competition
     from datetime import datetime as dt_now
@@ -1663,7 +1769,7 @@ def create_competition():
     
     if current_user.role not in ['bank', 'lecturer', 'admin']:
         flash('Only administrators and lecturers can create competitions.', 'danger')
-        return redirect(url_for('main.lecturer_dashboard'))
+        return redirect(url_for('main.competitions'))
     
     if request.method == 'POST':
         try:
@@ -1738,7 +1844,7 @@ def create_competition():
             db.session.commit()
 
             flash(f'Competition "{name}" created successfully! Awaiting approval from bank.', 'success')
-            return redirect(url_for('main.request_center'))
+            return redirect(url_for('main.competitions'))
 
         except Exception as e:
             db.session.rollback()

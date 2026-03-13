@@ -1,6 +1,7 @@
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from datetime import datetime
+from sqlalchemy import UniqueConstraint
 
 db = SQLAlchemy()
 
@@ -140,6 +141,40 @@ class Competition(db.Model):
     
     creator = db.relationship('User', foreign_keys=[created_by], backref='competitions_created')
     approver = db.relationship('User', foreign_keys=[approved_by], backref='competitions_approved')
+
+class CourseAssignment(db.Model):
+    """Lecturer-created course assignments that require bank approval."""
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    reward_coins = db.Column(db.Integer, default=0)
+
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    status = db.Column(db.String(20), default='PENDING')  # PENDING, LIVE, REJECTED
+    approval_status = db.Column(db.String(20), default='PENDING')  # PENDING, APPROVED, REJECTED
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+    approval_notes = db.Column(db.Text, nullable=True)
+
+    creator = db.relationship('User', foreign_keys=[created_by], backref='courses_created')
+    approver = db.relationship('User', foreign_keys=[approved_by], backref='courses_approved')
+
+class CourseCompletion(db.Model):
+    """Tracks which students completed approved course assignments."""
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_assignment.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    completed_at = db.Column(db.DateTime, default=datetime.utcnow)
+    awarded_coins = db.Column(db.Integer, default=0)
+
+    __table_args__ = (
+        UniqueConstraint('course_id', 'student_id', name='uq_course_completion_student'),
+    )
+
+    course = db.relationship('CourseAssignment', backref='completions')
+    student = db.relationship('User', backref='course_completions')
 
 class NFT(db.Model):
     """Store NFT certificates for achievements"""
