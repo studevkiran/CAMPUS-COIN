@@ -283,6 +283,10 @@ def refund_cancellation_policy():
 def contact_support():
     return render_template('contact_support.html')
 
+@main.route('/about')
+def about():
+    return render_template('about.html')
+
 @main.route('/health')
 def health():
     """Health check endpoint for debugging"""

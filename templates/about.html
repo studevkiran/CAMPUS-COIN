@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-10 space-y-8">
+    <div class="space-y-3">
+        <p class="text-sm uppercase tracking-[0.25em] text-theme-yellow font-bold">About CampusCoin</p>
+        <h1 class="text-4xl md:text-5xl font-black leading-tight">Building a campus-first digital economy for learning, rewards, and real usage.</h1>
+        <p class="text-gray-300 max-w-3xl">CampusCoin is designed to connect students, lecturers, merchants, and administrators through a transparent token system that encourages participation, supports academic engagement, and simplifies campus transactions.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">1. Problem Statement</h2>
+            <p class="text-gray-300 leading-relaxed">Campus ecosystems often run on disconnected systems for rewards, activities, and purchases. This creates low engagement, limited visibility, and no unified way to track student contributions and value exchange.</p>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">2. Objective of the Project</h2>
+            <p class="text-gray-300 leading-relaxed">Create a secure, role-based digital coin platform where students can earn, spend, and manage tokens while institutions maintain control, transparency, and accountability.</p>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3 md:col-span-2">
+            <h2 class="text-xl font-bold text-white">3. Proposed Solution / Project Description</h2>
+            <p class="text-gray-300 leading-relaxed">CampusCoin offers wallet operations, purchase flows, approval workflows, merchant settlements, competitions, and NFT certificates in one integrated web platform. Each role gets tailored dashboards and permissions, ensuring clear governance and smooth operations.</p>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">4. Scope of the Project</h2>
+            <ul class="list-disc pl-5 space-y-1 text-gray-300">
+                <li>Student wallet and token lifecycle management</li>
+                <li>Role-based dashboards for admin, bank, lecturer, and merchant</li>
+                <li>Campus purchases, approvals, and settlement tracking</li>
+                <li>Competitions and NFT-based achievement certificates</li>
+            </ul>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">5. Tools / Technologies Used</h2>
+            <ul class="list-disc pl-5 space-y-1 text-gray-300">
+                <li>Python Flask for backend and routing</li>
+                <li>Jinja templates with Tailwind-style utility classes for UI</li>
+                <li>SQLAlchemy and SQLite/PostgreSQL-compatible data layer</li>
+                <li>Razorpay payment integration and optional WhatsApp workflows</li>
+            </ul>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3 md:col-span-2">
+            <h2 class="text-xl font-bold text-white">6. Methodology / Approach</h2>
+            <p class="text-gray-300 leading-relaxed">The project follows a modular and incremental approach: define user roles, implement secure authentication, design transaction workflows, enforce approval checkpoints, and continuously validate user journeys across desktop and mobile interfaces.</p>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">7. Expected Outcome</h2>
+            <p class="text-gray-300 leading-relaxed">A reliable, user-friendly platform that improves student participation, speeds up campus micro-transactions, and provides measurable insights into reward and spending behavior.</p>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">8. Applications</h2>
+            <ul class="list-disc pl-5 space-y-1 text-gray-300">
+                <li>Academic participation incentives and classroom rewards</li>
+                <li>Campus canteen/store purchases with token balance</li>
+                <li>Event registrations and competition reward distribution</li>
+                <li>Digital achievement records with NFT certificates</li>
+            </ul>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">9. Advantages</h2>
+            <ul class="list-disc pl-5 space-y-1 text-gray-300">
+                <li>Transparency across transactions and approvals</li>
+                <li>Role-wise control with clear operational boundaries</li>
+                <li>Higher engagement through gamified reward systems</li>
+                <li>Scalable architecture for future campus integrations</li>
+            </ul>
+        </section>
+
+        <section class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-xl font-bold text-white">10. Conclusion</h2>
+            <p class="text-gray-300 leading-relaxed">CampusCoin transforms the idea of campus rewards into a practical digital economy. By combining secure technology with institutional workflows, it creates a future-ready foundation for engagement, recognition, and everyday student utility.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}
