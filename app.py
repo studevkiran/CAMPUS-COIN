@@ -1511,18 +1511,8 @@ def transfer_universal():
 @main.route('/request-center')
 @login_required
 def request_center():
-    """Lecturer request center for coins and event approvals"""
-    from models import Competition, CoinRequest
-    
-    if current_user.role not in ['lecturer', 'admin']:
-        flash('Only lecturers can access the request center.', 'danger')
-        return redirect(url_for('main.student_dashboard'))
-    
-    # Get lecturer's requests
-    coin_requests = CoinRequest.query.filter_by(requester_id=current_user.id).order_by(CoinRequest.requested_at.desc()).all()
-    competitions = Competition.query.filter_by(created_by=current_user.id).order_by(Competition.created_at.desc()).all()
-    
-    return render_template('request_center.html', coin_requests=coin_requests, competitions=competitions)
+    """Legacy redirect — request center removed; each section handles its own requests."""
+    return redirect(url_for('main.lecturer_dashboard'))
 
 @main.route('/request-coins', methods=['GET', 'POST'])
 @login_required
@@ -1560,7 +1550,7 @@ def request_coins():
         db.session.commit()
         
         flash(f'Coin request for {amount} MET submitted successfully! Awaiting approval.', 'success')
-        return redirect(url_for('main.request_center'))
+        return redirect(url_for('main.lecturer_dashboard'))
     
     return render_template('request_coins.html')
 
