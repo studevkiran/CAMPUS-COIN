@@ -181,6 +181,11 @@ def ensure_schema_compatibility():
             if 'rejection_reason' not in rr2_columns:
                 db.session.execute(text('ALTER TABLE reward_request ADD COLUMN rejection_reason TEXT'))
 
+        if 'course_assignment' in tables:
+            ca_columns = [col['name'] for col in inspector.get_columns('course_assignment')]
+            if 'video_url' not in ca_columns:
+                db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN video_url VARCHAR(500)'))
+
         db.session.commit()
     except Exception as schema_error:
         db.session.rollback()
@@ -651,11 +656,14 @@ def featured_course():
                 flash('Reward coins cannot be negative.', 'danger')
                 return redirect(url_for('main.featured_course'))
 
+            video_url = (request.form.get('video_url') or '').strip() or None
+
             try:
                 new_course = CourseAssignment(
                     title=title,
                     description=description,
                     reward_coins=reward_coins,
+                    video_url=video_url,
                     created_by=current_user.id,
                     status='PENDING',
                     approval_status='PENDING'

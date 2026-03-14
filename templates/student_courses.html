@@ -3,34 +3,64 @@
 {% block content %}
 <div class="max-w-6xl mx-auto space-y-8">
     <div>
-        <h1 class="text-4xl font-bold mb-2">Student Course Dashboard</h1>
-        <p class="text-gray-400">Live courses assigned by faculty after Blockchain Centre approval.</p>
+        <h1 class="text-4xl font-bold mb-2">Course Dashboard</h1>
+        <p class="text-gray-400">Watch the full video to unlock and claim your reward coins.</p>
     </div>
 
     {% if approved_courses %}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% for course in approved_courses %}
         <div class="glass-panel p-6 rounded-2xl border-l-4 {% if course.id in completed_course_ids %}border-green-500{% else %}border-blue-500{% endif %}">
-            <h2 class="text-xl font-bold mb-2">{{ course.title }}</h2>
-            <p class="text-sm text-gray-400 mb-4">{{ course.description or 'No description provided.' }}</p>
-
-            <div class="text-xs text-gray-500 space-y-1 mb-4">
-                <p>Assigned by: {{ course.creator.username if course.creator else 'Faculty' }}</p>
-                <p>Reward: {{ course.reward_coins }} MET</p>
+            <h2 class="text-xl font-bold mb-1">{{ course.title }}</h2>
+            <p class="text-sm text-gray-400 mb-3">{{ course.description or '' }}</p>
+            <div class="text-xs text-gray-500 space-y-0.5 mb-4">
+                <p>Faculty: {{ course.creator.username if course.creator else 'Faculty' }}</p>
+                <p>Reward: <span class="text-theme-yellow font-bold">{{ course.reward_coins }} MET</span></p>
             </div>
 
             {% if course.id in completed_course_ids %}
-            <div class="px-3 py-2 rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 text-sm font-semibold">
-                Completed
-            </div>
+                <div class="px-3 py-2 rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 text-sm font-semibold text-center">
+                    ✓ Completed — Coins Claimed
+                </div>
             {% else %}
-            <form method="POST">
-                <input type="hidden" name="action" value="complete_course">
-                <input type="hidden" name="course_id" value="{{ course.id }}">
-                <button type="submit" class="w-full bg-theme-yellow hover:opacity-90 text-black font-bold py-2.5 rounded-lg transition">
-                    Mark Complete and Claim {{ course.reward_coins }} MET
-                </button>
-            </form>
+                {% if course.video_url %}
+                    {# YouTube embed — claim unlocks after video ends #}
+                    <div class="mb-4 rounded-xl overflow-hidden aspect-video bg-black">
+                        <div id="yt-player-{{ course.id }}"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mb-3 text-center" id="yt-hint-{{ course.id }}">
+                        Watch the full video to unlock the claim button.
+                    </p>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="complete_course">
+                        <input type="hidden" name="course_id" value="{{ course.id }}">
+                        <button type="submit"
+                            id="claim-btn-{{ course.id }}"
+                            disabled
+                            class="w-full bg-gray-700 text-gray-400 font-bold py-2.5 rounded-lg cursor-not-allowed transition"
+                            data-course-id="{{ course.id }}"
+                            data-reward="{{ course.reward_coins }}">
+                            🔒 Watch video to claim {{ course.reward_coins }} MET
+                        </button>
+                    </form>
+                    <script>
+                        window._ytCourseVideos = window._ytCourseVideos || [];
+                        window._ytCourseVideos.push({
+                            courseId: {{ course.id }},
+                            videoUrl: {{ course.video_url | tojson }}
+                        });
+                    </script>
+                {% else %}
+                    {# No video — claim directly #}
+                    <form method="POST">
+                        <input type="hidden" name="action" value="complete_course">
+                        <input type="hidden" name="course_id" value="{{ course.id }}">
+                        <button type="submit"
+                            class="w-full bg-theme-yellow hover:opacity-90 text-black font-bold py-2.5 rounded-lg transition">
+                            Claim {{ course.reward_coins }} MET
+                        </button>
+                    </form>
+                {% endif %}
             {% endif %}
         </div>
         {% endfor %}
@@ -41,4 +71,44 @@
     </div>
     {% endif %}
 </div>
+
+{# YouTube IFrame API — initialises players after API loads #}
+<script>
+    function onYouTubeIframeAPIReady() {
+        var courses = window._ytCourseVideos || [];
+        courses.forEach(function(c) {
+            var videoId = extractYouTubeId(c.videoUrl);
+            if (!videoId) return;
+
+            new YT.Player('yt-player-' + c.courseId, {
+                height: '100%',
+                width: '100%',
+                videoId: videoId,
+                playerVars: { rel: 0, modestbranding: 1 },
+                events: {
+                    onStateChange: function(event) {
+                        if (event.data === YT.PlayerState.ENDED) {
+                            var btn = document.getElementById('claim-btn-' + c.courseId);
+                            var hint = document.getElementById('yt-hint-' + c.courseId);
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.classList.remove('bg-gray-700', 'text-gray-400', 'cursor-not-allowed');
+                                btn.classList.add('bg-theme-yellow', 'hover:opacity-90', 'text-black', 'cursor-pointer');
+                                btn.textContent = 'Claim ' + btn.dataset.reward + ' MET';
+                            }
+                            if (hint) hint.textContent = 'Video complete! Click below to claim your coins.';
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    function extractYouTubeId(url) {
+        if (!url) return null;
+        var m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : null;
+    }
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
 {% endblock %}

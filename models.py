@@ -148,6 +148,7 @@ class CourseAssignment(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     reward_coins = db.Column(db.Integer, default=0)
+    video_url = db.Column(db.String(500), nullable=True)
 
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

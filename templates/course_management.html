@@ -30,6 +30,13 @@
             </div>
 
             <div>
+                <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">YouTube Video Link</label>
+                <input type="url" name="video_url" placeholder="https://www.youtube.com/watch?v=..."
+                    class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
+                <p class="text-xs text-gray-500 mt-1">Students must watch the full video before claiming coins.</p>
+            </div>
+
+            <div>
                 <label class="block text-gray-400 text-sm font-bold mb-2 uppercase tracking-wider">Reward Coins (MET)</label>
                 <input type="number" name="reward_coins" value="50" min="0"
                     class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl py-3 px-4 text-white focus:outline-none focus:border-theme-yellow transition">
@@ -60,6 +67,7 @@
                             Reward: {{ course.reward_coins }} MET
                             · Submitted {{ course.created_at.strftime('%d %b %Y') if course.created_at else '' }}
                             · Completed by {{ completion_counts.get(course.id, 0) }} students
+                            {% if course.video_url %}· <a href="{{ course.video_url }}" target="_blank" class="text-blue-400 hover:underline">View Video</a>{% endif %}
                         </p>
                         {% if course.approval_notes %}
                         <p class="text-xs mt-2 {% if course.approval_status == 'REJECTED' %}text-red-400{% else %}text-gray-400{% endif %}">
