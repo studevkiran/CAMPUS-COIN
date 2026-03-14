@@ -74,34 +74,105 @@
 
 {# YouTube IFrame API — initialises players after API loads #}
 <script>
+    window._ytPlayers = {};
+    window._ytWatchState = {};
+
     function onYouTubeIframeAPIReady() {
         var courses = window._ytCourseVideos || [];
         courses.forEach(function(c) {
             var videoId = extractYouTubeId(c.videoUrl);
             if (!videoId) return;
 
-            new YT.Player('yt-player-' + c.courseId, {
+            window._ytWatchState[c.courseId] = {
+                maxWatched: 0,
+                duration: 0,
+                unlocked: false
+            };
+
+            var player = new YT.Player('yt-player-' + c.courseId, {
                 height: '100%',
                 width: '100%',
                 videoId: videoId,
-                playerVars: { rel: 0, modestbranding: 1 },
+                playerVars: {
+                    rel: 0,
+                    modestbranding: 1,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    iv_load_policy: 3,
+                    playsinline: 1
+                },
                 events: {
+                    onReady: function() {
+                        startWatchGuard(c.courseId, player);
+                    },
                     onStateChange: function(event) {
+                        var state = window._ytWatchState[c.courseId];
+                        if (!state) return;
+
+                        if (event.data === YT.PlayerState.PLAYING && !state.duration) {
+                            state.duration = player.getDuration() || 0;
+                        }
+
                         if (event.data === YT.PlayerState.ENDED) {
-                            var btn = document.getElementById('claim-btn-' + c.courseId);
-                            var hint = document.getElementById('yt-hint-' + c.courseId);
-                            if (btn) {
-                                btn.disabled = false;
-                                btn.classList.remove('bg-gray-700', 'text-gray-400', 'cursor-not-allowed');
-                                btn.classList.add('bg-theme-yellow', 'hover:opacity-90', 'text-black', 'cursor-pointer');
-                                btn.textContent = 'Claim ' + btn.dataset.reward + ' MET';
+                            var duration = state.duration || player.getDuration() || 0;
+                            if (state.maxWatched >= Math.max(duration - 1, 1)) {
+                                unlockClaimButton(c.courseId);
+                                state.unlocked = true;
                             }
-                            if (hint) hint.textContent = 'Video complete! Click below to claim your coins.';
                         }
                     }
                 }
             });
+
+            window._ytPlayers[c.courseId] = player;
         });
+    }
+
+    function startWatchGuard(courseId, player) {
+        var tick = function() {
+            var state = window._ytWatchState[courseId];
+            if (!state || !player || typeof player.getCurrentTime !== 'function') return;
+
+            var hint = document.getElementById('yt-hint-' + courseId);
+            var current = player.getCurrentTime() || 0;
+            var duration = player.getDuration() || state.duration || 0;
+            state.duration = duration;
+
+            // If user jumps forward, force playback back to the last watched point.
+            if (current > state.maxWatched + 2) {
+                player.seekTo(state.maxWatched, true);
+                if (hint) {
+                    hint.textContent = 'Skipping is disabled. Please watch continuously to unlock claim.';
+                }
+                return;
+            }
+
+            if (current > state.maxWatched) {
+                state.maxWatched = current;
+            }
+
+            if (!state.unlocked && duration > 0 && state.maxWatched >= Math.max(duration - 1, 1)) {
+                unlockClaimButton(courseId);
+                state.unlocked = true;
+            }
+        };
+
+        setInterval(tick, 1000);
+    }
+
+    function unlockClaimButton(courseId) {
+        var btn = document.getElementById('claim-btn-' + courseId);
+        var hint = document.getElementById('yt-hint-' + courseId);
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('bg-gray-700', 'text-gray-400', 'cursor-not-allowed');
+            btn.classList.add('bg-theme-yellow', 'hover:opacity-90', 'text-black', 'cursor-pointer');
+            btn.textContent = 'Claim ' + btn.dataset.reward + ' MET';
+        }
+        if (hint) {
+            hint.textContent = 'Video complete! Click below to claim your coins.';
+        }
     }
 
     function extractYouTubeId(url) {
