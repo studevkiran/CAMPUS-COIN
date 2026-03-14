@@ -10,7 +10,7 @@
     </div>
 
     <!-- Quick Actions -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <a href="{{ url_for('main.request_coins') }}" 
             class="glass-panel p-6 rounded-2xl hover:bg-theme-black-surface transition border-l-4 border-theme-yellow group">
             <div class="flex items-center gap-4">
@@ -37,6 +37,22 @@
                 <div>
                     <h3 class="text-xl font-bold">Competition Hub</h3>
                     <p class="text-sm text-gray-500">View current/past competitions and create new ones</p>
+                </div>
+            </div>
+        </a>
+
+        <a href="{{ url_for('main.featured_course') }}" 
+            class="glass-panel p-6 rounded-2xl hover:bg-theme-black-surface transition border-l-4 border-blue-500 group">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-full bg-blue-500/20 flex items-center justify-center group-hover:scale-110 transition">
+                    <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21a12.083 12.083 0 01-6.16-10.422L12 14z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold">Course Center</h3>
+                    <p class="text-sm text-gray-500">Assign courses and rewards for student completion</p>
                 </div>
             </div>
         </a>

@@ -178,6 +178,7 @@
                 <a href="{{ url_for('main.settlement_page') }}" class="hover:text-theme-yellow transition">Settlement</a>
                 {% elif current_user.role == 'lecturer' %}
                 <a href="{{ url_for('main.lecturer_dashboard') }}" class="hover:text-theme-yellow transition">Lecturer Portal</a>
+                <a href="{{ url_for('main.featured_course') }}" class="hover:text-theme-yellow transition">Course Center</a>
                 <a href="{{ url_for('main.competitions') }}" class="hover:text-theme-yellow transition">Competitions</a>
                 {% else %}
                 <a href="{{ url_for('main.student_dashboard') }}" class="hover:text-theme-yellow transition">Wallet</a>
@@ -257,6 +258,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                     </svg>
                     Lecturer Portal
+                </a>
+                <a href="{{ url_for('main.featured_course') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21a12.083 12.083 0 01-6.16-10.422L12 14z"/>
+                    </svg>
+                    Course Center
                 </a>
                 <a href="{{ url_for('main.competitions') }}" class="py-3 px-4 rounded-xl hover:bg-white/5 hover:text-theme-yellow transition flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
