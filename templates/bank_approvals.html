@@ -25,8 +25,26 @@
         </div>
     </div>
 
+    <!-- Pending Section Tabs -->
+    <div class="glass-panel p-3 rounded-2xl sticky top-24 z-30 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <button type="button" id="tab-coins" onclick="switchPendingTab('coins')"
+                class="pending-tab bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 rounded-xl py-2.5 px-4 font-bold text-sm transition">
+                Pending Coins ({{ pending_coin_requests|length }})
+            </button>
+            <button type="button" id="tab-courses" onclick="switchPendingTab('courses')"
+                class="pending-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-300 rounded-xl py-2.5 px-4 font-bold text-sm transition">
+                Pending Courses ({{ pending_courses|length }})
+            </button>
+            <button type="button" id="tab-competitions" onclick="switchPendingTab('competitions')"
+                class="pending-tab bg-theme-black-surface border border-theme-black-border hover:border-purple-500 text-gray-300 rounded-xl py-2.5 px-4 font-bold text-sm transition">
+                Pending Competitions ({{ pending_competitions|length }})
+            </button>
+        </div>
+    </div>
+
     <!-- Pending Coin Requests -->
-    <div class="mb-12">
+    <div id="pending-panel-coins" class="pending-panel mb-12">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -91,7 +109,7 @@
     </div>
 
     <!-- Pending Course Assignments -->
-    <div class="mb-12">
+    <div id="pending-panel-courses" class="pending-panel mb-12 hidden">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
@@ -145,7 +163,7 @@
     </div>
 
     <!-- Pending Competitions -->
-    <div>
+    <div id="pending-panel-competitions" class="pending-panel hidden">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
@@ -223,4 +241,39 @@
     </div>
 
 </div>
+
+<script>
+function switchPendingTab(tabName) {
+    var panels = {
+        coins: document.getElementById('pending-panel-coins'),
+        courses: document.getElementById('pending-panel-courses'),
+        competitions: document.getElementById('pending-panel-competitions')
+    };
+
+    var tabs = {
+        coins: document.getElementById('tab-coins'),
+        courses: document.getElementById('tab-courses'),
+        competitions: document.getElementById('tab-competitions')
+    };
+
+    Object.keys(panels).forEach(function(key) {
+        if (!panels[key] || !tabs[key]) return;
+
+        if (key === tabName) {
+            panels[key].classList.remove('hidden');
+
+            if (key === 'coins') {
+                tabs[key].className = 'pending-tab bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 rounded-xl py-2.5 px-4 font-bold text-sm transition';
+            } else if (key === 'courses') {
+                tabs[key].className = 'pending-tab bg-blue-500/20 border border-blue-500/40 text-blue-300 rounded-xl py-2.5 px-4 font-bold text-sm transition';
+            } else {
+                tabs[key].className = 'pending-tab bg-purple-500/20 border border-purple-500/40 text-purple-300 rounded-xl py-2.5 px-4 font-bold text-sm transition';
+            }
+        } else {
+            panels[key].classList.add('hidden');
+            tabs[key].className = 'pending-tab bg-theme-black-surface border border-theme-black-border hover:border-gray-500 text-gray-300 rounded-xl py-2.5 px-4 font-bold text-sm transition';
+        }
+    });
+}
+</script>
 {% endblock %}
