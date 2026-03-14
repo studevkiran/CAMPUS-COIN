@@ -19,3 +19,4 @@ instance/*.db
 
 # OS
 .DS_Store
+.vercel
