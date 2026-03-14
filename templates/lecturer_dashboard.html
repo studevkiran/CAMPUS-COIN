@@ -17,17 +17,6 @@
     </div>
 </div>
 
-<div class="mb-8 flex flex-wrap gap-3">
-    <a href="{{ url_for('main.request_coins') }}"
-       class="bg-theme-yellow hover:opacity-90 text-black font-bold py-2.5 px-5 rounded-xl transition">
-        Request Coins
-    </a>
-    <a href="{{ url_for('main.request_center') }}"
-       class="bg-theme-black-surface border border-theme-black-border hover:border-theme-yellow text-white font-bold py-2.5 px-5 rounded-xl transition">
-        Open Request Center
-    </a>
-</div>
-
 <!-- The MET Token Card -->
 <div class="relative w-full max-w-md mx-auto md:mx-0 aspect-[1.586/1] mb-12 group perspective">
     <div class="absolute inset-0 bg-gradient-to-br from-theme-black-surface to-black rounded-3xl p-8 border border-theme-black-border shadow-2xl flex flex-col justify-between overflow-hidden transform transition duration-500 group-hover:scale-[1.02] neon-border-yellow">
@@ -57,13 +46,19 @@
                     <span class="text-4xl font-bold text-white tracking-tight">{{ coins }}</span>
                     <span class="text-lg text-theme-yellow font-bold">MET</span>
                 </div>
-                <a href="{{ url_for('payment.buy_coins') }}"
-                   class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-yellow hover:opacity-90 text-black text-xs font-bold transition shadow-lg flex-shrink-0">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                    </svg>
-                    BUY
-                </a>
+                <div class="flex flex-col gap-1 flex-shrink-0">
+                    <a href="{{ url_for('payment.buy_coins') }}"
+                       class="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-gradient-yellow hover:opacity-90 text-black text-xs font-bold transition shadow-lg">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                        </svg>
+                        BUY
+                    </a>
+                    <a href="{{ url_for('main.request_coins') }}"
+                       class="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-black/50 border border-theme-yellow/60 hover:border-theme-yellow hover:bg-theme-yellow/10 text-theme-yellow text-xs font-bold transition">
+                        REQUEST
+                    </a>
+                </div>
             </div>
         </div>
 
