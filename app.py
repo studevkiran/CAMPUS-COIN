@@ -689,8 +689,8 @@ def featured_course():
 
     # Bank: approvals happen from the approval dashboard.
     if current_user.role == 'bank':
-        flash('Review pending courses from Approval Dashboard.', 'info')
-        return redirect(url_for('main.bank_approvals'))
+        flash('Review pending approvals from the Approvals tab.', 'info')
+        return redirect(url_for('main.bank_dashboard', tab='approvals'))
 
     # Student: view approved courses and claim reward on completion.
     if request.method == 'POST' and request.form.get('action') == 'complete_course':
@@ -773,10 +773,15 @@ def bank_dashboard():
     if current_user.role != 'bank':
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
+
+    from models import CoinRequest, Competition, CourseAssignment
     
     pending_settlements = []
     pending_users = []
     pending_requests = []
+    pending_coin_requests = []
+    pending_competitions = []
+    pending_courses = []
     managed_accounts = []
     smart_contract = {}
     
@@ -818,6 +823,11 @@ def bank_dashboard():
         
         print("Fetching pending requests...")
         pending_requests = TransactionRequest.query.filter_by(status='PENDING').all()
+
+        print("Fetching pending approval queues...")
+        pending_coin_requests = CoinRequest.query.filter_by(status='PENDING').order_by(CoinRequest.requested_at.desc()).all()
+        pending_competitions = Competition.query.filter_by(approval_status='PENDING').order_by(Competition.created_at.desc()).all()
+        pending_courses = CourseAssignment.query.filter_by(approval_status='PENDING').order_by(CourseAssignment.created_at.desc()).all()
         
         # Fetch Pending Settlement Requests from Merchants
         print("Fetching pending settlements...")
@@ -868,6 +878,9 @@ def bank_dashboard():
             blockchain=serialize_chain(blockchain.chain),
             pending_users=pending_users,
             pending_requests=pending_requests,
+            pending_coin_requests=pending_coin_requests,
+            pending_competitions=pending_competitions,
+            pending_courses=pending_courses,
             pending_settlements=pending_settlements,
             managed_accounts=managed_accounts,
             smart_contract=smart_contract
@@ -1625,7 +1638,7 @@ def approve_course(course_id):
         flash(f'Course "{course.title}" rejected.', 'info')
 
     db.session.commit()
-    return redirect(url_for('main.bank_approvals'))
+    return redirect(url_for('main.bank_dashboard', tab='approvals'))
 
 @main.route('/bank/approve-coin-request/<int:request_id>', methods=['POST'])
 @login_required
@@ -1679,7 +1692,7 @@ def approve_coin_request(request_id):
     
     db.session.commit()
     
-    return redirect(url_for('main.bank_approvals'))
+    return redirect(url_for('main.bank_dashboard', tab='approvals'))
 
 @main.route('/bank/approve-competition/<int:competition_id>', methods=['POST'])
 @login_required
@@ -1729,7 +1742,7 @@ def approve_competition(competition_id):
     
     db.session.commit()
     
-    return redirect(url_for('main.bank_approvals'))
+    return redirect(url_for('main.bank_dashboard', tab='approvals'))
 
 # ============== END REQUEST CENTER ==============
 
