@@ -79,5 +79,21 @@
             <p class="text-gray-300 leading-relaxed">CampusCoin transforms the idea of campus rewards into a practical digital economy. By combining secure technology with institutional workflows, it creates a future-ready foundation for engagement, recognition, and everyday student utility.</p>
         </section>
     </div>
+
+    <!-- QR Code — scan to open the live site -->
+    <div class="flex flex-col items-center py-10">
+        <p class="text-xs uppercase tracking-[0.25em] text-theme-yellow font-bold mb-4">Scan to Visit</p>
+        <div class="glass-panel p-6 rounded-3xl border border-theme-yellow/30 flex flex-col items-center gap-4 shadow-[0_0_40px_rgba(212,160,23,0.15)]">
+            <div class="bg-white p-3 rounded-2xl shadow-2xl">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?data=https%3A%2F%2Fcampus-coin-kohl.vercel.app%2F&size=220x220&bgcolor=ffffff&margin=8"
+                     alt="QR code — campus-coin-kohl.vercel.app"
+                     class="w-56 h-56 block">
+            </div>
+            <div class="text-center">
+                <p class="text-white font-bold text-sm">CampusCoin Live Demo</p>
+                <p class="text-gray-500 text-xs mt-0.5 font-mono">campus-coin-kohl.vercel.app</p>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
