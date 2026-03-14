@@ -1,29 +1,48 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto">
+<div class="max-w-6xl mx-auto space-y-8">
 
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
         <div>
             <h1 class="text-4xl font-bold mb-2">🏆 Competitions & Events</h1>
-            <p class="text-gray-400">Current competitions, past results, and quick creation from one clean page</p>
+            <p class="text-gray-400">Organized view for Create New, Current Active, and Past Completed competitions.</p>
         </div>
-        <div class="flex items-center gap-3">
+    </div>
+
+    <!-- Section Navigator -->
+    <div class="glass-panel p-3 rounded-2xl sticky top-24 z-30">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
             {% if current_user.role in ['bank', 'lecturer', 'admin'] %}
+            <a href="#comp-create" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-theme-yellow rounded-xl py-2.5 px-4 font-bold text-sm transition">Create New</a>
+            {% endif %}
+            <a href="#comp-active" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-green-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Current Active</a>
+            <a href="#comp-past" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-gray-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Past Completed</a>
+        </div>
+    </div>
+
+    {% if current_user.role in ['bank', 'lecturer', 'admin'] %}
+    <!-- Create New -->
+    <div id="comp-create" class="scroll-mt-32 glass-panel p-6 rounded-2xl border-l-4 border-theme-yellow">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold">Create New Competition</h2>
+                <p class="text-gray-400 text-sm mt-1">Start a new competition from here. It will appear in Active after approval.</p>
+            </div>
             <a href="{{ url_for('main.create_competition') }}"
-                class="bg-theme-yellow hover:opacity-90 text-black font-bold py-3 px-6 rounded-xl transition flex items-center gap-2">
+               class="bg-theme-yellow hover:opacity-90 text-black font-bold py-3 px-6 rounded-xl transition flex items-center gap-2 justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
                 Create Competition
             </a>
-            {% endif %}
         </div>
     </div>
+    {% endif %}
 
     <!-- Active Competitions -->
-    <div class="mb-12">
+    <div id="comp-active" class="scroll-mt-32">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
@@ -82,7 +101,7 @@
     </div>
 
     <!-- Completed Competitions -->
-    <div>
+    <div id="comp-past" class="scroll-mt-32">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -125,6 +144,10 @@
 /* Add bottom padding for full visibility */
 body {
     padding-bottom: 3rem;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 </style>
 {% endblock %}

@@ -10,7 +10,16 @@
 
     </div>
 
-    <div class="glass-panel p-8 rounded-2xl border-t-2 border-blue-500">
+    <!-- Section Navigator -->
+    <div class="glass-panel p-3 rounded-2xl sticky top-24 z-30">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <a href="#course-create" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-theme-yellow rounded-xl py-2.5 px-4 font-bold text-sm transition">Create New</a>
+            <a href="#course-live" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-green-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Current Active</a>
+            <a href="#course-history" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-gray-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Past / Pending</a>
+        </div>
+    </div>
+
+    <div id="course-create" class="scroll-mt-32 glass-panel p-8 rounded-2xl border-t-2 border-blue-500">
         <h2 class="text-2xl font-bold mb-1">Create New Course Assignment</h2>
         <p class="text-sm text-gray-400 mb-6">Approved courses are visible to all students in their course dashboard.</p>
 
@@ -49,12 +58,13 @@
         </form>
     </div>
 
-    <div class="glass-panel p-6 rounded-2xl">
-        <h2 class="text-2xl font-bold mb-4">My Courses</h2>
+    <div id="course-live" class="scroll-mt-32 glass-panel p-6 rounded-2xl">
+        <h2 class="text-2xl font-bold mb-4">Current Active Courses (Approved)</h2>
 
         {% if my_courses %}
         <div class="space-y-3">
             {% for course in my_courses %}
+            {% if course.approval_status == 'APPROVED' %}
             <div class="p-4 rounded-xl border
                 {% if course.approval_status == 'APPROVED' %}border-green-500/40 bg-green-500/10
                 {% elif course.approval_status == 'REJECTED' %}border-red-500/40 bg-red-500/10
@@ -83,6 +93,50 @@
                     </span>
                 </div>
             </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500">No course assignments yet.</p>
+        {% endif %}
+    </div>
+
+    <div id="course-history" class="scroll-mt-32 glass-panel p-6 rounded-2xl">
+        <h2 class="text-2xl font-bold mb-4">Past / Pending Courses</h2>
+
+        {% if my_courses %}
+        <div class="space-y-3">
+            {% for course in my_courses %}
+            {% if course.approval_status != 'APPROVED' %}
+            <div class="p-4 rounded-xl border
+                {% if course.approval_status == 'APPROVED' %}border-green-500/40 bg-green-500/10
+                {% elif course.approval_status == 'REJECTED' %}border-red-500/40 bg-red-500/10
+                {% else %}border-yellow-500/40 bg-yellow-500/10{% endif %}">
+                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold">{{ course.title }}</h3>
+                        <p class="text-sm text-gray-400 mt-1">{{ course.description or 'No description provided.' }}</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            Reward: {{ course.reward_coins }} MET
+                            · Submitted {{ course.created_at.strftime('%d %b %Y') if course.created_at else '' }}
+                            · Completed by {{ completion_counts.get(course.id, 0) }} students
+                            {% if course.video_url %}· <a href="{{ course.video_url }}" target="_blank" class="text-blue-400 hover:underline">View Video</a>{% endif %}
+                        </p>
+                        {% if course.approval_notes %}
+                        <p class="text-xs mt-2 {% if course.approval_status == 'REJECTED' %}text-red-400{% else %}text-gray-400{% endif %}">
+                            Approval Notes: {{ course.approval_notes }}
+                        </p>
+                        {% endif %}
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold
+                        {% if course.approval_status == 'APPROVED' %}bg-green-500/20 text-green-400
+                        {% elif course.approval_status == 'REJECTED' %}bg-red-500/20 text-red-400
+                        {% else %}bg-yellow-500/20 text-yellow-400{% endif %}">
+                        {{ course.approval_status }}
+                    </span>
+                </div>
+            </div>
+            {% endif %}
             {% endfor %}
         </div>
         {% else %}
@@ -90,4 +144,10 @@
         {% endif %}
     </div>
 </div>
+
+<style>
+html {
+    scroll-behavior: smooth;
+}
+</style>
 {% endblock %}
