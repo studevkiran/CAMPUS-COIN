@@ -5,8 +5,10 @@ import os
 import time
 import random
 import json
+import re
 from dotenv import load_dotenv
 from sqlalchemy.exc import IntegrityError
+from urllib.parse import urlparse, parse_qs
 
 # Load environment variables from .env file if it exists
 load_dotenv()
@@ -762,6 +764,47 @@ def _course_attendance_summary(course_id, student_id):
     }
 
 
+def _youtube_embed_url(raw_url):
+    """Return normalized embeddable YouTube URL or None if invalid."""
+    if not raw_url:
+        return None
+
+    value = raw_url.strip()
+    if not value:
+        return None
+
+    if not value.startswith('http://') and not value.startswith('https://'):
+        value = f'https://{value}'
+
+    try:
+        parsed = urlparse(value)
+    except Exception:
+        return None
+
+    host = (parsed.netloc or '').lower().replace('www.', '')
+    path = (parsed.path or '').strip('/')
+    video_id = None
+
+    if host == 'youtu.be':
+        video_id = path.split('/')[0] if path else None
+    elif host.endswith('youtube.com'):
+        if path == 'watch':
+            video_id = parse_qs(parsed.query).get('v', [None])[0]
+        elif path.startswith('embed/'):
+            video_id = path.split('/', 1)[1]
+        elif path.startswith('shorts/'):
+            video_id = path.split('/', 1)[1]
+
+    if not video_id:
+        return None
+
+    video_id = video_id.split('&')[0].split('?')[0].strip()
+    if not re.match(r'^[A-Za-z0-9_-]{11}$', video_id):
+        return None
+
+    return f'https://www.youtube.com/embed/{video_id}'
+
+
 @main.route('/academics', methods=['GET'])
 @login_required
 def academics_hub():
@@ -910,6 +953,10 @@ def academics_course_detail(course_id):
             except ValueError:
                 reward_coins = 0
 
+            if video_url and not _youtube_embed_url(video_url):
+                flash('Enter a valid YouTube URL.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
             course.video_url = video_url
             course.reward_coins = reward_coins
             db.session.commit()
@@ -949,9 +996,18 @@ def academics_course_detail(course_id):
 
             assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
             method = 'FACE' if action == 'mark_attendance_face' else 'MANUAL'
+            registered_face_ids = set()
+            if method == 'FACE':
+                assigned_ids = [row.student_id for row in assigned_rows]
+                if assigned_ids:
+                    registered_rows = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(assigned_ids)).all()
+                    registered_face_ids = {row.student_id for row in registered_rows}
 
             for row in assigned_rows:
-                present = row.student_id in present_student_ids
+                if method == 'FACE':
+                    present = row.student_id in registered_face_ids
+                else:
+                    present = row.student_id in present_student_ids
                 existing_row = CourseAttendance.query.filter_by(
                     course_id=course.id,
                     student_id=row.student_id,
@@ -972,7 +1028,10 @@ def academics_course_detail(course_id):
                     ))
 
             db.session.commit()
-            flash(f'Attendance saved using {method} mode.', 'success')
+            if method == 'FACE' and not registered_face_ids:
+                flash('No registered student faces found. Attendance saved as absent for all.', 'warning')
+            else:
+                flash(f'Attendance saved using {method} mode.', 'success')
             return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
         if action == 'complete_assignment' and is_student:
@@ -1048,9 +1107,12 @@ def academics_course_detail(course_id):
         student_attendance = _course_attendance_summary(course.id, current_user.id)
     student_face_profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first() if is_student else None
 
+    embed_video_url = _youtube_embed_url(course.video_url)
+
     return render_template(
         'academics_course_detail.html',
         course=course,
+        embed_video_url=embed_video_url,
         is_lecturer_owner=is_lecturer_owner,
         semester_students=semester_students,
         assigned_students=assigned_students,
