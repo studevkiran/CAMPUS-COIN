@@ -4,24 +4,24 @@
 <div class="max-w-7xl mx-auto space-y-8">
     <div>
         <h1 class="text-4xl font-bold mb-2">Attendance Management</h1>
-        <p class="text-gray-400">Mark student attendance and submit tier-based reward requests to Blockchain Centre.</p>
+        <p class="text-gray-400">Mark student attendance and trigger instant 5 MET reward for each present mark.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-green-500">
-            <p class="text-xs uppercase text-gray-500">90% or Above</p>
-            <p class="text-2xl font-bold text-green-400">{{ attendance_contract['A90']['coins'] }} MET</p>
-            <p class="text-sm text-gray-400">Tier A reward</p>
+            <p class="text-xs uppercase text-gray-500">Instant Reward</p>
+            <p class="text-2xl font-bold text-green-400">5 MET</p>
+            <p class="text-sm text-gray-400">Per present attendance mark</p>
         </div>
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-yellow-500">
-            <p class="text-xs uppercase text-gray-500">80% to 89.99%</p>
-            <p class="text-2xl font-bold text-yellow-400">{{ attendance_contract['B80']['coins'] }} MET</p>
-            <p class="text-sm text-gray-400">Tier B reward</p>
+            <p class="text-xs uppercase text-gray-500">No Thresholds</p>
+            <p class="text-2xl font-bold text-yellow-400">90/80 Removed</p>
+            <p class="text-sm text-gray-400">No percentage tier contract needed</p>
         </div>
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-red-500">
-            <p class="text-xs uppercase text-gray-500">Below 80%</p>
+            <p class="text-xs uppercase text-gray-500">Absent</p>
             <p class="text-2xl font-bold text-red-400">0 MET</p>
-            <p class="text-sm text-gray-400">No reward eligible</p>
+            <p class="text-sm text-gray-400">Only present marks receive reward</p>
         </div>
     </div>
 
@@ -47,8 +47,8 @@
             <div class="text-sm text-gray-300 grid grid-cols-2 gap-2 mb-4">
                 <p>Total Classes: <strong>{{ s.get('total_classes', 0) }}</strong></p>
                 <p>Present: <strong>{{ s.get('present_count', 0) }}</strong></p>
-                <p>Tier: <strong>{{ s.get('tier', 'BELOW_80') }}</strong></p>
-                <p>Eligible Coins: <strong class="text-theme-yellow">{{ s.get('eligible_coins', 0) }} MET</strong></p>
+                <p>Reward Rule: <strong>5 MET / Present</strong></p>
+                <p>Estimated Instant Coins: <strong class="text-theme-yellow">{{ s.get('present_count', 0) * 5 }} MET</strong></p>
             </div>
 
             <div class="border-t border-theme-black-border pt-4 mb-4">
@@ -64,21 +64,8 @@
             </div>
 
             <div class="border-t border-theme-black-border pt-4">
-                <h3 class="font-bold mb-3">Request Attendance Reward</h3>
-                <form method="POST" class="space-y-2">
-                    <input type="hidden" name="action" value="request_attendance_reward">
-                    <input type="hidden" name="enrollment_id" value="{{ enrollment.id }}">
-                    <textarea name="notes" rows="2" placeholder="Optional notes for bank review"
-                        class="w-full bg-theme-black-surface border border-theme-black-border rounded-lg px-3 py-2 text-sm resize-none"></textarea>
-                    <button type="submit" class="w-full {% if s.get('eligible_coins', 0) > 0 %}bg-theme-yellow hover:opacity-90 text-black{% else %}bg-gray-700 text-gray-400 cursor-not-allowed{% endif %} font-bold py-2.5 rounded-lg transition" {% if s.get('eligible_coins', 0) <= 0 %}disabled{% endif %}>
-                        Request {{ s.get('eligible_coins', 0) }} MET for {{ s.get('percentage', 0) }}% Attendance
-                    </button>
-                </form>
-                {% if last_req %}
-                <p class="text-xs mt-2 {% if last_req.status == 'APPROVED' %}text-green-400{% elif last_req.status == 'REJECTED' %}text-red-400{% else %}text-yellow-400{% endif %}">
-                    Last request: {{ last_req.status }} ({{ last_req.requested_coins }} MET)
-                </p>
-                {% endif %}
+                <h3 class="font-bold mb-2">Reward Processing</h3>
+                <p class="text-sm text-gray-400">Rewards are now credited instantly when attendance is marked present. Separate tier-based reward requests are deprecated.</p>
             </div>
         </div>
         {% endfor %}

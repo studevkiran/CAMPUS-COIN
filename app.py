@@ -90,6 +90,7 @@ ATTENDANCE_REWARD_CONTRACT = {
     "B80": {"min_percentage": 80, "coins": 40},
     "BELOW_80": {"min_percentage": 0, "coins": 0},
 }
+ATTENDANCE_INSTANT_REWARD = 5
 
 SEMESTER_NUMBERS = [1, 2, 3, 4, 5, 6]
 PROGRAM_STREAMS = ['BCA', 'B.COM', 'BBA']
@@ -221,6 +222,11 @@ def ensure_schema_compatibility():
                 db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN semester INTEGER DEFAULT 1'))
             if 'program_stream' not in ca_columns:
                 db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN program_stream VARCHAR(50)'))
+
+        if 'course_attendance' in tables:
+            cat_columns = [col['name'] for col in inspector.get_columns('course_attendance')]
+            if 'reward_credited' not in cat_columns:
+                db.session.execute(text('ALTER TABLE course_attendance ADD COLUMN reward_credited BOOLEAN DEFAULT 0'))
 
         db.session.commit()
     except Exception as schema_error:
@@ -1006,6 +1012,7 @@ def academics_course_detail(course_id):
 
             assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
             method = 'FACE' if action == 'mark_attendance_face' else 'MANUAL'
+            rewarded_students = []
 
             for row in assigned_rows:
                 present = row.student_id in present_student_ids
@@ -1018,21 +1025,45 @@ def academics_course_detail(course_id):
                     existing_row.present = present
                     existing_row.mark_method = method
                     existing_row.marked_by = current_user.id
+                    attendance_row = existing_row
                 else:
-                    db.session.add(CourseAttendance(
+                    attendance_row = CourseAttendance(
                         course_id=course.id,
                         student_id=row.student_id,
                         attendance_date=attendance_date,
                         present=present,
+                        reward_credited=False,
                         mark_method=method,
                         marked_by=current_user.id,
-                    ))
+                    )
+                    db.session.add(attendance_row)
+
+                if present and not attendance_row.reward_credited:
+                    student = User.query.get(row.student_id)
+                    if student:
+                        student.coins += ATTENDANCE_INSTANT_REWARD
+                        attendance_row.reward_credited = True
+                        rewarded_students.append(student.username)
+                        tx_data = {
+                            'from': 'CampusCoin System',
+                            'to': student.username,
+                            'amount': ATTENDANCE_INSTANT_REWARD,
+                            'type': 'ATTENDANCE_INSTANT_REWARD',
+                            'activity': f'Attendance present: {course.title} ({attendance_date})',
+                            'timestamp': time.time()
+                        }
+                        get_blockchain().create_transaction(tx_data)
+
+            if rewarded_students:
+                get_blockchain().mine_pending_transactions(mining_reward_address='Blockchain Centre')
 
             db.session.commit()
             if method == 'FACE' and not present_student_ids:
                 flash('No faces matched from scan. Attendance saved as absent for all.', 'warning')
             else:
                 flash(f'Attendance saved using {method} mode.', 'success')
+            if rewarded_students:
+                flash(f'Instant reward: {ATTENDANCE_INSTANT_REWARD} MET credited to {len(rewarded_students)} students.', 'success')
             return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
         if action == 'complete_assignment' and is_student:

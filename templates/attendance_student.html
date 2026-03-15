@@ -4,24 +4,24 @@
 <div class="max-w-6xl mx-auto space-y-8">
     <div>
         <h1 class="text-4xl font-bold mb-2">Attendance Center</h1>
-        <p class="text-gray-400">Register your face once, track attendance per subject, and become eligible for attendance rewards.</p>
+        <p class="text-gray-400">Register your face once and earn 5 MET instantly each time you are marked present.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-green-500">
-            <p class="text-xs uppercase text-gray-500">Tier A</p>
-            <p class="text-2xl font-bold text-green-400">90%+</p>
-            <p class="text-sm text-gray-400">{{ attendance_contract['A90']['coins'] }} MET reward</p>
+            <p class="text-xs uppercase text-gray-500">Instant Reward</p>
+            <p class="text-2xl font-bold text-green-400">5 MET</p>
+            <p class="text-sm text-gray-400">Credited for every present mark</p>
         </div>
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-yellow-500">
-            <p class="text-xs uppercase text-gray-500">Tier B</p>
-            <p class="text-2xl font-bold text-yellow-400">80%+</p>
-            <p class="text-sm text-gray-400">{{ attendance_contract['B80']['coins'] }} MET reward</p>
+            <p class="text-xs uppercase text-gray-500">No Tier Requirement</p>
+            <p class="text-2xl font-bold text-yellow-400">Direct Credit</p>
+            <p class="text-sm text-gray-400">No 90/80 threshold is required</p>
         </div>
         <div class="glass-panel p-5 rounded-2xl border-l-4 border-red-500">
-            <p class="text-xs uppercase text-gray-500">Below 80%</p>
-            <p class="text-2xl font-bold text-red-400">No Reward</p>
-            <p class="text-sm text-gray-400">Keep attending classes</p>
+            <p class="text-xs uppercase text-gray-500">Absent Mark</p>
+            <p class="text-2xl font-bold text-red-400">0 MET</p>
+            <p class="text-sm text-gray-400">Reward applies only on present attendance</p>
         </div>
     </div>
 
@@ -76,7 +76,7 @@
                     <p>Total Classes: {{ s.get('total_classes', 0) }}</p>
                     <p>Present: {{ s.get('present_count', 0) }}</p>
                     <p>Attendance: <span class="font-bold text-theme-yellow">{{ s.get('percentage', 0) }}%</span></p>
-                    <p>Eligible Reward: <span class="font-bold {% if s.get('eligible_coins', 0) > 0 %}text-green-400{% else %}text-red-400{% endif %}">{{ s.get('eligible_coins', 0) }} MET</span></p>
+                    <p>Instant Reward Earned: <span class="font-bold text-green-400">{{ s.get('present_count', 0) * 5 }} MET</span></p>
                 </div>
             </div>
             {% endfor %}
