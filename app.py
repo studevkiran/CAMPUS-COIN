@@ -1163,16 +1163,16 @@ def academics_attendance_overview():
 
         profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
         if profile:
-            flash('Face is already registered. Contact faculty to reset if needed.', 'warning')
-            return redirect(url_for('main.academics_attendance_overview'))
-
-        db.session.add(StudentFaceProfile(
-            student_id=current_user.id,
-            descriptor_json=descriptor_json,
-            sample_image=sample_image,
-        ))
+            profile.descriptor_json = descriptor_json
+            profile.sample_image = sample_image
+        else:
+            db.session.add(StudentFaceProfile(
+                student_id=current_user.id,
+                descriptor_json=descriptor_json,
+                sample_image=sample_image,
+            ))
         db.session.commit()
-        flash('Face profile registered for attendance.', 'success')
+        flash('Face profile saved for attendance.', 'success')
         return redirect(url_for('main.academics_attendance_overview'))
 
     assigned_ids = db.session.query(CourseStudentAssignment.course_id).filter_by(student_id=current_user.id).subquery()

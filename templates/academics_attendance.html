@@ -12,20 +12,18 @@
 
     <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
         <h2 class="text-xl font-bold text-white mb-2">Face Registration</h2>
-        <p class="text-gray-400 text-sm mb-4">Register once for camera-assisted attendance marking.</p>
+        <p class="text-gray-400 text-sm mb-4">You can update your face profile any time using live video scan.</p>
         <div class="text-sm mb-3 {{ 'text-green-400' if face_profile else 'text-gray-400' }}">Status: {{ 'Registered' if face_profile else 'Not registered' }}</div>
-        {% if face_profile %}
-        <p class="text-xs text-yellow-300 mb-3">Face profile is locked after first registration.</p>
-        {% endif %}
         <form method="POST" class="space-y-3">
             <input type="hidden" name="action" value="register_face">
             <input type="hidden" name="descriptor_json" id="descriptor_json">
             <input type="hidden" name="sample_image" id="sample_image">
             <video id="video" autoplay playsinline class="w-full max-w-md rounded-xl border border-theme-black-border bg-black"></video>
             <canvas id="canvas" class="hidden"></canvas>
+            <div id="scanStatus" class="text-xs text-gray-400">Face model loading...</div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl" {% if face_profile %}disabled{% endif %}>Capture Face</button>
-                <button type="submit" id="saveFaceBtn" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90" {% if face_profile %}disabled{% endif %}>Save Face Profile</button>
+                <button type="button" onclick="captureFaceSequence()" id="captureBtn" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Scan Face (3s)</button>
+                <button type="submit" id="saveFaceBtn" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Save Face Profile</button>
             </div>
         </form>
     </div>
@@ -78,6 +76,7 @@ async function loadFaceModels() {
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
     ]);
     modelsReady = true;
+    document.getElementById('scanStatus').textContent = 'Model loaded. Start scan.';
 }
 
 async function startCamera() {
@@ -89,15 +88,39 @@ async function startCamera() {
         await loadFaceModels();
     } catch (e) {
         console.log('Camera unavailable', e);
+        document.getElementById('scanStatus').textContent = 'Camera unavailable.';
     }
 }
 startCamera();
 
-async function captureFace() {
+function descriptorDistance(a, b) {
+    let sum = 0;
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+        const d = a[i] - b[i];
+        sum += d * d;
+    }
+    return Math.sqrt(sum);
+}
+
+function averageDescriptors(descs) {
+    if (!descs.length) return [];
+    const n = descs[0].length;
+    const out = new Array(n).fill(0);
+    descs.forEach(function(desc) {
+        for (let i = 0; i < n; i++) out[i] += desc[i];
+    });
+    for (let i = 0; i < n; i++) out[i] /= descs.length;
+    return out;
+}
+
+async function captureFaceSequence() {
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const descriptorInput = document.getElementById('descriptor_json');
     const sampleInput = document.getElementById('sample_image');
+    const statusEl = document.getElementById('scanStatus');
+    const captureBtn = document.getElementById('captureBtn');
     if (!video || !canvas || !descriptorInput || !sampleInput) return;
 
     if (!modelsReady) {
@@ -105,13 +128,41 @@ async function captureFace() {
         return;
     }
 
-    const detection = await faceapi
-        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
+    captureBtn.disabled = true;
+    statusEl.textContent = 'Scanning multiple frames... keep looking at camera';
 
-    if (!detection) {
-        alert('Face not detected. Ensure your face is clearly visible and try again.');
+    const descriptors = [];
+    for (let i = 0; i < 8; i++) {
+        const detection = await faceapi
+            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+
+        if (detection && detection.descriptor) {
+            descriptors.push(Array.from(detection.descriptor));
+        }
+
+        statusEl.textContent = `Scanning frame ${i + 1}/8...`;
+        await new Promise(function(resolve) { setTimeout(resolve, 300); });
+    }
+
+    if (descriptors.length < 4) {
+        statusEl.textContent = 'Face scan failed. Ensure good lighting and retry.';
+        captureBtn.disabled = false;
+        alert('Could not capture stable face data. Please retry.');
+        return;
+    }
+
+    const avg = averageDescriptors(descriptors);
+    let maxSpread = 0;
+    descriptors.forEach(function(desc) {
+        maxSpread = Math.max(maxSpread, descriptorDistance(desc, avg));
+    });
+
+    if (maxSpread > 0.22) {
+        statusEl.textContent = 'Face stability low. Please keep still and retry.';
+        captureBtn.disabled = false;
+        alert('Face scan confidence is low. Please retry with steady face and better light.');
         return;
     }
 
@@ -121,9 +172,10 @@ async function captureFace() {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     sampleInput.value = canvas.toDataURL('image/jpeg', 0.8);
-    const descriptor = Array.from(detection.descriptor || []);
-    descriptorInput.value = JSON.stringify(descriptor);
-    alert('Face captured. Click Save Face Profile.');
+    descriptorInput.value = JSON.stringify(avg);
+    captureBtn.disabled = false;
+    statusEl.textContent = `Scan complete. Confidence OK (spread ${maxSpread.toFixed(3)}). Save profile now.`;
+    alert('Video face scan complete. Click Save Face Profile.');
 }
 </script>
 {% endblock %}

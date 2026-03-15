@@ -207,24 +207,30 @@ async function scanClassroomFaces() {
         .withFaceDescriptors();
 
     const matchedIds = new Set();
-    const threshold = 0.55;
+    const threshold = 0.47;
+    const minMargin = 0.06;
 
     detections.forEach(function(det) {
         const desc = Array.from(det.descriptor || []);
         let bestStudent = null;
         let bestDistance = Number.POSITIVE_INFINITY;
+        let secondBestDistance = Number.POSITIVE_INFINITY;
 
         Object.keys(faceDescriptorMap).forEach(function(studentId) {
             const ref = faceDescriptorMap[studentId];
             if (!Array.isArray(ref) || !ref.length) return;
             const dist = faceDistance(desc, ref);
             if (dist < bestDistance) {
+                secondBestDistance = bestDistance;
                 bestDistance = dist;
                 bestStudent = studentId;
+            } else if (dist < secondBestDistance) {
+                secondBestDistance = dist;
             }
         });
 
-        if (bestStudent && bestDistance <= threshold) {
+        const margin = secondBestDistance - bestDistance;
+        if (bestStudent && bestDistance <= threshold && margin >= minMargin) {
             matchedIds.add(parseInt(bestStudent, 10));
         }
     });
