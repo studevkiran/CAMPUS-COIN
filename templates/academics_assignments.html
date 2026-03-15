@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+            <h1 class="text-3xl font-bold text-white">My Assignments</h1>
+            <p class="text-gray-400 mt-1">Assigned subject videos and completion status.</p>
+        </div>
+        <a href="{{ url_for('main.academics_hub') }}" class="text-theme-yellow text-sm font-semibold hover:text-theme-yellow-light">Back to Academics Hub</a>
+    </div>
+
+    {% if courses %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for course in courses %}
+        {% set done = completion_map.get(course.id) %}
+        <a href="{{ url_for('main.academics_course_detail', course_id=course.id) }}" class="glass-panel rounded-2xl p-5 border border-theme-black-border hover:border-theme-yellow transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-bold text-white">{{ course.title }}</h3>
+                    <p class="text-sm text-gray-400 mt-1">Sem {{ course.semester or 1 }} • {{ course.program_stream or '-' }}</p>
+                    <p class="text-xs text-gray-500 mt-2">{{ 'Video configured' if course.video_url else 'Video not set yet' }}</p>
+                </div>
+                <span class="text-xs px-2 py-1 rounded-full {{ 'bg-green-500/20 text-green-400' if done else 'bg-yellow-500/20 text-yellow-300' }}">{{ 'Completed' if done else 'Pending' }}</span>
+            </div>
+            <div class="mt-4 text-theme-yellow font-bold">Reward: {{ course.reward_coins or 0 }} MET</div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border text-gray-500">No assigned subjects yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

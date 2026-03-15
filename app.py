@@ -695,7 +695,7 @@ def _profile_program_stream(profile):
     if stream:
         return stream
 
-    for candidate in [(profile.course or '').upper(), (profile.department or '').upper()]:
+    for candidate in [(profile.course or '').upper()]:
         if 'B.COM' in candidate or 'BCOM' in candidate:
             return 'B.COM'
         if 'BCA' in candidate:
@@ -769,7 +769,11 @@ def academics_hub():
         flash('Academics are managed by lecturers and students.', 'info')
         return redirect(url_for('main.bank_dashboard', tab='approvals'))
 
-    return render_template('academics_hub.html', semesters=SEMESTER_NUMBERS)
+    return render_template(
+        'academics_hub.html',
+        semesters=SEMESTER_NUMBERS,
+        is_student=current_user.role == 'student',
+    )
 
 
 @main.route('/academics/semester/<int:semester>', methods=['GET', 'POST'])
@@ -788,18 +792,11 @@ def academics_semester(semester):
         if action == 'create_course':
             title = (request.form.get('title') or '').strip()
             description = (request.form.get('description') or '').strip()
-            video_url = (request.form.get('video_url') or '').strip() or None
-            try:
-                reward_coins = int((request.form.get('reward_coins') or '0').strip())
-            except ValueError:
-                reward_coins = 0
+            video_url = None
+            reward_coins = 0
 
             if not title:
                 flash('Course title is required.', 'danger')
-                return redirect(url_for('main.academics_semester', semester=semester))
-
-            if reward_coins < 0:
-                flash('Reward coins cannot be negative.', 'danger')
                 return redirect(url_for('main.academics_semester', semester=semester))
 
             lecturer_stream = _profile_program_stream(current_user.profile)
@@ -824,12 +821,12 @@ def academics_semester(semester):
                 semester=semester,
                 program_stream=program_stream or None,
                 created_by=current_user.id,
-                status='PENDING',
-                approval_status='PENDING'
+                status='LIVE',
+                approval_status='APPROVED'
             )
             db.session.add(new_course)
             db.session.commit()
-            flash('Course submitted for Blockchain Centre approval.', 'success')
+            flash('Subject created successfully.', 'success')
             return redirect(url_for('main.academics_semester', semester=semester))
 
     if current_user.role in ['lecturer', 'admin']:
@@ -897,6 +894,20 @@ def academics_course_detail(course_id):
 
     if request.method == 'POST':
         action = request.form.get('action')
+
+        if action == 'update_assignment' and is_lecturer_owner:
+            video_url = (request.form.get('video_url') or '').strip() or None
+            reward_raw = (request.form.get('reward_coins') or '0').strip()
+            try:
+                reward_coins = max(0, int(reward_raw))
+            except ValueError:
+                reward_coins = 0
+
+            course.video_url = video_url
+            course.reward_coins = reward_coins
+            db.session.commit()
+            flash('Assignment settings updated.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
         if action == 'assign_students' and is_lecturer_owner:
             student_ids = request.form.getlist('student_ids')
@@ -1045,6 +1056,129 @@ def academics_course_detail(course_id):
         today=dt.utcnow().strftime('%Y-%m-%d'),
         attendance_contract=ATTENDANCE_REWARD_CONTRACT,
     )
+
+
+@main.route('/academics/attendance', methods=['GET', 'POST'])
+@login_required
+def academics_attendance_overview():
+    if current_user.role != 'student':
+        flash('Only students can access attendance overview.', 'danger')
+        return redirect(url_for('main.academics_hub'))
+
+    if request.method == 'POST' and request.form.get('action') == 'register_face':
+        descriptor_json = (request.form.get('descriptor_json') or '').strip()
+        sample_image = request.form.get('sample_image')
+        try:
+            parsed = json.loads(descriptor_json)
+            if not isinstance(parsed, list) or len(parsed) == 0:
+                raise ValueError('Invalid descriptor payload')
+        except Exception:
+            flash('Invalid face registration payload.', 'danger')
+            return redirect(url_for('main.academics_attendance_overview'))
+
+        profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
+        if profile:
+            profile.descriptor_json = descriptor_json
+            profile.sample_image = sample_image
+        else:
+            db.session.add(StudentFaceProfile(
+                student_id=current_user.id,
+                descriptor_json=descriptor_json,
+                sample_image=sample_image,
+            ))
+        db.session.commit()
+        flash('Face profile registered for attendance.', 'success')
+        return redirect(url_for('main.academics_attendance_overview'))
+
+    assigned_ids = db.session.query(CourseStudentAssignment.course_id).filter_by(student_id=current_user.id).subquery()
+    courses = CourseAssignment.query.filter(
+        CourseAssignment.id.in_(assigned_ids),
+        CourseAssignment.approval_status == 'APPROVED'
+    ).order_by(CourseAssignment.semester.asc(), CourseAssignment.title.asc()).all()
+
+    attendance_rows = []
+    for course in courses:
+        stat = _course_attendance_summary(course.id, current_user.id)
+        attendance_rows.append({'course': course, 'stat': stat})
+
+    face_profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
+    return render_template('academics_attendance.html', attendance_rows=attendance_rows, face_profile=face_profile)
+
+
+@main.route('/academics/assignments', methods=['GET'])
+@login_required
+def academics_assignments_overview():
+    if current_user.role != 'student':
+        flash('Only students can access assignments overview.', 'danger')
+        return redirect(url_for('main.academics_hub'))
+
+    assigned_ids = db.session.query(CourseStudentAssignment.course_id).filter_by(student_id=current_user.id).subquery()
+    courses = CourseAssignment.query.filter(
+        CourseAssignment.id.in_(assigned_ids),
+        CourseAssignment.approval_status == 'APPROVED'
+    ).order_by(CourseAssignment.semester.asc(), CourseAssignment.title.asc()).all()
+
+    completion_rows = CourseCompletion.query.filter_by(student_id=current_user.id).all()
+    completion_map = {row.course_id: row for row in completion_rows}
+
+    return render_template('academics_assignments.html', courses=courses, completion_map=completion_map)
+
+
+def _delete_user_with_dependencies(user):
+    """Delete user and linked rows used across bank/academics flows."""
+    from models import CoinRequest, Payment, SettlementRequest
+
+    TransactionRequest.query.filter(
+        or_(TransactionRequest.lecturer_id == user.id, TransactionRequest.student_id == user.id)
+    ).delete(synchronize_session=False)
+
+    RewardRequest.query.filter(
+        or_(RewardRequest.user_id == user.id, RewardRequest.approved_by == user.id)
+    ).delete(synchronize_session=False)
+
+    CourseCompletion.query.filter_by(student_id=user.id).delete(synchronize_session=False)
+    CourseAttendance.query.filter(
+        or_(CourseAttendance.student_id == user.id, CourseAttendance.marked_by == user.id)
+    ).delete(synchronize_session=False)
+    CourseStudentAssignment.query.filter(
+        or_(CourseStudentAssignment.student_id == user.id, CourseStudentAssignment.assigned_by == user.id)
+    ).delete(synchronize_session=False)
+
+    created_courses = CourseAssignment.query.filter_by(created_by=user.id).all()
+    for course in created_courses:
+        CourseCompletion.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+        CourseAttendance.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+        CourseStudentAssignment.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+        db.session.delete(course)
+
+    AttendanceRecord.query.filter_by(marked_by=user.id).delete(synchronize_session=False)
+    AttendanceRewardRequest.query.filter(
+        or_(AttendanceRewardRequest.student_id == user.id,
+            AttendanceRewardRequest.lecturer_id == user.id,
+            AttendanceRewardRequest.approved_by == user.id)
+    ).delete(synchronize_session=False)
+    AttendanceEnrollment.query.filter(
+        or_(AttendanceEnrollment.student_id == user.id, AttendanceEnrollment.lecturer_id == user.id)
+    ).delete(synchronize_session=False)
+
+    StudentFaceProfile.query.filter_by(student_id=user.id).delete(synchronize_session=False)
+
+    CoinRequest.query.filter(
+        or_(CoinRequest.requester_id == user.id, CoinRequest.approved_by == user.id)
+    ).delete(synchronize_session=False)
+    Competition.query.filter(
+        or_(Competition.created_by == user.id, Competition.approved_by == user.id)
+    ).delete(synchronize_session=False)
+    NFT.query.filter(
+        or_(NFT.owner_id == user.id, NFT.minted_by == user.id)
+    ).delete(synchronize_session=False)
+    SettlementRequest.query.filter_by(merchant_id=user.id).delete(synchronize_session=False)
+    Payment.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+    AuditLog.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+
+    if user.profile:
+        db.session.delete(user.profile)
+    db.session.delete(user)
 
 
 def _get_attendance_reward_for_percentage(percentage):
@@ -1211,7 +1345,7 @@ def bank_dashboard():
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
 
-    from models import CoinRequest, Competition, CourseAssignment, AttendanceRewardRequest
+    from models import CoinRequest, Competition, AttendanceRewardRequest
     
     pending_settlements = []
     pending_users = []
@@ -1265,7 +1399,7 @@ def bank_dashboard():
         print("Fetching pending approval queues...")
         pending_coin_requests = CoinRequest.query.filter_by(status='PENDING').order_by(CoinRequest.requested_at.desc()).all()
         pending_competitions = Competition.query.filter_by(approval_status='PENDING').order_by(Competition.created_at.desc()).all()
-        pending_courses = CourseAssignment.query.filter_by(approval_status='PENDING').order_by(CourseAssignment.created_at.desc()).all()
+        pending_courses = []
         pending_attendance_rewards = AttendanceRewardRequest.query.filter_by(status='PENDING').order_by(AttendanceRewardRequest.created_at.desc()).all()
         
         # Fetch Pending Settlement Requests from Merchants
@@ -1376,11 +1510,15 @@ def reject_user(user_id):
     if current_user.role != 'bank': return redirect(url_for('main.index'))
     user = User.query.get(user_id)
     if user:
-        # Delete the user account (rejection)
-        username = user.username
-        db.session.delete(user)
-        db.session.commit()
-        flash(f'User {username} has been rejected and removed.', 'warning')
+        try:
+            username = user.username
+            _delete_user_with_dependencies(user)
+            db.session.commit()
+            flash(f'User {username} has been rejected and removed.', 'warning')
+        except Exception as exc:
+            db.session.rollback()
+            print(f'Reject user error: {exc}')
+            flash('Could not reject account due to linked records.', 'danger')
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/bank/account/<int:user_id>/update', methods=['POST'])
@@ -1447,60 +1585,8 @@ def delete_account(user_id):
         flash('Protected account cannot be deleted.', 'danger')
         return redirect(url_for('main.bank_dashboard'))
 
-    from models import CoinRequest, Payment, SettlementRequest
-
     try:
-        TransactionRequest.query.filter(
-            or_(TransactionRequest.lecturer_id == user.id, TransactionRequest.student_id == user.id)
-        ).delete(synchronize_session=False)
-
-        RewardRequest.query.filter(
-            or_(RewardRequest.user_id == user.id, RewardRequest.approved_by == user.id)
-        ).delete(synchronize_session=False)
-
-        CourseCompletion.query.filter_by(student_id=user.id).delete(synchronize_session=False)
-        CourseAttendance.query.filter(
-            or_(CourseAttendance.student_id == user.id, CourseAttendance.marked_by == user.id)
-        ).delete(synchronize_session=False)
-        CourseStudentAssignment.query.filter(
-            or_(CourseStudentAssignment.student_id == user.id, CourseStudentAssignment.assigned_by == user.id)
-        ).delete(synchronize_session=False)
-
-        created_courses = CourseAssignment.query.filter_by(created_by=user.id).all()
-        for course in created_courses:
-            CourseCompletion.query.filter_by(course_id=course.id).delete(synchronize_session=False)
-            CourseAttendance.query.filter_by(course_id=course.id).delete(synchronize_session=False)
-            CourseStudentAssignment.query.filter_by(course_id=course.id).delete(synchronize_session=False)
-            db.session.delete(course)
-
-        AttendanceRecord.query.filter_by(marked_by=user.id).delete(synchronize_session=False)
-        AttendanceRewardRequest.query.filter(
-            or_(AttendanceRewardRequest.student_id == user.id,
-                AttendanceRewardRequest.lecturer_id == user.id,
-                AttendanceRewardRequest.approved_by == user.id)
-        ).delete(synchronize_session=False)
-        AttendanceEnrollment.query.filter(
-            or_(AttendanceEnrollment.student_id == user.id, AttendanceEnrollment.lecturer_id == user.id)
-        ).delete(synchronize_session=False)
-
-        StudentFaceProfile.query.filter_by(student_id=user.id).delete(synchronize_session=False)
-
-        CoinRequest.query.filter(
-            or_(CoinRequest.requester_id == user.id, CoinRequest.approved_by == user.id)
-        ).delete(synchronize_session=False)
-        Competition.query.filter(
-            or_(Competition.created_by == user.id, Competition.approved_by == user.id)
-        ).delete(synchronize_session=False)
-        NFT.query.filter(
-            or_(NFT.owner_id == user.id, NFT.minted_by == user.id)
-        ).delete(synchronize_session=False)
-        SettlementRequest.query.filter_by(merchant_id=user.id).delete(synchronize_session=False)
-        Payment.query.filter_by(user_id=user.id).delete(synchronize_session=False)
-        AuditLog.query.filter_by(user_id=user.id).delete(synchronize_session=False)
-
-        if user.profile:
-            db.session.delete(user.profile)
-        db.session.delete(user)
+        _delete_user_with_dependencies(user)
         db.session.commit()
         flash('Account deleted successfully.', 'success')
     except IntegrityError:
@@ -2130,11 +2216,11 @@ def bank_approvals():
 @main.route('/bank/approve-course/<int:course_id>', methods=['POST'])
 @login_required
 def approve_course(course_id):
-    """Approve or reject lecturer-created course assignments."""
+    """Approve or reject lecturer-created assignments."""
     from models import CourseAssignment
 
     if current_user.role != 'bank':
-        flash('Only bank can approve courses.', 'danger')
+        flash('Only bank can approve assignments.', 'danger')
         return redirect(url_for('main.student_dashboard'))
 
     course = CourseAssignment.query.get_or_404(course_id)
@@ -2147,14 +2233,14 @@ def approve_course(course_id):
         course.approved_by = current_user.id
         course.approved_at = dt.utcnow()
         course.approval_notes = notes
-        flash(f'Course "{course.title}" approved and published.', 'success')
+        flash(f'Assignment "{course.title}" approved and published.', 'success')
     elif action == 'reject':
         course.approval_status = 'REJECTED'
         course.status = 'REJECTED'
         course.approved_by = current_user.id
         course.approved_at = dt.utcnow()
         course.approval_notes = notes
-        flash(f'Course "{course.title}" rejected.', 'info')
+        flash(f'Assignment "{course.title}" rejected.', 'info')
 
     db.session.commit()
     return redirect(url_for('main.bank_dashboard', tab='approvals'))

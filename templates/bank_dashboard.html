@@ -589,7 +589,7 @@
                 </button>
                 <button type="button" id="bank-tab-courses" onclick="switchBankApprovalTab('courses')"
                     class="bank-approval-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-300 rounded-xl py-2.5 px-4 font-bold text-sm transition">
-                    Pending Courses ({{ pending_courses|length }})
+                    Pending Assignments ({{ pending_courses|length }})
                 </button>
                 <button type="button" id="bank-tab-attendance" onclick="switchBankApprovalTab('attendance')"
                     class="bank-approval-tab bg-theme-black-surface border border-theme-black-border hover:border-green-500 text-gray-300 rounded-xl py-2.5 px-4 font-bold text-sm transition">
@@ -675,7 +675,7 @@
                 {% endfor %}
             </div>
             {% else %}
-            <div class="text-center py-8 text-gray-500">No pending course assignments.</div>
+            <div class="text-center py-8 text-gray-500">No pending assignment approvals.</div>
             {% endif %}
         </div>
 
@@ -930,8 +930,6 @@
                                 <input type="email" name="email" value="{{ account.profile.email if account.profile else '' }}" placeholder="Email"
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
                                 <input type="text" name="mobile_number" value="{{ account.profile.mobile_number if account.profile else '' }}" placeholder="Mobile"
-                                    class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
-                                <input type="text" name="department" value="{{ account.profile.department if account.profile else '' }}" placeholder="Department"
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
                                 <input type="text" name="employee_id" value="{{ account.profile.employee_id if account.profile else '' }}" placeholder="Employee ID"
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">

@@ -10,8 +10,16 @@
         <a href="{{ url_for('main.academics_semester', semester=course.semester or 1) }}" class="text-theme-yellow text-sm font-semibold hover:text-theme-yellow-light">Back to semester</a>
     </div>
 
+    <div class="glass-panel p-3 rounded-2xl">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <button type="button" onclick="switchSubjectPane('students')" id="pane-tab-students" class="pane-tab bg-theme-yellow text-black rounded-xl py-2.5 px-4 font-bold text-sm transition">Students</button>
+            <button type="button" onclick="switchSubjectPane('attendance')" id="pane-tab-attendance" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Attendance</button>
+            <button type="button" onclick="switchSubjectPane('assignment')" id="pane-tab-assignment" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-green-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Assignment</button>
+        </div>
+    </div>
+
     {% if is_lecturer_owner %}
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div id="pane-students" class="pane-content grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
             <h2 class="text-xl font-bold text-white mb-1">Assign Students</h2>
             <p class="text-gray-400 text-sm mb-4">Assign from semester roster before attendance/assignment actions.</p>
@@ -30,6 +38,34 @@
             </form>
         </div>
 
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-1">Assigned Students Overview</h2>
+            <div class="overflow-x-auto mt-4">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-gray-400 border-b border-theme-black-border">
+                            <th class="py-2 pr-3">Student</th>
+                            <th class="py-2 pr-3">Attendance</th>
+                            <th class="py-2 pr-3">Assignment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in assigned_students %}
+                        {% set stat = attendance_stats.get(student.id) %}
+                        {% set completion = completion_map.get(student.id) %}
+                        <tr class="border-b border-theme-black-border/60">
+                            <td class="py-2 pr-3 text-white">{{ student.profile.full_name if student.profile else student.username }}</td>
+                            <td class="py-2 pr-3 text-gray-300">{{ stat.percentage if stat else 0 }}%</td>
+                            <td class="py-2 pr-3 {{ 'text-green-400' if completion else 'text-gray-500' }}">{{ 'Completed' if completion else 'Pending' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="pane-attendance" class="pane-content hidden">
         <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
             <h2 class="text-xl font-bold text-white mb-1">Mark Attendance</h2>
             <p class="text-gray-400 text-sm mb-4">Use manual mode or camera-assisted mode.</p>
@@ -54,35 +90,28 @@
         </div>
     </div>
 
-    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
-        <h2 class="text-xl font-bold text-white mb-4">Assigned Students Overview</h2>
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="text-left text-gray-400 border-b border-theme-black-border">
-                        <th class="py-2 pr-3">Student</th>
-                        <th class="py-2 pr-3">Attendance</th>
-                        <th class="py-2 pr-3">Tier</th>
-                        <th class="py-2 pr-3">Assignment</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for student in assigned_students %}
-                    {% set stat = attendance_stats.get(student.id) %}
-                    {% set completion = completion_map.get(student.id) %}
-                    <tr class="border-b border-theme-black-border/60">
-                        <td class="py-2 pr-3 text-white">{{ student.profile.full_name if student.profile else student.username }}</td>
-                        <td class="py-2 pr-3 text-gray-300">{{ stat.percentage if stat else 0 }}%</td>
-                        <td class="py-2 pr-3 text-theme-yellow">{{ stat.tier if stat else 'BELOW_80' }}</td>
-                        <td class="py-2 pr-3 {{ 'text-green-400' if completion else 'text-gray-500' }}">{{ 'Completed' if completion else 'Pending' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div id="pane-assignment" class="pane-content hidden">
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-2">Assignment Setup</h2>
+            <p class="text-gray-400 text-sm mb-4">Configure YouTube assignment and coin reward for this subject.</p>
+            <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" name="action" value="update_assignment">
+                <div class="md:col-span-2">
+                    <label class="block text-sm text-gray-400 mb-1">YouTube URL</label>
+                    <input type="url" name="video_url" value="{{ course.video_url or '' }}" placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white focus:border-theme-yellow focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Reward Coins (MET)</label>
+                    <input type="number" name="reward_coins" min="0" value="{{ course.reward_coins or 0 }}" class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white focus:border-theme-yellow focus:outline-none">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="bg-gradient-yellow text-black font-bold px-5 py-2.5 rounded-xl hover:opacity-90 transition">Save Assignment</button>
+                </div>
+            </form>
         </div>
     </div>
     {% else %}
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div id="pane-students" class="pane-content grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
             <h2 class="text-xl font-bold text-white mb-2">Attendance</h2>
             <p class="text-gray-400 text-sm mb-4">Marked by your lecturer for this course.</p>
@@ -112,7 +141,35 @@
         </div>
     </div>
 
-    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+    <div id="pane-attendance" class="pane-content hidden grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-2">Attendance</h2>
+            <p class="text-gray-400 text-sm mb-4">Marked by your lecturer for this subject.</p>
+            <div class="space-y-2 text-sm">
+                <div class="text-gray-300">Classes: <span class="text-white font-semibold">{{ student_attendance.total_classes if student_attendance else 0 }}</span></div>
+                <div class="text-gray-300">Present: <span class="text-white font-semibold">{{ student_attendance.present_count if student_attendance else 0 }}</span></div>
+                <div class="text-gray-300">Percentage: <span class="text-theme-yellow font-bold">{{ student_attendance.percentage if student_attendance else 0 }}%</span></div>
+            </div>
+        </div>
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-2">Face Registration</h2>
+            <p class="text-gray-400 text-sm mb-4">Register once for camera-assisted attendance.</p>
+            <div class="text-sm mb-3 {{ 'text-green-400' if student_face_profile else 'text-gray-400' }}">
+                Status: {{ 'Registered' if student_face_profile else 'Not registered' }}
+            </div>
+            <form method="POST" id="faceForm" class="space-y-3">
+                <input type="hidden" name="action" value="register_face">
+                <input type="hidden" name="descriptor_json" id="descriptor_json">
+                <input type="hidden" name="sample_image" id="sample_image">
+                <video id="video" autoplay playsinline class="w-full rounded-xl border border-theme-black-border bg-black"></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Capture Face</button>
+                <button type="submit" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Save Face Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="pane-assignment" class="pane-content hidden glass-panel rounded-2xl p-6 border border-theme-black-border">
         <h2 class="text-xl font-bold text-white mb-2">Assignment</h2>
         <p class="text-gray-400 text-sm mb-4">Complete assignment to claim {{ course.reward_coins or 0 }} MET.</p>
 
@@ -137,16 +194,56 @@
     {% endif %}
 </div>
 
+<script>
+function switchSubjectPane(name) {
+    const panes = ['students', 'attendance', 'assignment'];
+    panes.forEach(function(pane) {
+        const paneEl = document.getElementById('pane-' + pane);
+        const tabEl = document.getElementById('pane-tab-' + pane);
+        if (!paneEl || !tabEl) return;
+
+        if (pane === name) {
+            paneEl.classList.remove('hidden');
+            tabEl.className = 'pane-tab bg-theme-yellow text-black rounded-xl py-2.5 px-4 font-bold text-sm transition';
+        } else {
+            paneEl.classList.add('hidden');
+            tabEl.className = 'pane-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition';
+        }
+    });
+}
+</script>
+
 {% if not is_lecturer_owner %}
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 let player;
+let maxAllowedTime = 0;
+let seekGuardTimer = null;
 function onYouTubeIframeAPIReady() {
     const iframe = document.getElementById('youtubeFrame');
     if (!iframe) return;
     player = new YT.Player('youtubeFrame', {
         events: {
             'onStateChange': function(event) {
+                if (event.data === YT.PlayerState.PLAYING && !seekGuardTimer) {
+                    seekGuardTimer = setInterval(function() {
+                        if (!player || typeof player.getCurrentTime !== 'function') return;
+                        const current = player.getCurrentTime();
+                        if (current > maxAllowedTime + 1.5) {
+                            player.seekTo(maxAllowedTime, true);
+                        } else {
+                            maxAllowedTime = Math.max(maxAllowedTime, current);
+                        }
+                    }, 500);
+                }
+
+                if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                    if (seekGuardTimer) {
+                        clearInterval(seekGuardTimer);
+                        seekGuardTimer = null;
+                    }
+                }
+
                 if (event.data === YT.PlayerState.ENDED) {
                     const btn = document.getElementById('completeBtn');
                     if (btn) {

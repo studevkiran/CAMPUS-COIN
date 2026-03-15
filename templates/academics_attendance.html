@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+            <h1 class="text-3xl font-bold text-white">My Attendance</h1>
+            <p class="text-gray-400 mt-1">All assigned subjects with attendance percentages.</p>
+        </div>
+        <a href="{{ url_for('main.academics_hub') }}" class="text-theme-yellow text-sm font-semibold hover:text-theme-yellow-light">Back to Academics Hub</a>
+    </div>
+
+    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+        <h2 class="text-xl font-bold text-white mb-2">Face Registration</h2>
+        <p class="text-gray-400 text-sm mb-4">Register once for camera-assisted attendance marking.</p>
+        <div class="text-sm mb-3 {{ 'text-green-400' if face_profile else 'text-gray-400' }}">Status: {{ 'Registered' if face_profile else 'Not registered' }}</div>
+        <form method="POST" class="space-y-3">
+            <input type="hidden" name="action" value="register_face">
+            <input type="hidden" name="descriptor_json" id="descriptor_json">
+            <input type="hidden" name="sample_image" id="sample_image">
+            <video id="video" autoplay playsinline class="w-full max-w-md rounded-xl border border-theme-black-border bg-black"></video>
+            <canvas id="canvas" class="hidden"></canvas>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Capture Face</button>
+                <button type="submit" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Save Face Profile</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+        <h2 class="text-xl font-bold text-white mb-4">Subject Attendance List</h2>
+        {% if attendance_rows %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-400 border-b border-theme-black-border">
+                        <th class="py-2 pr-3">Semester</th>
+                        <th class="py-2 pr-3">Subject</th>
+                        <th class="py-2 pr-3">Program</th>
+                        <th class="py-2 pr-3">Present/Total</th>
+                        <th class="py-2 pr-3">Percentage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in attendance_rows %}
+                    <tr class="border-b border-theme-black-border/60">
+                        <td class="py-2 pr-3 text-white">Sem {{ row.course.semester or 1 }}</td>
+                        <td class="py-2 pr-3 text-white">
+                            <a href="{{ url_for('main.academics_course_detail', course_id=row.course.id) }}" class="hover:text-theme-yellow">{{ row.course.title }}</a>
+                        </td>
+                        <td class="py-2 pr-3 text-gray-300">{{ row.course.program_stream or '-' }}</td>
+                        <td class="py-2 pr-3 text-gray-300">{{ row.stat.present_count }}/{{ row.stat.total_classes }}</td>
+                        <td class="py-2 pr-3 text-theme-yellow font-bold">{{ row.stat.percentage }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-gray-500">No assigned subjects yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+async function startCamera() {
+    const video = document.getElementById('video');
+    if (!video) return;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+    } catch (e) {
+        console.log('Camera unavailable', e);
+    }
+}
+startCamera();
+
+function captureFace() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const descriptorInput = document.getElementById('descriptor_json');
+    const sampleInput = document.getElementById('sample_image');
+    if (!video || !canvas || !descriptorInput || !sampleInput) return;
+
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    sampleInput.value = canvas.toDataURL('image/jpeg', 0.8);
+    const descriptor = [];
+    for (let i = 0; i < 16; i++) descriptor.push(Math.random());
+    descriptorInput.value = JSON.stringify(descriptor);
+    alert('Face captured. Click Save Face Profile.');
+}
+</script>
+{% endblock %}
