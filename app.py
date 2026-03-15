@@ -12,12 +12,12 @@ load_dotenv()
 
 # Import models with error handling
 try:
-    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion, AttendanceSubject, AttendanceEnrollment, StudentFaceProfile, AttendanceRecord, AttendanceRewardRequest
+    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion, CourseStudentAssignment, CourseAttendance, AttendanceSubject, AttendanceEnrollment, StudentFaceProfile, AttendanceRecord, AttendanceRewardRequest
     from auth import auth as auth_blueprint
     from blockchain import Blockchain
     from network import NetworkSimulator
     from whatsapp_service import whatsapp_service
-    from sqlalchemy import inspect, text, func
+    from sqlalchemy import inspect, text, func, or_
     MODELS_IMPORTED = True
 except Exception as import_error:
     print(f"⚠️ CRITICAL: Model import failed: {import_error}")
@@ -88,6 +88,8 @@ ATTENDANCE_REWARD_CONTRACT = {
     "BELOW_80": {"min_percentage": 0, "coins": 0},
 }
 
+SEMESTER_NUMBERS = [1, 2, 3, 4, 5, 6]
+
 
 def ensure_schema_compatibility():
     """Add newly introduced columns to existing databases without manual migrations."""
@@ -138,6 +140,10 @@ def ensure_schema_compatibility():
             missing_tables.append('attendance_record')
         if 'attendance_reward_request' not in tables:
             missing_tables.append('attendance_reward_request')
+        if 'course_student_assignment' not in tables:
+            missing_tables.append('course_student_assignment')
+        if 'course_attendance' not in tables:
+            missing_tables.append('course_attendance')
             
         if missing_tables:
             print(f"Creating missing tables: {', '.join(missing_tables)}")
@@ -203,6 +209,8 @@ def ensure_schema_compatibility():
             ca_columns = [col['name'] for col in inspector.get_columns('course_assignment')]
             if 'video_url' not in ca_columns:
                 db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN video_url VARCHAR(500)'))
+            if 'semester' not in ca_columns:
+                db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN semester INTEGER DEFAULT 1'))
 
         db.session.commit()
     except Exception as schema_error:
@@ -656,11 +664,69 @@ def student_dashboard():
 @main.route('/course', methods=['GET', 'POST'])
 @login_required
 def featured_course():
-    # Lecturer/Admin: create course assignments that go to bank approval.
-    if current_user.role in ['lecturer', 'admin']:
-        if request.method == 'POST' and request.form.get('action') == 'create_course':
+    return redirect(url_for('main.academics_hub'))
+
+
+def _students_for_semester(semester):
+    students = User.query.filter_by(role='student', is_approved=True).all()
+    if not students:
+        return []
+
+    filtered = []
+    for student in students:
+        profile = student.profile
+        if not profile or not profile.course:
+            continue
+        course_text = profile.course.lower()
+        if f'sem {semester}' in course_text or f'semester {semester}' in course_text:
+            filtered.append(student)
+
+    # Fallback when legacy profiles do not store semester.
+    return filtered if filtered else students
+
+
+def _course_attendance_summary(course_id, student_id):
+    rows = CourseAttendance.query.filter_by(course_id=course_id, student_id=student_id).all()
+    total_classes = len(rows)
+    present_count = len([row for row in rows if row.present])
+    percentage = round((present_count / total_classes) * 100, 2) if total_classes > 0 else 0.0
+    tier, eligible_coins = _get_attendance_reward_for_percentage(percentage)
+    return {
+        'total_classes': total_classes,
+        'present_count': present_count,
+        'percentage': percentage,
+        'tier': tier,
+        'eligible_coins': eligible_coins,
+    }
+
+
+@main.route('/academics', methods=['GET'])
+@login_required
+def academics_hub():
+    if current_user.role == 'bank':
+        flash('Academics are managed by lecturers and students.', 'info')
+        return redirect(url_for('main.bank_dashboard', tab='approvals'))
+
+    return render_template('academics_hub.html', semesters=SEMESTER_NUMBERS)
+
+
+@main.route('/academics/semester/<int:semester>', methods=['GET', 'POST'])
+@login_required
+def academics_semester(semester):
+    if semester not in SEMESTER_NUMBERS:
+        flash('Invalid semester selected.', 'danger')
+        return redirect(url_for('main.academics_hub'))
+
+    if current_user.role not in ['student', 'lecturer', 'admin']:
+        flash('Only students and lecturers can access academics.', 'danger')
+        return redirect(url_for('main.index'))
+
+    if request.method == 'POST' and current_user.role in ['lecturer', 'admin']:
+        action = request.form.get('action')
+        if action == 'create_course':
             title = (request.form.get('title') or '').strip()
             description = (request.form.get('description') or '').strip()
+            video_url = (request.form.get('video_url') or '').strip() or None
             try:
                 reward_coins = int((request.form.get('reward_coins') or '0').strip())
             except ValueError:
@@ -668,100 +734,200 @@ def featured_course():
 
             if not title:
                 flash('Course title is required.', 'danger')
-                return redirect(url_for('main.featured_course'))
+                return redirect(url_for('main.academics_semester', semester=semester))
 
             if reward_coins < 0:
                 flash('Reward coins cannot be negative.', 'danger')
-                return redirect(url_for('main.featured_course'))
+                return redirect(url_for('main.academics_semester', semester=semester))
 
-            video_url = (request.form.get('video_url') or '').strip() or None
-
-            try:
-                new_course = CourseAssignment(
-                    title=title,
-                    description=description,
-                    reward_coins=reward_coins,
-                    video_url=video_url,
-                    created_by=current_user.id,
-                    status='PENDING',
-                    approval_status='PENDING'
-                )
-                db.session.add(new_course)
-                db.session.commit()
-                flash('Course submitted to Blockchain Centre for approval.', 'success')
-            except Exception as e:
-                db.session.rollback()
-                print(f'Course creation error: {e}')
-                flash('Failed to create course assignment.', 'danger')
-
-            return redirect(url_for('main.featured_course'))
-
-        my_courses = CourseAssignment.query.filter_by(created_by=current_user.id).order_by(CourseAssignment.created_at.desc()).all()
-        completion_rows = db.session.query(
-            CourseCompletion.course_id,
-            func.count(CourseCompletion.id)
-        ).group_by(CourseCompletion.course_id).all()
-        completion_counts = {course_id: count for course_id, count in completion_rows}
-
-        return render_template('course_management.html', my_courses=my_courses, completion_counts=completion_counts)
-
-    # Bank: approvals happen from the approval dashboard.
-    if current_user.role == 'bank':
-        flash('Review pending approvals from the Approvals tab.', 'info')
-        return redirect(url_for('main.bank_dashboard', tab='approvals'))
-
-    # Student: view approved courses and claim reward on completion.
-    if request.method == 'POST' and request.form.get('action') == 'complete_course':
-        course_id = request.form.get('course_id', type=int)
-        if not course_id:
-            flash('Invalid course selection.', 'danger')
-            return redirect(url_for('main.featured_course'))
-
-        course = CourseAssignment.query.filter_by(id=course_id, approval_status='APPROVED').first()
-        if not course:
-            flash('Course is not available yet.', 'danger')
-            return redirect(url_for('main.featured_course'))
-
-        existing = CourseCompletion.query.filter_by(course_id=course_id, student_id=current_user.id).first()
-        if existing:
-            flash('You already completed this course.', 'warning')
-            return redirect(url_for('main.featured_course'))
-
-        reward = max(course.reward_coins or 0, 0)
-
-        try:
-            completion = CourseCompletion(
-                course_id=course.id,
-                student_id=current_user.id,
-                awarded_coins=reward
+            new_course = CourseAssignment(
+                title=title,
+                description=description,
+                reward_coins=reward_coins,
+                video_url=video_url,
+                semester=semester,
+                created_by=current_user.id,
+                status='PENDING',
+                approval_status='PENDING'
             )
-            db.session.add(completion)
+            db.session.add(new_course)
+            db.session.commit()
+            flash('Course submitted for Blockchain Centre approval.', 'success')
+            return redirect(url_for('main.academics_semester', semester=semester))
 
+    if current_user.role in ['lecturer', 'admin']:
+        courses = CourseAssignment.query.filter_by(created_by=current_user.id, semester=semester).order_by(CourseAssignment.created_at.desc()).all()
+    else:
+        assigned_ids = db.session.query(CourseStudentAssignment.course_id).filter_by(student_id=current_user.id).subquery()
+        courses = CourseAssignment.query.filter(
+            CourseAssignment.id.in_(assigned_ids),
+            CourseAssignment.semester == semester,
+            CourseAssignment.approval_status == 'APPROVED'
+        ).order_by(CourseAssignment.created_at.desc()).all()
+
+    return render_template('academics_semester.html', semester=semester, semesters=SEMESTER_NUMBERS, courses=courses)
+
+
+@main.route('/academics/course/<int:course_id>', methods=['GET', 'POST'])
+@login_required
+def academics_course_detail(course_id):
+    course = CourseAssignment.query.get_or_404(course_id)
+
+    is_lecturer_owner = current_user.role in ['lecturer', 'admin'] and course.created_by == current_user.id
+    is_student = current_user.role == 'student'
+
+    if not is_lecturer_owner and not is_student:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('main.academics_hub'))
+
+    if is_student:
+        assignment = CourseStudentAssignment.query.filter_by(course_id=course.id, student_id=current_user.id).first()
+        if not assignment:
+            flash('You are not assigned to this course.', 'danger')
+            return redirect(url_for('main.academics_semester', semester=course.semester or 1))
+        if course.approval_status != 'APPROVED':
+            flash('Course is not approved yet.', 'warning')
+            return redirect(url_for('main.academics_semester', semester=course.semester or 1))
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'assign_students' and is_lecturer_owner:
+            student_ids = request.form.getlist('student_ids')
+            created_count = 0
+            for student_id in student_ids:
+                sid = int(student_id)
+                existing = CourseStudentAssignment.query.filter_by(course_id=course.id, student_id=sid).first()
+                if existing:
+                    continue
+                db.session.add(CourseStudentAssignment(course_id=course.id, student_id=sid, assigned_by=current_user.id))
+                created_count += 1
+            db.session.commit()
+            flash(f'{created_count} students assigned to this course.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+        if action in ['mark_attendance_manual', 'mark_attendance_face'] and is_lecturer_owner:
+            attendance_date_str = request.form.get('attendance_date')
+            present_student_ids = {int(sid) for sid in request.form.getlist('present_student_ids')}
+            try:
+                attendance_date = dt.strptime(attendance_date_str, '%Y-%m-%d').date()
+            except Exception:
+                flash('Invalid attendance date.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
+            method = 'FACE' if action == 'mark_attendance_face' else 'MANUAL'
+
+            for row in assigned_rows:
+                present = row.student_id in present_student_ids
+                existing_row = CourseAttendance.query.filter_by(
+                    course_id=course.id,
+                    student_id=row.student_id,
+                    attendance_date=attendance_date
+                ).first()
+                if existing_row:
+                    existing_row.present = present
+                    existing_row.mark_method = method
+                    existing_row.marked_by = current_user.id
+                else:
+                    db.session.add(CourseAttendance(
+                        course_id=course.id,
+                        student_id=row.student_id,
+                        attendance_date=attendance_date,
+                        present=present,
+                        mark_method=method,
+                        marked_by=current_user.id,
+                    ))
+
+            db.session.commit()
+            flash(f'Attendance saved using {method} mode.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+        if action == 'complete_assignment' and is_student:
+            already_done = CourseCompletion.query.filter_by(course_id=course.id, student_id=current_user.id).first()
+            if already_done:
+                flash('Assignment already completed.', 'warning')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            reward = max(course.reward_coins or 0, 0)
+            db.session.add(CourseCompletion(course_id=course.id, student_id=current_user.id, awarded_coins=reward))
             if reward > 0:
                 current_user.coins += reward
                 tx_data = {
-                    "from": "CampusCoin System",
-                    "to": current_user.username,
-                    "amount": reward,
-                    "type": "COURSE_ASSIGNMENT_REWARD",
-                    "activity": f"Completed course: {course.title}"
+                    'from': 'CampusCoin System',
+                    'to': current_user.username,
+                    'amount': reward,
+                    'type': 'ACADEMIC_ASSIGNMENT_REWARD',
+                    'activity': f'Completed assignment: {course.title}'
                 }
                 get_blockchain().create_transaction(tx_data)
-
             db.session.commit()
-            flash(f'Course completed. You received {reward} MET.', 'success')
-        except Exception as e:
-            db.session.rollback()
-            print(f'Course completion error: {e}')
-            flash('Could not complete course. Please try again.', 'danger')
+            flash(f'Assignment completed. {reward} MET credited.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
-        return redirect(url_for('main.featured_course'))
+        if action == 'register_face' and is_student:
+            descriptor_json = (request.form.get('descriptor_json') or '').strip()
+            sample_image = request.form.get('sample_image')
 
-    approved_courses = CourseAssignment.query.filter_by(approval_status='APPROVED').order_by(CourseAssignment.created_at.desc()).all()
-    completed_rows = CourseCompletion.query.filter_by(student_id=current_user.id).all()
-    completed_course_ids = {row.course_id for row in completed_rows}
+            try:
+                parsed = json.loads(descriptor_json)
+                if not isinstance(parsed, list) or len(parsed) == 0:
+                    raise ValueError('Invalid descriptor payload')
+            except Exception:
+                flash('Invalid face registration payload.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
-    return render_template('student_courses.html', approved_courses=approved_courses, completed_course_ids=completed_course_ids)
+            profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
+            if profile:
+                profile.descriptor_json = descriptor_json
+                profile.sample_image = sample_image
+            else:
+                db.session.add(StudentFaceProfile(
+                    student_id=current_user.id,
+                    descriptor_json=descriptor_json,
+                    sample_image=sample_image,
+                ))
+            db.session.commit()
+            flash('Face profile registered for camera attendance.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+    assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
+    assigned_student_ids = [row.student_id for row in assigned_rows]
+    assigned_students = User.query.filter(User.id.in_(assigned_student_ids)).all() if assigned_student_ids else []
+    semester_students = _students_for_semester(course.semester or 1)
+
+    completion_rows = CourseCompletion.query.filter_by(course_id=course.id).all()
+    completion_map = {row.student_id: row for row in completion_rows}
+
+    attendance_stats = {}
+    for student in assigned_students:
+        attendance_stats[student.id] = _course_attendance_summary(course.id, student.id)
+
+    face_profiles = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(assigned_student_ids)).all() if assigned_student_ids else []
+    face_profile_map = {row.student_id: row for row in face_profiles}
+
+    student_completion = None
+    student_attendance = None
+    if is_student:
+        student_completion = completion_map.get(current_user.id)
+        student_attendance = _course_attendance_summary(course.id, current_user.id)
+    student_face_profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first() if is_student else None
+
+    return render_template(
+        'academics_course_detail.html',
+        course=course,
+        is_lecturer_owner=is_lecturer_owner,
+        semester_students=semester_students,
+        assigned_students=assigned_students,
+        attendance_stats=attendance_stats,
+        completion_map=completion_map,
+        face_profile_map=face_profile_map,
+        student_completion=student_completion,
+        student_attendance=student_attendance,
+        student_face_profile=student_face_profile,
+        today=dt.utcnow().strftime('%Y-%m-%d'),
+        attendance_contract=ATTENDANCE_REWARD_CONTRACT,
+    )
 
 
 def _get_attendance_reward_for_percentage(percentage):
@@ -832,159 +998,13 @@ def _ensure_attendance_seed_data():
 @main.route('/attendance/student', methods=['GET', 'POST'])
 @login_required
 def attendance_student_dashboard():
-    if current_user.role != 'student':
-        flash('Only students can access attendance dashboard.', 'danger')
-        return redirect(url_for('main.index'))
-
-    _ensure_attendance_seed_data()
-
-    if request.method == 'POST' and request.form.get('action') == 'register_face':
-        descriptor_json = (request.form.get('descriptor_json') or '').strip()
-        sample_image = request.form.get('sample_image')
-
-        try:
-            parsed = json.loads(descriptor_json)
-            if not isinstance(parsed, list) or len(parsed) == 0:
-                raise ValueError('Invalid descriptor payload')
-        except Exception:
-            flash('Invalid face registration data. Please rescan and try again.', 'danger')
-            return redirect(url_for('main.attendance_student_dashboard'))
-
-        profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
-        if profile:
-            profile.descriptor_json = descriptor_json
-            profile.sample_image = sample_image
-        else:
-            profile = StudentFaceProfile(
-                student_id=current_user.id,
-                descriptor_json=descriptor_json,
-                sample_image=sample_image,
-            )
-            db.session.add(profile)
-
-        db.session.commit()
-        flash('Face registered successfully for attendance.', 'success')
-        return redirect(url_for('main.attendance_student_dashboard'))
-
-    enrollments = AttendanceEnrollment.query.filter_by(student_id=current_user.id).all()
-    stats = {en.id: _attendance_summary(en.id) for en in enrollments}
-    face_profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
-
-    return render_template(
-        'attendance_student.html',
-        enrollments=enrollments,
-        stats=stats,
-        face_profile=face_profile,
-        attendance_contract=ATTENDANCE_REWARD_CONTRACT,
-    )
+    return redirect(url_for('main.academics_hub'))
 
 
 @main.route('/attendance/lecturer', methods=['GET', 'POST'])
 @login_required
 def attendance_lecturer_dashboard():
-    if current_user.role not in ['lecturer', 'admin']:
-        flash('Only lecturers can manage attendance.', 'danger')
-        return redirect(url_for('main.index'))
-
-    _ensure_attendance_seed_data()
-
-    if request.method == 'POST':
-        action = request.form.get('action')
-
-        if action == 'mark_attendance':
-            enrollment_id = request.form.get('enrollment_id', type=int)
-            attendance_date_str = request.form.get('attendance_date')
-            present = request.form.get('present') == '1'
-
-            enrollment = AttendanceEnrollment.query.get(enrollment_id)
-            if not enrollment or enrollment.lecturer_id != current_user.id:
-                flash('Invalid enrollment selection.', 'danger')
-                return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-            try:
-                attendance_date = dt.strptime(attendance_date_str, '%Y-%m-%d').date()
-            except Exception:
-                flash('Invalid attendance date.', 'danger')
-                return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-            row = AttendanceRecord.query.filter_by(
-                enrollment_id=enrollment.id,
-                attendance_date=attendance_date
-            ).first()
-            if row:
-                row.present = present
-                row.marked_by = current_user.id
-            else:
-                row = AttendanceRecord(
-                    enrollment_id=enrollment.id,
-                    attendance_date=attendance_date,
-                    present=present,
-                    marked_by=current_user.id,
-                )
-                db.session.add(row)
-
-            db.session.commit()
-            flash('Attendance updated successfully.', 'success')
-            return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-        if action == 'request_attendance_reward':
-            enrollment_id = request.form.get('enrollment_id', type=int)
-            notes = (request.form.get('notes') or '').strip()
-            enrollment = AttendanceEnrollment.query.get(enrollment_id)
-
-            if not enrollment or enrollment.lecturer_id != current_user.id:
-                flash('Invalid enrollment selection.', 'danger')
-                return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-            summary = _attendance_summary(enrollment.id)
-            if summary['eligible_coins'] <= 0:
-                flash('Student attendance is below 80%. No reward can be requested.', 'warning')
-                return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-            pending = AttendanceRewardRequest.query.filter_by(
-                enrollment_id=enrollment.id,
-                status='PENDING'
-            ).first()
-            if pending:
-                flash('A reward request is already pending for this student/subject.', 'warning')
-                return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-            req = AttendanceRewardRequest(
-                enrollment_id=enrollment.id,
-                lecturer_id=current_user.id,
-                student_id=enrollment.student_id,
-                attendance_percentage=summary['percentage'],
-                tier=summary['tier'],
-                requested_coins=summary['eligible_coins'],
-                notes=notes,
-                status='PENDING',
-            )
-            db.session.add(req)
-            db.session.commit()
-            flash(f'Attendance reward request submitted for {summary["eligible_coins"]} MET.', 'success')
-            return redirect(url_for('main.attendance_lecturer_dashboard'))
-
-    enrollments = AttendanceEnrollment.query.filter_by(lecturer_id=current_user.id).all()
-    stats = {en.id: _attendance_summary(en.id) for en in enrollments}
-    student_ids = [en.student_id for en in enrollments]
-    face_profiles = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(student_ids)).all() if student_ids else []
-    face_map = {fp.student_id: fp for fp in face_profiles}
-
-    latest_requests = {}
-    for en in enrollments:
-        req = AttendanceRewardRequest.query.filter_by(enrollment_id=en.id).order_by(AttendanceRewardRequest.created_at.desc()).first()
-        if req:
-            latest_requests[en.id] = req
-
-    return render_template(
-        'attendance_lecturer.html',
-        enrollments=enrollments,
-        stats=stats,
-        face_map=face_map,
-        latest_requests=latest_requests,
-        attendance_contract=ATTENDANCE_REWARD_CONTRACT,
-        today=dt.utcnow().strftime('%Y-%m-%d')
-    )
+    return redirect(url_for('main.academics_hub'))
 
 
 @main.route('/bank/approve-attendance-reward/<int:request_id>', methods=['POST'])

@@ -149,6 +149,7 @@ class CourseAssignment(db.Model):
     description = db.Column(db.Text, nullable=True)
     reward_coins = db.Column(db.Integer, default=0)
     video_url = db.Column(db.String(500), nullable=True)
+    semester = db.Column(db.Integer, default=1)
 
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -176,6 +177,43 @@ class CourseCompletion(db.Model):
 
     course = db.relationship('CourseAssignment', backref='completions')
     student = db.relationship('User', backref='course_completions')
+
+
+class CourseStudentAssignment(db.Model):
+    """Manual mapping of students assigned to a semester course."""
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_assignment.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    assigned_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    assigned_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('course_id', 'student_id', name='uq_course_student_assignment'),
+    )
+
+    course = db.relationship('CourseAssignment', backref='student_assignments')
+    student = db.relationship('User', foreign_keys=[student_id], backref='assigned_courses')
+    assigner = db.relationship('User', foreign_keys=[assigned_by], backref='course_assignments_made')
+
+
+class CourseAttendance(db.Model):
+    """Per-course attendance marking for assigned students."""
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_assignment.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    attendance_date = db.Column(db.Date, nullable=False)
+    present = db.Column(db.Boolean, default=False)
+    mark_method = db.Column(db.String(20), default='MANUAL')  # MANUAL, FACE
+    marked_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    marked_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('course_id', 'student_id', 'attendance_date', name='uq_course_attendance_daily'),
+    )
+
+    course = db.relationship('CourseAssignment', backref='attendance_rows')
+    student = db.relationship('User', foreign_keys=[student_id], backref='course_attendance_rows')
+    marker = db.relationship('User', foreign_keys=[marked_by], backref='course_attendance_markings')
 
 class AttendanceSubject(db.Model):
     """Subjects used for attendance tracking."""

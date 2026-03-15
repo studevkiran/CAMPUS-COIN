@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+            <h1 class="text-3xl font-bold text-white">{{ course.title }}</h1>
+            <p class="text-gray-400 mt-1">Semester {{ course.semester or 1 }} • {{ course.reward_coins or 0 }} MET reward</p>
+        </div>
+        <a href="{{ url_for('main.academics_semester', semester=course.semester or 1) }}" class="text-theme-yellow text-sm font-semibold hover:text-theme-yellow-light">Back to semester</a>
+    </div>
+
+    {% if is_lecturer_owner %}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-1">Assign Students</h2>
+            <p class="text-gray-400 text-sm mb-4">Assign from semester roster before attendance/assignment actions.</p>
+            <form method="POST" class="space-y-3 max-h-72 overflow-y-auto pr-2">
+                <input type="hidden" name="action" value="assign_students">
+                {% for student in semester_students %}
+                <label class="flex items-center gap-2 text-sm text-gray-200">
+                    <input type="checkbox" name="student_ids" value="{{ student.id }}" class="accent-theme-yellow">
+                    <span>{{ student.profile.full_name if student.profile else student.username }}</span>
+                    {% if student.profile and student.profile.register_number %}
+                    <span class="text-xs text-gray-500">({{ student.profile.register_number }})</span>
+                    {% endif %}
+                </label>
+                {% endfor %}
+                <button type="submit" class="mt-2 bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Assign Selected</button>
+            </form>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-1">Mark Attendance</h2>
+            <p class="text-gray-400 text-sm mb-4">Use manual mode or camera-assisted mode.</p>
+            <form method="POST" class="space-y-3">
+                <input type="date" name="attendance_date" value="{{ today }}" required class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white">
+                <div class="max-h-56 overflow-y-auto pr-2 space-y-2">
+                    {% for student in assigned_students %}
+                    <label class="flex items-center justify-between gap-2 text-sm text-gray-200 border border-theme-black-border rounded-xl px-3 py-2">
+                        <span>
+                            {{ student.profile.full_name if student.profile else student.username }}
+                            <span class="text-xs text-gray-500 ml-1">Face: {{ 'Registered' if face_profile_map.get(student.id) else 'Not Registered' }}</span>
+                        </span>
+                        <input type="checkbox" name="present_student_ids" value="{{ student.id }}" class="accent-theme-yellow">
+                    </label>
+                    {% endfor %}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" name="action" value="mark_attendance_manual" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Manual Mark</button>
+                    <button type="submit" name="action" value="mark_attendance_face" class="bg-theme-yellow hover:bg-theme-yellow-light text-black font-bold px-4 py-2 rounded-xl">Camera-Assisted Mark</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+        <h2 class="text-xl font-bold text-white mb-4">Assigned Students Overview</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-400 border-b border-theme-black-border">
+                        <th class="py-2 pr-3">Student</th>
+                        <th class="py-2 pr-3">Attendance</th>
+                        <th class="py-2 pr-3">Tier</th>
+                        <th class="py-2 pr-3">Assignment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in assigned_students %}
+                    {% set stat = attendance_stats.get(student.id) %}
+                    {% set completion = completion_map.get(student.id) %}
+                    <tr class="border-b border-theme-black-border/60">
+                        <td class="py-2 pr-3 text-white">{{ student.profile.full_name if student.profile else student.username }}</td>
+                        <td class="py-2 pr-3 text-gray-300">{{ stat.percentage if stat else 0 }}%</td>
+                        <td class="py-2 pr-3 text-theme-yellow">{{ stat.tier if stat else 'BELOW_80' }}</td>
+                        <td class="py-2 pr-3 {{ 'text-green-400' if completion else 'text-gray-500' }}">{{ 'Completed' if completion else 'Pending' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-2">Attendance</h2>
+            <p class="text-gray-400 text-sm mb-4">Marked by your lecturer for this course.</p>
+            <div class="space-y-2 text-sm">
+                <div class="text-gray-300">Classes: <span class="text-white font-semibold">{{ student_attendance.total_classes if student_attendance else 0 }}</span></div>
+                <div class="text-gray-300">Present: <span class="text-white font-semibold">{{ student_attendance.present_count if student_attendance else 0 }}</span></div>
+                <div class="text-gray-300">Percentage: <span class="text-theme-yellow font-bold">{{ student_attendance.percentage if student_attendance else 0 }}%</span></div>
+                <div class="text-gray-300">Tier: <span class="text-theme-yellow font-bold">{{ student_attendance.tier if student_attendance else 'BELOW_80' }}</span></div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+            <h2 class="text-xl font-bold text-white mb-2">Face Registration</h2>
+            <p class="text-gray-400 text-sm mb-4">Register once for camera-assisted attendance.</p>
+            <div class="text-sm mb-3 {{ 'text-green-400' if student_face_profile else 'text-gray-400' }}">
+                Status: {{ 'Registered' if student_face_profile else 'Not registered' }}
+            </div>
+            <form method="POST" id="faceForm" class="space-y-3">
+                <input type="hidden" name="action" value="register_face">
+                <input type="hidden" name="descriptor_json" id="descriptor_json">
+                <input type="hidden" name="sample_image" id="sample_image">
+                <video id="video" autoplay playsinline class="w-full rounded-xl border border-theme-black-border bg-black"></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Capture Face</button>
+                <button type="submit" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Save Face Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
+        <h2 class="text-xl font-bold text-white mb-2">Assignment</h2>
+        <p class="text-gray-400 text-sm mb-4">Complete assignment to claim {{ course.reward_coins or 0 }} MET.</p>
+
+        {% if course.video_url %}
+        <div class="aspect-video rounded-xl overflow-hidden border border-theme-black-border mb-4">
+            <iframe id="youtubeFrame" class="w-full h-full" src="{{ course.video_url|replace('watch?v=', 'embed/') }}?enablejsapi=1&rel=0" title="Course video" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+        {% endif %}
+
+        {% if student_completion %}
+        <div class="text-green-400 font-bold">Assignment completed. Reward credited.</div>
+        {% else %}
+        <form method="POST" id="completeForm">
+            <input type="hidden" name="action" value="complete_assignment">
+            <button id="completeBtn" type="submit" class="bg-theme-yellow text-black font-bold px-5 py-2.5 rounded-xl {% if course.video_url %}opacity-50 cursor-not-allowed{% endif %}" {% if course.video_url %}disabled{% endif %}>Claim {{ course.reward_coins or 0 }} MET</button>
+        </form>
+        {% if course.video_url %}
+        <p class="text-xs text-gray-500 mt-2">Watch the full video to unlock claim.</p>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if not is_lecturer_owner %}
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+let player;
+function onYouTubeIframeAPIReady() {
+    const iframe = document.getElementById('youtubeFrame');
+    if (!iframe) return;
+    player = new YT.Player('youtubeFrame', {
+        events: {
+            'onStateChange': function(event) {
+                if (event.data === YT.PlayerState.ENDED) {
+                    const btn = document.getElementById('completeBtn');
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function startCamera() {
+    const video = document.getElementById('video');
+    if (!video) return;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+    } catch (e) {
+        console.log('Camera unavailable', e);
+    }
+}
+startCamera();
+
+function captureFace() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const descriptorInput = document.getElementById('descriptor_json');
+    const sampleInput = document.getElementById('sample_image');
+    if (!video || !canvas || !descriptorInput || !sampleInput) return;
+
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const sampleImage = canvas.toDataURL('image/jpeg', 0.8);
+    sampleInput.value = sampleImage;
+
+    // Lightweight placeholder descriptor until full face-recognition pipeline is wired.
+    const descriptor = [];
+    for (let i = 0; i < 16; i++) {
+        descriptor.push(Math.random());
+    }
+    descriptorInput.value = JSON.stringify(descriptor);
+    alert('Face captured. Click Save Face Profile to register.');
+}
+</script>
+{% endif %}
+{% endblock %}
