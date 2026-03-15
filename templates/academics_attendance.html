@@ -14,6 +14,9 @@
         <h2 class="text-xl font-bold text-white mb-2">Face Registration</h2>
         <p class="text-gray-400 text-sm mb-4">Register once for camera-assisted attendance marking.</p>
         <div class="text-sm mb-3 {{ 'text-green-400' if face_profile else 'text-gray-400' }}">Status: {{ 'Registered' if face_profile else 'Not registered' }}</div>
+        {% if face_profile %}
+        <p class="text-xs text-yellow-300 mb-3">Face profile is locked after first registration.</p>
+        {% endif %}
         <form method="POST" class="space-y-3">
             <input type="hidden" name="action" value="register_face">
             <input type="hidden" name="descriptor_json" id="descriptor_json">
@@ -21,8 +24,8 @@
             <video id="video" autoplay playsinline class="w-full max-w-md rounded-xl border border-theme-black-border bg-black"></video>
             <canvas id="canvas" class="hidden"></canvas>
             <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Capture Face</button>
-                <button type="submit" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90">Save Face Profile</button>
+                <button type="button" onclick="captureFace()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl" {% if face_profile %}disabled{% endif %}>Capture Face</button>
+                <button type="submit" id="saveFaceBtn" class="bg-gradient-yellow text-black font-bold px-4 py-2 rounded-xl hover:opacity-90" {% if face_profile %}disabled{% endif %}>Save Face Profile</button>
             </div>
         </form>
     </div>
@@ -62,25 +65,55 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
+let modelsReady = false;
+
+async function loadFaceModels() {
+    if (modelsReady || typeof faceapi === 'undefined') return;
+    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+    ]);
+    modelsReady = true;
+}
+
 async function startCamera() {
     const video = document.getElementById('video');
     if (!video) return;
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         video.srcObject = stream;
+        await loadFaceModels();
     } catch (e) {
         console.log('Camera unavailable', e);
     }
 }
 startCamera();
 
-function captureFace() {
+async function captureFace() {
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const descriptorInput = document.getElementById('descriptor_json');
     const sampleInput = document.getElementById('sample_image');
     if (!video || !canvas || !descriptorInput || !sampleInput) return;
+
+    if (!modelsReady) {
+        alert('Face model is still loading. Please wait a moment and retry.');
+        return;
+    }
+
+    const detection = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+
+    if (!detection) {
+        alert('Face not detected. Ensure your face is clearly visible and try again.');
+        return;
+    }
 
     canvas.width = video.videoWidth || 640;
     canvas.height = video.videoHeight || 480;
@@ -88,8 +121,7 @@ function captureFace() {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     sampleInput.value = canvas.toDataURL('image/jpeg', 0.8);
-    const descriptor = [];
-    for (let i = 0; i < 16; i++) descriptor.push(Math.random());
+    const descriptor = Array.from(detection.descriptor || []);
     descriptorInput.value = JSON.stringify(descriptor);
     alert('Face captured. Click Save Face Profile.');
 }

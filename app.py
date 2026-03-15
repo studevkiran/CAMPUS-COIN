@@ -988,6 +988,16 @@ def academics_course_detail(course_id):
         if action in ['mark_attendance_manual', 'mark_attendance_face'] and is_lecturer_owner:
             attendance_date_str = request.form.get('attendance_date')
             present_student_ids = {int(sid) for sid in request.form.getlist('present_student_ids')}
+            if action == 'mark_attendance_face':
+                matched_csv = (request.form.get('matched_student_ids_csv') or '').strip()
+                if matched_csv:
+                    parsed_ids = []
+                    for token in matched_csv.split(','):
+                        token = token.strip()
+                        if token.isdigit():
+                            parsed_ids.append(int(token))
+                    present_student_ids = set(parsed_ids)
+
             try:
                 attendance_date = dt.strptime(attendance_date_str, '%Y-%m-%d').date()
             except Exception:
@@ -996,18 +1006,9 @@ def academics_course_detail(course_id):
 
             assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
             method = 'FACE' if action == 'mark_attendance_face' else 'MANUAL'
-            registered_face_ids = set()
-            if method == 'FACE':
-                assigned_ids = [row.student_id for row in assigned_rows]
-                if assigned_ids:
-                    registered_rows = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(assigned_ids)).all()
-                    registered_face_ids = {row.student_id for row in registered_rows}
 
             for row in assigned_rows:
-                if method == 'FACE':
-                    present = row.student_id in registered_face_ids
-                else:
-                    present = row.student_id in present_student_ids
+                present = row.student_id in present_student_ids
                 existing_row = CourseAttendance.query.filter_by(
                     course_id=course.id,
                     student_id=row.student_id,
@@ -1028,8 +1029,8 @@ def academics_course_detail(course_id):
                     ))
 
             db.session.commit()
-            if method == 'FACE' and not registered_face_ids:
-                flash('No registered student faces found. Attendance saved as absent for all.', 'warning')
+            if method == 'FACE' and not present_student_ids:
+                flash('No faces matched from scan. Attendance saved as absent for all.', 'warning')
             else:
                 flash(f'Attendance saved using {method} mode.', 'success')
             return redirect(url_for('main.academics_course_detail', course_id=course.id))
@@ -1097,8 +1098,21 @@ def academics_course_detail(course_id):
     for student in assigned_students:
         attendance_stats[student.id] = _course_attendance_summary(course.id, student.id)
 
+    student_name_map = {
+        student.id: (student.profile.full_name if student.profile else student.username)
+        for student in assigned_students
+    }
+
     face_profiles = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(assigned_student_ids)).all() if assigned_student_ids else []
     face_profile_map = {row.student_id: row for row in face_profiles}
+    face_descriptor_map = {}
+    for row in face_profiles:
+        try:
+            parsed = json.loads(row.descriptor_json)
+            if isinstance(parsed, list) and parsed:
+                face_descriptor_map[row.student_id] = parsed
+        except Exception:
+            continue
 
     student_completion = None
     student_attendance = None
@@ -1117,8 +1131,10 @@ def academics_course_detail(course_id):
         semester_students=semester_students,
         assigned_students=assigned_students,
         attendance_stats=attendance_stats,
+        student_name_map=student_name_map,
         completion_map=completion_map,
         face_profile_map=face_profile_map,
+        face_descriptor_map=face_descriptor_map,
         student_completion=student_completion,
         student_attendance=student_attendance,
         student_face_profile=student_face_profile,
@@ -1147,14 +1163,14 @@ def academics_attendance_overview():
 
         profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
         if profile:
-            profile.descriptor_json = descriptor_json
-            profile.sample_image = sample_image
-        else:
-            db.session.add(StudentFaceProfile(
-                student_id=current_user.id,
-                descriptor_json=descriptor_json,
-                sample_image=sample_image,
-            ))
+            flash('Face is already registered. Contact faculty to reset if needed.', 'warning')
+            return redirect(url_for('main.academics_attendance_overview'))
+
+        db.session.add(StudentFaceProfile(
+            student_id=current_user.id,
+            descriptor_json=descriptor_json,
+            sample_image=sample_image,
+        ))
         db.session.commit()
         flash('Face profile registered for attendance.', 'success')
         return redirect(url_for('main.academics_attendance_overview'))

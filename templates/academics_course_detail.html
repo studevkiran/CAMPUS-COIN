@@ -70,9 +70,10 @@
     <div id="pane-attendance" class="pane-content hidden">
         <div class="glass-panel rounded-2xl p-6 border border-theme-black-border">
             <h2 class="text-xl font-bold text-white mb-1">Mark Attendance</h2>
-            <p class="text-gray-400 text-sm mb-4">Manual mode uses checkboxes. FACE mode automatically marks students who have registered face profiles.</p>
+            <p class="text-gray-400 text-sm mb-4">Manual mode uses checkboxes. FACE mode scans classroom faces and marks matched registered students present.</p>
             <form method="POST" class="space-y-3">
                 <input type="date" name="attendance_date" value="{{ today }}" required class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white">
+                <input type="hidden" name="matched_student_ids_csv" id="matched_student_ids_csv">
                 <div class="max-h-56 overflow-y-auto pr-2 space-y-2">
                     {% for student in assigned_students %}
                     <label class="flex items-center justify-between gap-2 text-sm text-gray-200 border border-theme-black-border rounded-xl px-3 py-2">
@@ -84,9 +85,19 @@
                     </label>
                     {% endfor %}
                 </div>
+                <div class="rounded-xl border border-theme-black-border p-3 bg-theme-black-surface">
+                    <p class="text-xs text-gray-400 mb-2">Classroom Scan (FACE mode)</p>
+                    <video id="lecturerFaceVideo" autoplay playsinline class="w-full rounded-lg border border-theme-black-border bg-black"></video>
+                    <div class="mt-2 text-xs text-gray-400">Matched students: <span id="scanMatchedCount">0</span></div>
+                    <div id="scanMatchedNames" class="mt-2 text-xs text-green-300"></div>
+                    <div class="flex gap-2 mt-3">
+                        <button type="button" onclick="startLecturerCamera()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Start Camera</button>
+                        <button type="button" onclick="scanClassroomFaces()" class="bg-green-500 hover:bg-green-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Scan Classroom</button>
+                    </div>
+                </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="submit" name="action" value="mark_attendance_manual" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl">Manual Mark</button>
-                    <button type="submit" name="action" value="mark_attendance_face" class="bg-theme-yellow hover:bg-theme-yellow-light text-black font-bold px-4 py-2 rounded-xl">Camera-Assisted Mark</button>
+                    <button type="submit" name="action" value="mark_attendance_face" class="bg-theme-yellow hover:bg-theme-yellow-light text-black font-bold px-4 py-2 rounded-xl">Save FACE Attendance</button>
                 </div>
             </form>
         </div>
@@ -141,7 +152,97 @@
 </div>
 
 {% if is_lecturer_owner %}
+<script id="faceDescriptorMapData" type="application/json">{{ face_descriptor_map|tojson }}</script>
+<script id="studentNameMapData" type="application/json">{{ student_name_map|tojson }}</script>
 <script>
+const faceDescriptorMap = JSON.parse(document.getElementById('faceDescriptorMapData').textContent || '{}');
+const studentNameMap = JSON.parse(document.getElementById('studentNameMapData').textContent || '{}');
+let lecturerScanModelsReady = false;
+
+async function loadLecturerFaceModels() {
+    if (lecturerScanModelsReady || typeof faceapi === 'undefined') return;
+    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+    ]);
+    lecturerScanModelsReady = true;
+}
+
+async function startLecturerCamera() {
+    const video = document.getElementById('lecturerFaceVideo');
+    if (!video) return;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        await loadLecturerFaceModels();
+    } catch (err) {
+        alert('Unable to start camera for face scan.');
+    }
+}
+
+function faceDistance(a, b) {
+    let sum = 0;
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+        const d = a[i] - b[i];
+        sum += d * d;
+    }
+    return Math.sqrt(sum);
+}
+
+async function scanClassroomFaces() {
+    const video = document.getElementById('lecturerFaceVideo');
+    if (!video) return;
+
+    if (!lecturerScanModelsReady) {
+        alert('Face models are loading. Start camera and retry in a few seconds.');
+        return;
+    }
+
+    const detections = await faceapi
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptors();
+
+    const matchedIds = new Set();
+    const threshold = 0.55;
+
+    detections.forEach(function(det) {
+        const desc = Array.from(det.descriptor || []);
+        let bestStudent = null;
+        let bestDistance = Number.POSITIVE_INFINITY;
+
+        Object.keys(faceDescriptorMap).forEach(function(studentId) {
+            const ref = faceDescriptorMap[studentId];
+            if (!Array.isArray(ref) || !ref.length) return;
+            const dist = faceDistance(desc, ref);
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                bestStudent = studentId;
+            }
+        });
+
+        if (bestStudent && bestDistance <= threshold) {
+            matchedIds.add(parseInt(bestStudent, 10));
+        }
+    });
+
+    const hidden = document.getElementById('matched_student_ids_csv');
+    const matchedCount = document.getElementById('scanMatchedCount');
+    const matchedNames = document.getElementById('scanMatchedNames');
+    const idArray = Array.from(matchedIds);
+    hidden.value = idArray.join(',');
+    matchedCount.textContent = String(idArray.length);
+    matchedNames.textContent = idArray.map(function(id) { return studentNameMap[String(id)] || ('ID ' + id); }).join(', ');
+
+    // Reflect matched students in checkboxes for visibility.
+    document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
+        cb.checked = matchedIds.has(parseInt(cb.value, 10));
+    });
+}
+
 function switchSubjectPane(name) {
     const panes = ['students', 'attendance', 'assignment'];
     panes.forEach(function(pane) {
@@ -159,6 +260,7 @@ function switchSubjectPane(name) {
     });
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 {% endif %}
 
 {% if not is_lecturer_owner %}
