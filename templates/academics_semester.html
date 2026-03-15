@@ -25,15 +25,14 @@
             </div>
             <div>
                 <label class="block text-sm text-gray-400 mb-1">Program Stream</label>
-                {% if current_user.role == 'lecturer' %}
-                <input type="text" name="program_stream" value="{{ lecturer_stream or '' }}" readonly class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white/80">
-                {% else %}
                 <select name="program_stream" class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white focus:border-theme-yellow focus:outline-none">
                     <option value="">Select Program</option>
                     {% for stream in program_streams %}
-                    <option value="{{ stream }}">{{ stream }}</option>
+                    <option value="{{ stream }}" {% if lecturer_stream == stream %}selected{% endif %}>{{ stream }}</option>
                     {% endfor %}
                 </select>
+                {% if current_user.role == 'lecturer' and lecturer_stream %}
+                <p class="text-xs text-gray-500 mt-1">Program is locked to your account setting.</p>
                 {% endif %}
             </div>
             <div class="md:col-span-2">

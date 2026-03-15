@@ -796,20 +796,27 @@ def academics_semester(semester):
             reward_coins = 0
 
             if not title:
-                flash('Course title is required.', 'danger')
+                flash('Subject title is required.', 'danger')
                 return redirect(url_for('main.academics_semester', semester=semester))
 
             lecturer_stream = _profile_program_stream(current_user.profile)
-            if current_user.role == 'lecturer' and not lecturer_stream:
-                flash('Assign lecturer program (BCA/B.COM/BBA) in Account Management before creating subjects.', 'danger')
+            selected_stream = _normalize_program_stream(request.form.get('program_stream'))
+            if not selected_stream and not lecturer_stream:
+                flash('Select a valid program stream (BCA/B.COM/BBA).', 'danger')
                 return redirect(url_for('main.academics_semester', semester=semester))
 
-            selected_stream = _normalize_program_stream(request.form.get('program_stream'))
             if current_user.role == 'lecturer':
                 if selected_stream and selected_stream != lecturer_stream:
-                    flash('Lecturers can create subjects only for their assigned program.', 'danger')
-                    return redirect(url_for('main.academics_semester', semester=semester))
-                program_stream = lecturer_stream
+                    if lecturer_stream:
+                        flash('Lecturers can create subjects only for their assigned program.', 'danger')
+                        return redirect(url_for('main.academics_semester', semester=semester))
+                    program_stream = selected_stream
+                else:
+                    program_stream = lecturer_stream or selected_stream
+
+                # Auto-save lecturer stream on first subject creation when missing.
+                if program_stream and not lecturer_stream and current_user.profile:
+                    current_user.profile.program_stream = program_stream
             else:
                 program_stream = selected_stream or lecturer_stream
 
