@@ -22,6 +22,8 @@ class UserProfile(db.Model):
     # Student fields
     register_number = db.Column(db.String(100), nullable=True)
     course = db.Column(db.String(50), nullable=True)
+    semester = db.Column(db.Integer, nullable=True)
+    program_stream = db.Column(db.String(50), nullable=True)
 
     # Faculty fields
     department = db.Column(db.String(100), nullable=True)
@@ -150,6 +152,7 @@ class CourseAssignment(db.Model):
     reward_coins = db.Column(db.Integer, default=0)
     video_url = db.Column(db.String(500), nullable=True)
     semester = db.Column(db.Integer, default=1)
+    program_stream = db.Column(db.String(50), nullable=True)
 
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

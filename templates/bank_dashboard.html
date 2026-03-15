@@ -935,6 +935,12 @@
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
                                 <input type="text" name="employee_id" value="{{ account.profile.employee_id if account.profile else '' }}" placeholder="Employee ID"
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                                <select name="program_stream" class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                                    <option value="">Select Program Stream</option>
+                                    <option value="BCA" {% if account.profile and account.profile.program_stream == 'BCA' %}selected{% endif %}>BCA</option>
+                                    <option value="B.COM" {% if account.profile and account.profile.program_stream == 'B.COM' %}selected{% endif %}>B.COM</option>
+                                    <option value="BBA" {% if account.profile and account.profile.program_stream == 'BBA' %}selected{% endif %}>BBA</option>
+                                </select>
 
                                 <div class="flex flex-wrap gap-2 pt-2">
                                     <button type="submit" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-2 px-3 rounded-lg text-xs">Update</button>
@@ -998,6 +1004,18 @@
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
                                 <input type="text" name="course" value="{{ account.profile.course if account.profile else '' }}" placeholder="Course"
                                     class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                                <select name="program_stream" class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                                    <option value="">Select Program Stream</option>
+                                    <option value="BCA" {% if account.profile and account.profile.program_stream == 'BCA' %}selected{% endif %}>BCA</option>
+                                    <option value="B.COM" {% if account.profile and account.profile.program_stream == 'B.COM' %}selected{% endif %}>B.COM</option>
+                                    <option value="BBA" {% if account.profile and account.profile.program_stream == 'BBA' %}selected{% endif %}>BBA</option>
+                                </select>
+                                <select name="semester" class="w-full bg-black/30 border border-theme-black-border rounded-lg py-2 px-3 text-white text-sm">
+                                    <option value="">Select Semester</option>
+                                    {% for sem in [1,2,3,4,5,6] %}
+                                    <option value="{{ sem }}" {% if account.profile and account.profile.semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                                    {% endfor %}
+                                </select>
 
                                 <div class="flex flex-wrap gap-2 pt-2">
                                     <button type="submit" class="bg-green-500 hover:bg-green-400 text-white font-bold py-2 px-3 rounded-lg text-xs">Update</button>

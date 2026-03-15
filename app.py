@@ -6,6 +6,7 @@ import time
 import random
 import json
 from dotenv import load_dotenv
+from sqlalchemy.exc import IntegrityError
 
 # Load environment variables from .env file if it exists
 load_dotenv()
@@ -89,6 +90,7 @@ ATTENDANCE_REWARD_CONTRACT = {
 }
 
 SEMESTER_NUMBERS = [1, 2, 3, 4, 5, 6]
+PROGRAM_STREAMS = ['BCA', 'B.COM', 'BBA']
 
 
 def ensure_schema_compatibility():
@@ -113,6 +115,10 @@ def ensure_schema_compatibility():
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN shop_name VARCHAR(150)"))
             if 'owner_name' not in profile_columns:
                 db.session.execute(text("ALTER TABLE user_profile ADD COLUMN owner_name VARCHAR(150)"))
+            if 'semester' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN semester INTEGER"))
+            if 'program_stream' not in profile_columns:
+                db.session.execute(text("ALTER TABLE user_profile ADD COLUMN program_stream VARCHAR(50)"))
         
         # Ensure new tables exist (blockchain_transaction, competition, nft, coin_request, reward_request)
         missing_tables = []
@@ -211,6 +217,8 @@ def ensure_schema_compatibility():
                 db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN video_url VARCHAR(500)'))
             if 'semester' not in ca_columns:
                 db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN semester INTEGER DEFAULT 1'))
+            if 'program_stream' not in ca_columns:
+                db.session.execute(text('ALTER TABLE course_assignment ADD COLUMN program_stream VARCHAR(50)'))
 
         db.session.commit()
     except Exception as schema_error:
@@ -667,6 +675,51 @@ def featured_course():
     return redirect(url_for('main.academics_hub'))
 
 
+def _normalize_program_stream(value):
+    raw = (value or '').strip().upper()
+    alias_map = {
+        'BCOM': 'B.COM',
+        'B COM': 'B.COM',
+        'BCA': 'BCA',
+        'BBA': 'BBA',
+    }
+    normalized = alias_map.get(raw, raw)
+    return normalized if normalized in PROGRAM_STREAMS else ''
+
+
+def _profile_program_stream(profile):
+    if not profile:
+        return ''
+
+    stream = _normalize_program_stream(getattr(profile, 'program_stream', None))
+    if stream:
+        return stream
+
+    for candidate in [(profile.course or '').upper(), (profile.department or '').upper()]:
+        if 'B.COM' in candidate or 'BCOM' in candidate:
+            return 'B.COM'
+        if 'BCA' in candidate:
+            return 'BCA'
+        if 'BBA' in candidate:
+            return 'BBA'
+    return ''
+
+
+def _profile_semester(profile):
+    if not profile:
+        return None
+
+    sem = getattr(profile, 'semester', None)
+    if isinstance(sem, int) and sem in SEMESTER_NUMBERS:
+        return sem
+
+    course_text = (profile.course or '').lower()
+    for sem_num in SEMESTER_NUMBERS:
+        if f'sem {sem_num}' in course_text or f'semester {sem_num}' in course_text:
+            return sem_num
+    return None
+
+
 def _students_for_semester(semester):
     students = User.query.filter_by(role='student', is_approved=True).all()
     if not students:
@@ -683,6 +736,15 @@ def _students_for_semester(semester):
 
     # Fallback when legacy profiles do not store semester.
     return filtered if filtered else students
+
+
+def _students_for_program_and_semester(program_stream, semester):
+    stream = _normalize_program_stream(program_stream)
+    students = User.query.filter_by(role='student', is_approved=True).all()
+    return [
+        student for student in students
+        if _profile_program_stream(student.profile) == stream and _profile_semester(student.profile) == semester
+    ]
 
 
 def _course_attendance_summary(course_id, student_id):
@@ -740,12 +802,27 @@ def academics_semester(semester):
                 flash('Reward coins cannot be negative.', 'danger')
                 return redirect(url_for('main.academics_semester', semester=semester))
 
+            lecturer_stream = _profile_program_stream(current_user.profile)
+            if current_user.role == 'lecturer' and not lecturer_stream:
+                flash('Assign lecturer program (BCA/B.COM/BBA) in Account Management before creating subjects.', 'danger')
+                return redirect(url_for('main.academics_semester', semester=semester))
+
+            selected_stream = _normalize_program_stream(request.form.get('program_stream'))
+            if current_user.role == 'lecturer':
+                if selected_stream and selected_stream != lecturer_stream:
+                    flash('Lecturers can create subjects only for their assigned program.', 'danger')
+                    return redirect(url_for('main.academics_semester', semester=semester))
+                program_stream = lecturer_stream
+            else:
+                program_stream = selected_stream or lecturer_stream
+
             new_course = CourseAssignment(
                 title=title,
                 description=description,
                 reward_coins=reward_coins,
                 video_url=video_url,
                 semester=semester,
+                program_stream=program_stream or None,
                 created_by=current_user.id,
                 status='PENDING',
                 approval_status='PENDING'
@@ -756,7 +833,14 @@ def academics_semester(semester):
             return redirect(url_for('main.academics_semester', semester=semester))
 
     if current_user.role in ['lecturer', 'admin']:
-        courses = CourseAssignment.query.filter_by(created_by=current_user.id, semester=semester).order_by(CourseAssignment.created_at.desc()).all()
+        courses_query = CourseAssignment.query.filter_by(created_by=current_user.id, semester=semester)
+        if current_user.role == 'lecturer':
+            lecturer_stream = _profile_program_stream(current_user.profile)
+            if lecturer_stream:
+                courses_query = courses_query.filter(
+                    or_(CourseAssignment.program_stream == lecturer_stream, CourseAssignment.program_stream.is_(None))
+                )
+        courses = courses_query.order_by(CourseAssignment.created_at.desc()).all()
     else:
         assigned_ids = db.session.query(CourseStudentAssignment.course_id).filter_by(student_id=current_user.id).subquery()
         courses = CourseAssignment.query.filter(
@@ -765,7 +849,14 @@ def academics_semester(semester):
             CourseAssignment.approval_status == 'APPROVED'
         ).order_by(CourseAssignment.created_at.desc()).all()
 
-    return render_template('academics_semester.html', semester=semester, semesters=SEMESTER_NUMBERS, courses=courses)
+    return render_template(
+        'academics_semester.html',
+        semester=semester,
+        semesters=SEMESTER_NUMBERS,
+        courses=courses,
+        program_streams=PROGRAM_STREAMS,
+        lecturer_stream=_profile_program_stream(current_user.profile),
+    )
 
 
 @main.route('/academics/course/<int:course_id>', methods=['GET', 'POST'])
@@ -789,14 +880,37 @@ def academics_course_detail(course_id):
             flash('Course is not approved yet.', 'warning')
             return redirect(url_for('main.academics_semester', semester=course.semester or 1))
 
+        student_stream = _profile_program_stream(current_user.profile)
+        student_semester = _profile_semester(current_user.profile)
+        if course.program_stream and student_stream and course.program_stream != student_stream:
+            flash('This subject belongs to a different program.', 'danger')
+            return redirect(url_for('main.academics_hub'))
+        if student_semester and (course.semester or 1) != student_semester:
+            flash('This subject belongs to a different semester.', 'danger')
+            return redirect(url_for('main.academics_hub'))
+
+    if is_lecturer_owner and current_user.role == 'lecturer':
+        lecturer_stream = _profile_program_stream(current_user.profile)
+        if course.program_stream and lecturer_stream and course.program_stream != lecturer_stream:
+            flash('You can only manage subjects in your assigned program.', 'danger')
+            return redirect(url_for('main.academics_hub'))
+
     if request.method == 'POST':
         action = request.form.get('action')
 
         if action == 'assign_students' and is_lecturer_owner:
             student_ids = request.form.getlist('student_ids')
+            if course.program_stream:
+                allowed_students = _students_for_program_and_semester(course.program_stream, course.semester or 1)
+            else:
+                allowed_students = _students_for_semester(course.semester or 1)
+            allowed_student_ids = {student.id for student in allowed_students}
+
             created_count = 0
             for student_id in student_ids:
                 sid = int(student_id)
+                if sid not in allowed_student_ids:
+                    continue
                 existing = CourseStudentAssignment.query.filter_by(course_id=course.id, student_id=sid).first()
                 if existing:
                     continue
@@ -894,7 +1008,10 @@ def academics_course_detail(course_id):
     assigned_rows = CourseStudentAssignment.query.filter_by(course_id=course.id).all()
     assigned_student_ids = [row.student_id for row in assigned_rows]
     assigned_students = User.query.filter(User.id.in_(assigned_student_ids)).all() if assigned_student_ids else []
-    semester_students = _students_for_semester(course.semester or 1)
+    if course.program_stream:
+        semester_students = _students_for_program_and_semester(course.program_stream, course.semester or 1)
+    else:
+        semester_students = _students_for_semester(course.semester or 1)
 
     completion_rows = CourseCompletion.query.filter_by(course_id=course.id).all()
     completion_map = {row.student_id: row for row in completion_rows}
@@ -1287,10 +1404,25 @@ def update_account(user_id):
     profile.course = request.form.get('course') or None
     profile.department = request.form.get('department') or None
     profile.employee_id = request.form.get('employee_id') or None
+    profile.program_stream = _normalize_program_stream(request.form.get('program_stream')) or None
+
+    semester_raw = request.form.get('semester')
+    try:
+        semester_val = int(semester_raw) if semester_raw else None
+    except ValueError:
+        semester_val = None
+    profile.semester = semester_val if semester_val in SEMESTER_NUMBERS else None
+
     profile.shop_name = request.form.get('shop_name') or None
     profile.owner_name = request.form.get('owner_name') or None
     profile.mobile_number = request.form.get('mobile_number', profile.mobile_number)
     profile.email = request.form.get('email', profile.email)
+
+    if user.role == 'lecturer' and profile.program_stream:
+        CourseAssignment.query.filter_by(created_by=user.id).update(
+            {'program_stream': profile.program_stream},
+            synchronize_session=False
+        )
 
     db.session.commit()
     flash(f'Account details updated for {user.username}.', 'success')
@@ -1311,12 +1443,73 @@ def delete_account(user_id):
         flash('Blockchain Centre account cannot be deleted.', 'danger')
         return redirect(url_for('main.bank_dashboard'))
 
-    if user.profile:
-        db.session.delete(user.profile)
-    db.session.delete(user)
-    db.session.commit()
+    if user.username in ['Chirag Modi', 'Blockchain Centre']:
+        flash('Protected account cannot be deleted.', 'danger')
+        return redirect(url_for('main.bank_dashboard'))
 
-    flash('Account deleted successfully.', 'success')
+    from models import CoinRequest, Payment, SettlementRequest
+
+    try:
+        TransactionRequest.query.filter(
+            or_(TransactionRequest.lecturer_id == user.id, TransactionRequest.student_id == user.id)
+        ).delete(synchronize_session=False)
+
+        RewardRequest.query.filter(
+            or_(RewardRequest.user_id == user.id, RewardRequest.approved_by == user.id)
+        ).delete(synchronize_session=False)
+
+        CourseCompletion.query.filter_by(student_id=user.id).delete(synchronize_session=False)
+        CourseAttendance.query.filter(
+            or_(CourseAttendance.student_id == user.id, CourseAttendance.marked_by == user.id)
+        ).delete(synchronize_session=False)
+        CourseStudentAssignment.query.filter(
+            or_(CourseStudentAssignment.student_id == user.id, CourseStudentAssignment.assigned_by == user.id)
+        ).delete(synchronize_session=False)
+
+        created_courses = CourseAssignment.query.filter_by(created_by=user.id).all()
+        for course in created_courses:
+            CourseCompletion.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+            CourseAttendance.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+            CourseStudentAssignment.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+            db.session.delete(course)
+
+        AttendanceRecord.query.filter_by(marked_by=user.id).delete(synchronize_session=False)
+        AttendanceRewardRequest.query.filter(
+            or_(AttendanceRewardRequest.student_id == user.id,
+                AttendanceRewardRequest.lecturer_id == user.id,
+                AttendanceRewardRequest.approved_by == user.id)
+        ).delete(synchronize_session=False)
+        AttendanceEnrollment.query.filter(
+            or_(AttendanceEnrollment.student_id == user.id, AttendanceEnrollment.lecturer_id == user.id)
+        ).delete(synchronize_session=False)
+
+        StudentFaceProfile.query.filter_by(student_id=user.id).delete(synchronize_session=False)
+
+        CoinRequest.query.filter(
+            or_(CoinRequest.requester_id == user.id, CoinRequest.approved_by == user.id)
+        ).delete(synchronize_session=False)
+        Competition.query.filter(
+            or_(Competition.created_by == user.id, Competition.approved_by == user.id)
+        ).delete(synchronize_session=False)
+        NFT.query.filter(
+            or_(NFT.owner_id == user.id, NFT.minted_by == user.id)
+        ).delete(synchronize_session=False)
+        SettlementRequest.query.filter_by(merchant_id=user.id).delete(synchronize_session=False)
+        Payment.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+        AuditLog.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+
+        if user.profile:
+            db.session.delete(user.profile)
+        db.session.delete(user)
+        db.session.commit()
+        flash('Account deleted successfully.', 'success')
+    except IntegrityError:
+        db.session.rollback()
+        flash('Account deletion blocked by linked records. Retry after clearing pending references.', 'danger')
+    except Exception as exc:
+        db.session.rollback()
+        print(f'Account delete error: {exc}')
+        flash('Could not delete this account due to linked data.', 'danger')
     return redirect(url_for('main.bank_dashboard'))
 
 @main.route('/bank/approve-request/<int:request_id>')
@@ -2093,9 +2286,17 @@ def competitions():
     completed_competitions = [c for c in all_competitions
         if c.end_date is not None and c.end_date < today]
 
+    selected_view = (request.args.get('view') or 'active').lower()
+    if selected_view not in ['create', 'active', 'past']:
+        selected_view = 'active'
+
+    if current_user.role not in ['bank', 'lecturer', 'admin'] and selected_view == 'create':
+        selected_view = 'active'
+
     return render_template('competitions.html',
         active_competitions=active_competitions,
-        completed_competitions=completed_competitions)
+        completed_competitions=completed_competitions,
+        selected_view=selected_view)
 
 
 @main.route('/competition/create', methods=['GET', 'POST'])

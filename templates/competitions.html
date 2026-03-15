@@ -15,16 +15,16 @@
     <div class="glass-panel p-3 rounded-2xl sticky top-24 z-30">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
             {% if current_user.role in ['bank', 'lecturer', 'admin'] %}
-            <a href="#comp-create" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-theme-yellow rounded-xl py-2.5 px-4 font-bold text-sm transition">Create New</a>
+            <a href="{{ url_for('main.competitions', view='create') }}" class="text-center border rounded-xl py-2.5 px-4 font-bold text-sm transition {{ 'bg-theme-yellow text-black border-theme-yellow' if selected_view == 'create' else 'bg-theme-black-surface border-theme-black-border hover:border-theme-yellow' }}">Create New</a>
             {% endif %}
-            <a href="#comp-active" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-green-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Current Active</a>
-            <a href="#comp-past" class="text-center bg-theme-black-surface hover:bg-white/10 border border-theme-black-border hover:border-gray-500 rounded-xl py-2.5 px-4 font-bold text-sm transition">Past Completed</a>
+            <a href="{{ url_for('main.competitions', view='active') }}" class="text-center border rounded-xl py-2.5 px-4 font-bold text-sm transition {{ 'bg-green-500/20 text-green-300 border-green-500/40' if selected_view == 'active' else 'bg-theme-black-surface border-theme-black-border hover:border-green-500' }}">Current Active</a>
+            <a href="{{ url_for('main.competitions', view='past') }}" class="text-center border rounded-xl py-2.5 px-4 font-bold text-sm transition {{ 'bg-gray-500/20 text-gray-200 border-gray-500/40' if selected_view == 'past' else 'bg-theme-black-surface border-theme-black-border hover:border-gray-500' }}">Past Completed</a>
         </div>
     </div>
 
     {% if current_user.role in ['bank', 'lecturer', 'admin'] %}
     <!-- Create New -->
-    <div id="comp-create" class="scroll-mt-32 glass-panel p-6 rounded-2xl border-l-4 border-theme-yellow">
+    <div class="glass-panel p-6 rounded-2xl border-l-4 border-theme-yellow {{ 'block' if selected_view == 'create' else 'hidden' }}">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-bold">Create New Competition</h2>
@@ -42,7 +42,7 @@
     {% endif %}
 
     <!-- Active Competitions -->
-    <div id="comp-active" class="scroll-mt-32">
+    <div class="{{ 'block' if selected_view == 'active' else 'hidden' }}">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
@@ -101,7 +101,7 @@
     </div>
 
     <!-- Completed Competitions -->
-    <div id="comp-past" class="scroll-mt-32">
+    <div class="{{ 'block' if selected_view == 'past' else 'hidden' }}">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
             <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -139,15 +139,4 @@
     </div>
 
 </div>
-
-<style>
-/* Add bottom padding for full visibility */
-body {
-    padding-bottom: 3rem;
-}
-
-html {
-    scroll-behavior: smooth;
-}
-</style>
 {% endblock %}
