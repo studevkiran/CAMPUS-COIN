@@ -3,6 +3,8 @@ from flask_login import LoginManager, login_required, current_user
 from datetime import datetime
 import os
 import time
+import random
+import json
 from dotenv import load_dotenv
 
 # Load environment variables from .env file if it exists
@@ -10,7 +12,7 @@ load_dotenv()
 
 # Import models with error handling
 try:
-    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion
+    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion, AttendanceSubject, AttendanceEnrollment, StudentFaceProfile, AttendanceRecord, AttendanceRewardRequest
     from auth import auth as auth_blueprint
     from blockchain import Blockchain
     from network import NetworkSimulator
@@ -80,6 +82,12 @@ else:
 
 db.init_app(app)
 
+ATTENDANCE_REWARD_CONTRACT = {
+    "A90": {"min_percentage": 90, "coins": 80},
+    "B80": {"min_percentage": 80, "coins": 40},
+    "BELOW_80": {"min_percentage": 0, "coins": 0},
+}
+
 
 def ensure_schema_compatibility():
     """Add newly introduced columns to existing databases without manual migrations."""
@@ -120,6 +128,16 @@ def ensure_schema_compatibility():
             missing_tables.append('course_assignment')
         if 'course_completion' not in tables:
             missing_tables.append('course_completion')
+        if 'attendance_subject' not in tables:
+            missing_tables.append('attendance_subject')
+        if 'attendance_enrollment' not in tables:
+            missing_tables.append('attendance_enrollment')
+        if 'student_face_profile' not in tables:
+            missing_tables.append('student_face_profile')
+        if 'attendance_record' not in tables:
+            missing_tables.append('attendance_record')
+        if 'attendance_reward_request' not in tables:
+            missing_tables.append('attendance_reward_request')
             
         if missing_tables:
             print(f"Creating missing tables: {', '.join(missing_tables)}")
@@ -746,6 +764,288 @@ def featured_course():
     return render_template('student_courses.html', approved_courses=approved_courses, completed_course_ids=completed_course_ids)
 
 
+def _get_attendance_reward_for_percentage(percentage):
+    if percentage >= ATTENDANCE_REWARD_CONTRACT['A90']['min_percentage']:
+        return 'A90', ATTENDANCE_REWARD_CONTRACT['A90']['coins']
+    if percentage >= ATTENDANCE_REWARD_CONTRACT['B80']['min_percentage']:
+        return 'B80', ATTENDANCE_REWARD_CONTRACT['B80']['coins']
+    return 'BELOW_80', ATTENDANCE_REWARD_CONTRACT['BELOW_80']['coins']
+
+
+def _attendance_summary(enrollment_id):
+    rows = AttendanceRecord.query.filter_by(enrollment_id=enrollment_id).all()
+    total_classes = len(rows)
+    present_count = len([r for r in rows if r.present])
+    percentage = round((present_count / total_classes) * 100, 2) if total_classes > 0 else 0.0
+    tier, eligible_coins = _get_attendance_reward_for_percentage(percentage)
+    return {
+        'total_classes': total_classes,
+        'present_count': present_count,
+        'percentage': percentage,
+        'tier': tier,
+        'eligible_coins': eligible_coins,
+    }
+
+
+def _ensure_attendance_seed_data():
+    subjects = AttendanceSubject.query.all()
+    if not subjects:
+        default_subjects = [
+            ('Data Structures', 'CS201', 'B.Tech CSE'),
+            ('Database Systems', 'CS202', 'B.Tech CSE'),
+            ('Operating Systems', 'CS203', 'B.Tech CSE'),
+            ('Computer Networks', 'CS204', 'B.Tech CSE'),
+            ('Software Engineering', 'CS205', 'B.Tech CSE'),
+            ('Artificial Intelligence', 'CS206', 'B.Tech CSE'),
+        ]
+        for name, code, course_name in default_subjects:
+            db.session.add(AttendanceSubject(name=name, code=code, course_name=course_name))
+        db.session.commit()
+        subjects = AttendanceSubject.query.all()
+
+    lecturers = User.query.filter_by(role='lecturer', is_approved=True).all()
+    students = User.query.filter_by(role='student', is_approved=True).all()
+    if not lecturers or not students:
+        return
+
+    changed = False
+    for student in students:
+        existing = AttendanceEnrollment.query.filter_by(student_id=student.id).count()
+        if existing > 0:
+            continue
+
+        assign_count = min(3, len(subjects))
+        for subject in random.sample(subjects, assign_count):
+            lecturer = random.choice(lecturers)
+            enrollment = AttendanceEnrollment(
+                student_id=student.id,
+                lecturer_id=lecturer.id,
+                subject_id=subject.id
+            )
+            db.session.add(enrollment)
+            changed = True
+
+    if changed:
+        db.session.commit()
+
+
+@main.route('/attendance/student', methods=['GET', 'POST'])
+@login_required
+def attendance_student_dashboard():
+    if current_user.role != 'student':
+        flash('Only students can access attendance dashboard.', 'danger')
+        return redirect(url_for('main.index'))
+
+    _ensure_attendance_seed_data()
+
+    if request.method == 'POST' and request.form.get('action') == 'register_face':
+        descriptor_json = (request.form.get('descriptor_json') or '').strip()
+        sample_image = request.form.get('sample_image')
+
+        try:
+            parsed = json.loads(descriptor_json)
+            if not isinstance(parsed, list) or len(parsed) == 0:
+                raise ValueError('Invalid descriptor payload')
+        except Exception:
+            flash('Invalid face registration data. Please rescan and try again.', 'danger')
+            return redirect(url_for('main.attendance_student_dashboard'))
+
+        profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
+        if profile:
+            profile.descriptor_json = descriptor_json
+            profile.sample_image = sample_image
+        else:
+            profile = StudentFaceProfile(
+                student_id=current_user.id,
+                descriptor_json=descriptor_json,
+                sample_image=sample_image,
+            )
+            db.session.add(profile)
+
+        db.session.commit()
+        flash('Face registered successfully for attendance.', 'success')
+        return redirect(url_for('main.attendance_student_dashboard'))
+
+    enrollments = AttendanceEnrollment.query.filter_by(student_id=current_user.id).all()
+    stats = {en.id: _attendance_summary(en.id) for en in enrollments}
+    face_profile = StudentFaceProfile.query.filter_by(student_id=current_user.id).first()
+
+    return render_template(
+        'attendance_student.html',
+        enrollments=enrollments,
+        stats=stats,
+        face_profile=face_profile,
+        attendance_contract=ATTENDANCE_REWARD_CONTRACT,
+    )
+
+
+@main.route('/attendance/lecturer', methods=['GET', 'POST'])
+@login_required
+def attendance_lecturer_dashboard():
+    if current_user.role not in ['lecturer', 'admin']:
+        flash('Only lecturers can manage attendance.', 'danger')
+        return redirect(url_for('main.index'))
+
+    _ensure_attendance_seed_data()
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'mark_attendance':
+            enrollment_id = request.form.get('enrollment_id', type=int)
+            attendance_date_str = request.form.get('attendance_date')
+            present = request.form.get('present') == '1'
+
+            enrollment = AttendanceEnrollment.query.get(enrollment_id)
+            if not enrollment or enrollment.lecturer_id != current_user.id:
+                flash('Invalid enrollment selection.', 'danger')
+                return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+            try:
+                attendance_date = dt.strptime(attendance_date_str, '%Y-%m-%d').date()
+            except Exception:
+                flash('Invalid attendance date.', 'danger')
+                return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+            row = AttendanceRecord.query.filter_by(
+                enrollment_id=enrollment.id,
+                attendance_date=attendance_date
+            ).first()
+            if row:
+                row.present = present
+                row.marked_by = current_user.id
+            else:
+                row = AttendanceRecord(
+                    enrollment_id=enrollment.id,
+                    attendance_date=attendance_date,
+                    present=present,
+                    marked_by=current_user.id,
+                )
+                db.session.add(row)
+
+            db.session.commit()
+            flash('Attendance updated successfully.', 'success')
+            return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+        if action == 'request_attendance_reward':
+            enrollment_id = request.form.get('enrollment_id', type=int)
+            notes = (request.form.get('notes') or '').strip()
+            enrollment = AttendanceEnrollment.query.get(enrollment_id)
+
+            if not enrollment or enrollment.lecturer_id != current_user.id:
+                flash('Invalid enrollment selection.', 'danger')
+                return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+            summary = _attendance_summary(enrollment.id)
+            if summary['eligible_coins'] <= 0:
+                flash('Student attendance is below 80%. No reward can be requested.', 'warning')
+                return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+            pending = AttendanceRewardRequest.query.filter_by(
+                enrollment_id=enrollment.id,
+                status='PENDING'
+            ).first()
+            if pending:
+                flash('A reward request is already pending for this student/subject.', 'warning')
+                return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+            req = AttendanceRewardRequest(
+                enrollment_id=enrollment.id,
+                lecturer_id=current_user.id,
+                student_id=enrollment.student_id,
+                attendance_percentage=summary['percentage'],
+                tier=summary['tier'],
+                requested_coins=summary['eligible_coins'],
+                notes=notes,
+                status='PENDING',
+            )
+            db.session.add(req)
+            db.session.commit()
+            flash(f'Attendance reward request submitted for {summary["eligible_coins"]} MET.', 'success')
+            return redirect(url_for('main.attendance_lecturer_dashboard'))
+
+    enrollments = AttendanceEnrollment.query.filter_by(lecturer_id=current_user.id).all()
+    stats = {en.id: _attendance_summary(en.id) for en in enrollments}
+    student_ids = [en.student_id for en in enrollments]
+    face_profiles = StudentFaceProfile.query.filter(StudentFaceProfile.student_id.in_(student_ids)).all() if student_ids else []
+    face_map = {fp.student_id: fp for fp in face_profiles}
+
+    latest_requests = {}
+    for en in enrollments:
+        req = AttendanceRewardRequest.query.filter_by(enrollment_id=en.id).order_by(AttendanceRewardRequest.created_at.desc()).first()
+        if req:
+            latest_requests[en.id] = req
+
+    return render_template(
+        'attendance_lecturer.html',
+        enrollments=enrollments,
+        stats=stats,
+        face_map=face_map,
+        latest_requests=latest_requests,
+        attendance_contract=ATTENDANCE_REWARD_CONTRACT,
+        today=dt.utcnow().strftime('%Y-%m-%d')
+    )
+
+
+@main.route('/bank/approve-attendance-reward/<int:request_id>', methods=['POST'])
+@login_required
+def approve_attendance_reward(request_id):
+    if current_user.role != 'bank':
+        flash('Only bank can approve attendance rewards.', 'danger')
+        return redirect(url_for('main.index'))
+
+    req = AttendanceRewardRequest.query.get_or_404(request_id)
+    action = request.form.get('action')
+    notes = request.form.get('notes', '')
+
+    if req.status != 'PENDING':
+        flash('This attendance reward request is already processed.', 'warning')
+        return redirect(url_for('main.bank_dashboard', tab='approvals'))
+
+    if action == 'approve':
+        coins = max(req.requested_coins or 0, 0)
+        if current_user.coins < coins:
+            flash('Insufficient Blockchain Centre reserve for this payout.', 'danger')
+            return redirect(url_for('main.bank_dashboard', tab='approvals'))
+
+        student = User.query.get(req.student_id)
+        if not student:
+            flash('Student account not found.', 'danger')
+            return redirect(url_for('main.bank_dashboard', tab='approvals'))
+
+        current_user.coins -= coins
+        student.coins += coins
+
+        req.status = 'APPROVED'
+        req.approved_by = current_user.id
+        req.approved_at = dt.utcnow()
+        req.approval_notes = notes
+
+        tx_data = {
+            "from": "Blockchain Centre",
+            "to": student.username,
+            "amount": coins,
+            "type": "ATTENDANCE_REWARD",
+            "activity": f"Attendance tier {req.tier} ({req.attendance_percentage}%)",
+            "timestamp": time.time()
+        }
+        get_blockchain().create_transaction(tx_data)
+        get_blockchain().mine_pending_transactions(mining_reward_address="Blockchain Centre")
+
+        db.session.commit()
+        flash(f'Attendance reward approved. {coins} MET transferred to {student.username}.', 'success')
+
+    elif action == 'reject':
+        req.status = 'REJECTED'
+        req.approved_by = current_user.id
+        req.approved_at = dt.utcnow()
+        req.approval_notes = notes
+        db.session.commit()
+        flash('Attendance reward request rejected.', 'info')
+
+    return redirect(url_for('main.bank_dashboard', tab='approvals'))
+
+
 def serialize_chain(chain):
     """Convert a list of Block objects to JSON-serialisable dicts."""
     if not chain:
@@ -774,7 +1074,7 @@ def bank_dashboard():
         flash('Access Restricted: Blockchain Centre Only.', 'danger')
         return redirect(url_for('main.index'))
 
-    from models import CoinRequest, Competition, CourseAssignment
+    from models import CoinRequest, Competition, CourseAssignment, AttendanceRewardRequest
     
     pending_settlements = []
     pending_users = []
@@ -782,6 +1082,7 @@ def bank_dashboard():
     pending_coin_requests = []
     pending_competitions = []
     pending_courses = []
+    pending_attendance_rewards = []
     managed_accounts = []
     smart_contract = {}
     
@@ -828,6 +1129,7 @@ def bank_dashboard():
         pending_coin_requests = CoinRequest.query.filter_by(status='PENDING').order_by(CoinRequest.requested_at.desc()).all()
         pending_competitions = Competition.query.filter_by(approval_status='PENDING').order_by(Competition.created_at.desc()).all()
         pending_courses = CourseAssignment.query.filter_by(approval_status='PENDING').order_by(CourseAssignment.created_at.desc()).all()
+        pending_attendance_rewards = AttendanceRewardRequest.query.filter_by(status='PENDING').order_by(AttendanceRewardRequest.created_at.desc()).all()
         
         # Fetch Pending Settlement Requests from Merchants
         print("Fetching pending settlements...")
@@ -865,7 +1167,10 @@ def bank_dashboard():
             'lecturers': lecturer_count,
             'merchants': merchant_count,
             'blockchain_height': len(blockchain.chain),
-            'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2)
+            'reserve_percentage': round((bank_reserve / total_supply * 100) if total_supply > 0 else 100, 2),
+            'attendance_tier_90': ATTENDANCE_REWARD_CONTRACT['A90']['coins'],
+            'attendance_tier_80': ATTENDANCE_REWARD_CONTRACT['B80']['coins'],
+            'attendance_tier_below': ATTENDANCE_REWARD_CONTRACT['BELOW_80']['coins'],
         }
         
         # Force refresh current_user from database to get updated coin balance
@@ -881,6 +1186,7 @@ def bank_dashboard():
             pending_coin_requests=pending_coin_requests,
             pending_competitions=pending_competitions,
             pending_courses=pending_courses,
+            pending_attendance_rewards=pending_attendance_rewards,
             pending_settlements=pending_settlements,
             managed_accounts=managed_accounts,
             smart_contract=smart_contract

@@ -17,6 +17,17 @@
     </div>
 </div>
 
+<div class="mb-8 flex flex-wrap gap-3">
+    <a href="{{ url_for('main.attendance_lecturer_dashboard') }}"
+       class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-2.5 px-5 rounded-xl transition">
+        Attendance Management
+    </a>
+    <a href="{{ url_for('main.featured_course') }}"
+       class="bg-theme-black-surface border border-theme-black-border hover:border-theme-yellow text-white font-bold py-2.5 px-5 rounded-xl transition">
+        Course Center
+    </a>
+</div>
+
 <!-- The MET Token Card -->
 <div class="relative w-full max-w-md mx-auto md:mx-0 aspect-[1.586/1] mb-12 group perspective">
     <div class="absolute inset-0 bg-gradient-to-br from-theme-black-surface to-black rounded-3xl p-8 border border-theme-black-border shadow-2xl flex flex-col justify-between overflow-hidden transform transition duration-500 group-hover:scale-[1.02] neon-border-yellow">

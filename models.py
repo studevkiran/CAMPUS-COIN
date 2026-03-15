@@ -177,6 +177,79 @@ class CourseCompletion(db.Model):
     course = db.relationship('CourseAssignment', backref='completions')
     student = db.relationship('User', backref='course_completions')
 
+class AttendanceSubject(db.Model):
+    """Subjects used for attendance tracking."""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    code = db.Column(db.String(30), nullable=False, unique=True)
+    course_name = db.Column(db.String(100), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class AttendanceEnrollment(db.Model):
+    """Random/managed mapping of student + lecturer + subject."""
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    lecturer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    subject_id = db.Column(db.Integer, db.ForeignKey('attendance_subject.id'), nullable=False)
+    assigned_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('student_id', 'subject_id', name='uq_attendance_student_subject'),
+    )
+
+    student = db.relationship('User', foreign_keys=[student_id], backref='attendance_subjects')
+    lecturer = db.relationship('User', foreign_keys=[lecturer_id], backref='attendance_batches')
+    subject = db.relationship('AttendanceSubject', backref='enrollments')
+
+class StudentFaceProfile(db.Model):
+    """Stores student face descriptor registered from face-api.js."""
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
+    descriptor_json = db.Column(db.Text, nullable=False)
+    sample_image = db.Column(db.Text, nullable=True)
+    registered_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    student = db.relationship('User', backref=db.backref('face_profile', uselist=False))
+
+class AttendanceRecord(db.Model):
+    """Day-wise attendance mark by lecturer for an enrollment."""
+    id = db.Column(db.Integer, primary_key=True)
+    enrollment_id = db.Column(db.Integer, db.ForeignKey('attendance_enrollment.id'), nullable=False)
+    attendance_date = db.Column(db.Date, nullable=False)
+    present = db.Column(db.Boolean, default=False)
+    marked_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    marked_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('enrollment_id', 'attendance_date', name='uq_attendance_enrollment_date'),
+    )
+
+    enrollment = db.relationship('AttendanceEnrollment', backref='records')
+    marker = db.relationship('User', backref='attendance_markings')
+
+class AttendanceRewardRequest(db.Model):
+    """Lecturer request for attendance-based coin allocation."""
+    id = db.Column(db.Integer, primary_key=True)
+    enrollment_id = db.Column(db.Integer, db.ForeignKey('attendance_enrollment.id'), nullable=False)
+    lecturer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    attendance_percentage = db.Column(db.Float, nullable=False)
+    tier = db.Column(db.String(20), nullable=False)  # A90, B80, BELOW_80
+    requested_coins = db.Column(db.Integer, nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+
+    status = db.Column(db.String(20), default='PENDING')  # PENDING, APPROVED, REJECTED
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    approved_at = db.Column(db.DateTime, nullable=True)
+    approval_notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    enrollment = db.relationship('AttendanceEnrollment', backref='reward_requests')
+    lecturer = db.relationship('User', foreign_keys=[lecturer_id], backref='attendance_reward_requests')
+    student = db.relationship('User', foreign_keys=[student_id], backref='attendance_rewards_received')
+    approver = db.relationship('User', foreign_keys=[approved_by], backref='attendance_rewards_approved')
+
 class NFT(db.Model):
     """Store NFT certificates for achievements"""
     id = db.Column(db.Integer, primary_key=True)
