@@ -1135,6 +1135,15 @@ def academics_course_detail(course_id):
                 flash('Assignment task not found.', 'danger')
                 return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
+            task_embed_url = _youtube_embed_url(task.video_url)
+            watched_flag = (request.form.get('video_completed') or '').strip()
+            if not task_embed_url:
+                flash('This task must have a valid YouTube video before claiming reward.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+            if watched_flag != '1':
+                flash('Watch the full YouTube video to unlock claim.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
             existing_completion = CourseTaskCompletion.query.filter_by(task_id=task.id, student_id=current_user.id).first()
             if existing_completion:
                 flash('This assignment task is already completed.', 'warning')

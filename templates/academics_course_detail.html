@@ -176,7 +176,7 @@
 
                 {% if task_embed_url %}
                 <div class="aspect-video rounded-xl overflow-hidden border border-theme-black-border mt-3">
-                    <iframe class="w-full h-full" src="{{ task_embed_url }}?rel=0&modestbranding=1" title="{{ task.title }} video" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                    <iframe id="ytFrame-{{ task.id }}" data-task-id="{{ task.id }}" class="w-full h-full task-youtube-frame" src="{{ task_embed_url }}?enablejsapi=1&rel=0&modestbranding=1" title="{{ task.title }} video" allow="autoplay; encrypted-media" allowfullscreen></iframe>
                 </div>
                 {% elif task.video_url %}
                 <p class="text-xs text-yellow-300 mt-2">Video link format is invalid for inline playback. Ask faculty to update with a valid YouTube URL.</p>
@@ -188,10 +188,14 @@
                     <form method="POST">
                         <input type="hidden" name="action" value="complete_assignment_task">
                         <input type="hidden" name="task_id" value="{{ task.id }}">
-                        <button type="submit" class="bg-theme-yellow text-black font-bold px-4 py-2 rounded-xl hover:bg-theme-yellow-light">Complete Task</button>
+                        <input type="hidden" name="video_completed" id="videoCompleted-{{ task.id }}" value="0">
+                        <button type="submit" id="completeTaskBtn-{{ task.id }}" class="bg-theme-yellow text-black font-bold px-4 py-2 rounded-xl {% if task_embed_url %}opacity-50 cursor-not-allowed{% endif %} hover:bg-theme-yellow-light" {% if task_embed_url %}disabled{% endif %}>Complete Task</button>
                     </form>
                     {% endif %}
                 </div>
+                {% if task_embed_url %}
+                <p class="text-xs text-gray-500 mt-2">Watch the full YouTube video to unlock claim. Skip/seek is blocked.</p>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
@@ -370,6 +374,71 @@ if (attendanceForm) {
 updateScanSelectionUi();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endif %}
+
+{% if not is_lecturer_owner %}
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const taskPlayers = {};
+const taskState = {};
+
+function getTaskState(taskId) {
+    if (!taskState[taskId]) {
+        taskState[taskId] = { maxAllowed: 0, guardTimer: null };
+    }
+    return taskState[taskId];
+}
+
+function clearTaskGuard(taskId) {
+    const state = getTaskState(taskId);
+    if (state.guardTimer) {
+        clearInterval(state.guardTimer);
+        state.guardTimer = null;
+    }
+}
+
+function onYouTubeIframeAPIReady() {
+    document.querySelectorAll('.task-youtube-frame').forEach(function(iframe) {
+        const taskId = iframe.getAttribute('data-task-id');
+        if (!taskId) return;
+
+        taskPlayers[taskId] = new YT.Player(iframe.id, {
+            events: {
+                onStateChange: function(event) {
+                    const player = taskPlayers[taskId];
+                    const state = getTaskState(taskId);
+
+                    if (event.data === YT.PlayerState.PLAYING && !state.guardTimer) {
+                        state.guardTimer = setInterval(function() {
+                            if (!player || typeof player.getCurrentTime !== 'function') return;
+                            const current = player.getCurrentTime();
+                            if (current > state.maxAllowed + 1.5) {
+                                player.seekTo(state.maxAllowed, true);
+                            } else {
+                                state.maxAllowed = Math.max(state.maxAllowed, current);
+                            }
+                        }, 500);
+                    }
+
+                    if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                        clearTaskGuard(taskId);
+                    }
+
+                    if (event.data === YT.PlayerState.ENDED) {
+                        const hidden = document.getElementById('videoCompleted-' + taskId);
+                        const btn = document.getElementById('completeTaskBtn-' + taskId);
+                        if (hidden) hidden.value = '1';
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }
+                    }
+                }
+            }
+        });
+    });
+}
+</script>
 {% endif %}
 
 {% endblock %}
