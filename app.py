@@ -96,6 +96,10 @@ SEMESTER_NUMBERS = [1, 2, 3, 4, 5, 6]
 PROGRAM_STREAMS = ['BCA', 'B.COM', 'BBA']
 
 
+def _is_faculty_role(role):
+    return role in ['lecturer', 'faculty']
+
+
 def ensure_schema_compatibility():
     """Add newly introduced columns to existing databases without manual migrations."""
     inspector = inspect(db.engine)
@@ -479,7 +483,7 @@ def check_users():
 def student_dashboard():
     # Redirect based on role if not student
     if current_user.role == 'bank': return redirect(url_for('main.bank_dashboard'))
-    if current_user.role == 'lecturer': return redirect(url_for('main.lecturer_dashboard'))
+    if _is_faculty_role(current_user.role): return redirect(url_for('main.lecturer_dashboard'))
     if current_user.role == 'merchant': return redirect(url_for('main.merchant_dashboard'))
     if current_user.role == 'admin': return redirect(url_for('main.admin_dashboard'))
 
@@ -832,11 +836,11 @@ def academics_semester(semester):
         flash('Invalid semester selected.', 'danger')
         return redirect(url_for('main.academics_hub'))
 
-    if current_user.role not in ['student', 'lecturer', 'admin']:
+    if current_user.role not in ['student', 'lecturer', 'faculty', 'admin']:
         flash('Only students and lecturers can access academics.', 'danger')
         return redirect(url_for('main.index'))
 
-    if request.method == 'POST' and current_user.role in ['lecturer', 'admin']:
+    if request.method == 'POST' and (_is_faculty_role(current_user.role) or current_user.role == 'admin'):
         action = request.form.get('action')
         if action == 'create_course':
             title = (request.form.get('title') or '').strip()
@@ -854,7 +858,7 @@ def academics_semester(semester):
                 flash('Select a valid program stream (BCA/B.COM/BBA).', 'danger')
                 return redirect(url_for('main.academics_semester', semester=semester))
 
-            if current_user.role == 'lecturer':
+            if _is_faculty_role(current_user.role):
                 if selected_stream and selected_stream != lecturer_stream:
                     if lecturer_stream:
                         flash('Lecturers can create subjects only for their assigned program.', 'danger')
@@ -885,9 +889,9 @@ def academics_semester(semester):
             flash('Subject created successfully.', 'success')
             return redirect(url_for('main.academics_semester', semester=semester))
 
-    if current_user.role in ['lecturer', 'admin']:
+    if _is_faculty_role(current_user.role) or current_user.role == 'admin':
         courses_query = CourseAssignment.query.filter_by(created_by=current_user.id, semester=semester)
-        if current_user.role == 'lecturer':
+        if _is_faculty_role(current_user.role):
             lecturer_stream = _profile_program_stream(current_user.profile)
             if lecturer_stream:
                 courses_query = courses_query.filter(
@@ -917,7 +921,7 @@ def academics_semester(semester):
 def academics_course_detail(course_id):
     course = CourseAssignment.query.get_or_404(course_id)
 
-    is_lecturer_owner = current_user.role in ['lecturer', 'admin'] and course.created_by == current_user.id
+    is_lecturer_owner = (_is_faculty_role(current_user.role) or current_user.role == 'admin') and course.created_by == current_user.id
     is_student = current_user.role == 'student'
 
     if not is_lecturer_owner and not is_student:
@@ -942,7 +946,7 @@ def academics_course_detail(course_id):
             flash('This subject belongs to a different semester.', 'danger')
             return redirect(url_for('main.academics_hub'))
 
-    if is_lecturer_owner and current_user.role == 'lecturer':
+    if is_lecturer_owner and _is_faculty_role(current_user.role):
         lecturer_stream = _profile_program_stream(current_user.profile)
         if course.program_stream and lecturer_stream and course.program_stream != lecturer_stream:
             flash('You can only manage subjects in your assigned program.', 'danger')
