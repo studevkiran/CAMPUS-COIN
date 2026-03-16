@@ -1194,6 +1194,11 @@ def academics_course_detail(course_id):
     completion_map = {row.student_id: row for row in completion_rows}
 
     course_tasks = CourseTask.query.filter_by(course_id=course.id, is_active=True).order_by(CourseTask.created_at.desc()).all()
+    task_embed_map = {
+        task.id: _youtube_embed_url(task.video_url)
+        for task in course_tasks
+        if task.video_url
+    }
     task_completion_map = {}
     if is_student and course_tasks:
         student_task_completions = CourseTaskCompletion.query.filter(
@@ -1242,6 +1247,7 @@ def academics_course_detail(course_id):
         student_name_map=student_name_map,
         completion_map=completion_map,
         course_tasks=course_tasks,
+        task_embed_map=task_embed_map,
         task_completion_map=task_completion_map,
         face_profile_map=face_profile_map,
         face_descriptor_map=face_descriptor_map,

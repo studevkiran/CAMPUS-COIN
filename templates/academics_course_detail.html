@@ -162,6 +162,7 @@
         <div class="space-y-4">
             {% for task in course_tasks %}
             {% set task_done = task_completion_map.get(task.id) %}
+            {% set task_embed_url = task_embed_map.get(task.id) %}
             <div class="rounded-2xl border border-theme-black-border p-4 bg-theme-black-surface/40">
                 <div class="flex items-start justify-between gap-3">
                     <div>
@@ -173,8 +174,12 @@
                     <span class="text-xs px-2 py-1 rounded-full {{ 'bg-green-500/20 text-green-400' if task_done else 'bg-yellow-500/20 text-yellow-300' }}">{{ 'Completed' if task_done else 'Pending' }}</span>
                 </div>
 
-                {% if task.video_url %}
-                <a href="{{ task.video_url }}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs text-theme-yellow hover:text-theme-yellow-light mt-2">Open task video</a>
+                {% if task_embed_url %}
+                <div class="aspect-video rounded-xl overflow-hidden border border-theme-black-border mt-3">
+                    <iframe class="w-full h-full" src="{{ task_embed_url }}?rel=0&modestbranding=1" title="{{ task.title }} video" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                </div>
+                {% elif task.video_url %}
+                <p class="text-xs text-yellow-300 mt-2">Video link format is invalid for inline playback. Ask faculty to update with a valid YouTube URL.</p>
                 {% endif %}
 
                 <div class="mt-3 flex items-center justify-between gap-3">
