@@ -93,6 +93,7 @@
                     <div class="flex gap-2 mt-3">
                         <button type="button" id="startLecturerCameraBtn" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Start Camera</button>
                         <button type="button" id="scanClassroomFacesBtn" class="bg-green-500 hover:bg-green-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Scan Classroom</button>
+                        <button type="button" id="clearScannedStudentsBtn" class="bg-gray-700 hover:bg-gray-600 text-white font-bold px-3 py-2 rounded-lg text-xs">Clear Added</button>
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -158,6 +159,34 @@
 const faceDescriptorMap = JSON.parse(document.getElementById('faceDescriptorMapData').textContent || '{}');
 const studentNameMap = JSON.parse(document.getElementById('studentNameMapData').textContent || '{}');
 let lecturerScanModelsReady = false;
+const accumulatedMatchedIds = new Set();
+
+function updateScanSelectionUi() {
+    const hidden = document.getElementById('matched_student_ids_csv');
+    const matchedCount = document.getElementById('scanMatchedCount');
+    const matchedNames = document.getElementById('scanMatchedNames');
+    const idArray = Array.from(accumulatedMatchedIds);
+
+    if (hidden) hidden.value = idArray.join(',');
+    if (matchedCount) matchedCount.textContent = String(idArray.length);
+    if (matchedNames) {
+        matchedNames.textContent = idArray.map(function(id) {
+            return studentNameMap[String(id)] || ('ID ' + id);
+        }).join(', ');
+    }
+
+    document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
+        cb.checked = accumulatedMatchedIds.has(parseInt(cb.value, 10));
+    });
+}
+
+function syncAccumulatedFromCheckboxes() {
+    accumulatedMatchedIds.clear();
+    document.querySelectorAll('input[name="present_student_ids"]:checked').forEach(function(cb) {
+        accumulatedMatchedIds.add(parseInt(cb.value, 10));
+    });
+    updateScanSelectionUi();
+}
 
 async function loadLecturerFaceModels() {
     if (lecturerScanModelsReady || typeof faceapi === 'undefined') return;
@@ -207,46 +236,32 @@ async function scanClassroomFaces() {
         .withFaceDescriptors();
 
     const matchedIds = new Set();
-    const threshold = 0.47;
-    const minMargin = 0.06;
+    const threshold = 0.52;
 
     detections.forEach(function(det) {
         const desc = Array.from(det.descriptor || []);
         let bestStudent = null;
         let bestDistance = Number.POSITIVE_INFINITY;
-        let secondBestDistance = Number.POSITIVE_INFINITY;
 
         Object.keys(faceDescriptorMap).forEach(function(studentId) {
             const ref = faceDescriptorMap[studentId];
             if (!Array.isArray(ref) || !ref.length) return;
             const dist = faceDistance(desc, ref);
             if (dist < bestDistance) {
-                secondBestDistance = bestDistance;
                 bestDistance = dist;
                 bestStudent = studentId;
-            } else if (dist < secondBestDistance) {
-                secondBestDistance = dist;
             }
         });
 
-        const margin = secondBestDistance - bestDistance;
-        if (bestStudent && bestDistance <= threshold && margin >= minMargin) {
+        if (bestStudent && bestDistance <= threshold) {
             matchedIds.add(parseInt(bestStudent, 10));
         }
     });
 
-    const hidden = document.getElementById('matched_student_ids_csv');
-    const matchedCount = document.getElementById('scanMatchedCount');
-    const matchedNames = document.getElementById('scanMatchedNames');
-    const idArray = Array.from(matchedIds);
-    hidden.value = idArray.join(',');
-    matchedCount.textContent = String(idArray.length);
-    matchedNames.textContent = idArray.map(function(id) { return studentNameMap[String(id)] || ('ID ' + id); }).join(', ');
-
-    // Reflect matched students in checkboxes for visibility.
-    document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
-        cb.checked = matchedIds.has(parseInt(cb.value, 10));
+    matchedIds.forEach(function(id) {
+        accumulatedMatchedIds.add(id);
     });
+    updateScanSelectionUi();
 }
 
 function switchSubjectPane(name) {
@@ -282,6 +297,27 @@ const scanClassroomFacesBtn = document.getElementById('scanClassroomFacesBtn');
 if (scanClassroomFacesBtn) {
     scanClassroomFacesBtn.addEventListener('click', scanClassroomFaces);
 }
+
+const clearScannedStudentsBtn = document.getElementById('clearScannedStudentsBtn');
+if (clearScannedStudentsBtn) {
+    clearScannedStudentsBtn.addEventListener('click', function() {
+        accumulatedMatchedIds.clear();
+        updateScanSelectionUi();
+    });
+}
+
+document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
+    cb.addEventListener('change', syncAccumulatedFromCheckboxes);
+});
+
+const attendanceForm = document.querySelector('#pane-attendance form');
+if (attendanceForm) {
+    attendanceForm.addEventListener('submit', function() {
+        syncAccumulatedFromCheckboxes();
+    });
+}
+
+updateScanSelectionUi();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 {% endif %}
