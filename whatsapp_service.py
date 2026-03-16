@@ -44,7 +44,8 @@ class WhatsAppService:
         # Provider-specific config
         if self.provider == 'infobip':
             self.infobip_api_key = os.environ.get('INFOBIP_API_KEY')
-            self.infobip_base_url = os.environ.get('INFOBIP_BASE_URL', 'api.infobip.com')
+            base_url = (os.environ.get('INFOBIP_BASE_URL', 'api.infobip.com') or '').strip()
+            self.infobip_base_url = base_url.replace('https://', '').replace('http://', '').rstrip('/')
             self.infobip_whatsapp_number = os.environ.get('INFOBIP_WHATSAPP_NUMBER')
             self.infobip_template = os.environ.get('INFOBIP_TEMPLATE_NAME', 'campuscoin_notification')
         elif self.provider == 'gupshup':
@@ -73,10 +74,25 @@ class WhatsAppService:
         phone = str(mobile).strip()
         # Remove all non-digit characters
         phone = ''.join(filter(str.isdigit, phone))
+
+        # Remove leading zero prefixes (e.g., 098xxxx)
+        phone = phone.lstrip('0')
+
+        # If a full international-style number already exists, keep last 12 digits for India format
+        if len(phone) > 12:
+            phone = phone[-12:]
+
+        # Convert local 10-digit India number to 91-prefixed format
+        if len(phone) == 10:
+            phone = '91' + phone
         
         # Add country code if missing
         if not phone.startswith('91'):
             phone = '91' + phone
+
+        # Keep only standard India E.164-like length without plus (12 digits)
+        if len(phone) > 12:
+            phone = phone[-12:]
         
         return phone
     
@@ -105,9 +121,60 @@ class WhatsAppService:
         self.rate_limiter.wait()
         
         if self.provider == 'infobip':
-            return self._send_template_infobip(phone, user_data, message_type)
-        else:
-            return {'success': False, 'error': 'Template not supported for this provider'}
+            primary = self._send_template_infobip(phone, user_data, message_type)
+            if primary.get('success'):
+                return primary
+
+            # Fallback to text API when template fails (e.g., unapproved template / payload mismatch)
+            fallback_text = self._build_fallback_text(user_data, message_type)
+            logger.warning(f"⚠️ Template send failed, trying Infobip text fallback for {message_type}")
+            return self._send_via_infobip_text(phone, fallback_text, message_type)
+
+        if self.provider == 'gupshup':
+            # Gupshup path uses plain text reliably across transaction/approval events.
+            fallback_text = self._build_fallback_text(user_data, message_type)
+            return self._send_via_gupshup(phone, user_data.get('name', 'User'), fallback_text, message_type)
+
+        return {'success': False, 'error': f'Unsupported WhatsApp provider: {self.provider}'}
+
+    def _build_fallback_text(self, user_data, message_type):
+        """Build plain-text message fallback for providers/template failures."""
+        if message_type == 'approval':
+            return (
+                f"CampusCoin Account Approved\n"
+                f"Name: {user_data.get('name', 'User')}\n"
+                f"Username: {user_data.get('username', 'N/A')}\n"
+                f"Role: {user_data.get('role', 'User')}\n"
+                f"Login: {self.base_url}/login"
+            )
+
+        if message_type == 'payment':
+            return (
+                f"CampusCoin Transaction Alert\n"
+                f"Hi {user_data.get('name', 'User')}, you sent {user_data.get('amount', 0)} MET\n"
+                f"To: {user_data.get('from_user', 'N/A')}\n"
+                f"Txn: {user_data.get('transaction_id', 'N/A')}\n"
+                f"Balance: {user_data.get('new_balance', 0)} MET"
+            )
+
+        if message_type == 'merchant_payment':
+            return (
+                f"CampusCoin Merchant Payment\n"
+                f"Hi {user_data.get('merchant_name', 'Merchant')}, you received {user_data.get('amount', 0)} MET\n"
+                f"From: {user_data.get('customer_name', 'N/A')}\n"
+                f"Txn: {user_data.get('transaction_id', 'N/A')}\n"
+                f"Balance: {user_data.get('new_balance', 0)} MET"
+            )
+
+        if message_type == 'reward':
+            return (
+                f"CampusCoin Reward Approved\n"
+                f"Hi {user_data.get('name', 'User')}, reward credited: {user_data.get('amount', 0)} MET\n"
+                f"Reason: {user_data.get('reason', 'N/A')}\n"
+                f"Balance: {user_data.get('new_balance', 0)} MET"
+            )
+
+        return f"CampusCoin notification: {message_type}"
     
     def send_payment_confirmation(self, transaction_data):
         """Send WhatsApp when student receives MET tokens"""
@@ -234,6 +301,54 @@ class WhatsAppService:
                 # Exponential backoff: 2s, 4s, 8s
                 time.sleep(2 ** attempt)
         
+        return {'success': False, 'error': 'Max retries exceeded'}
+
+    def _send_via_infobip_text(self, phone, message, message_type):
+        """Send via Infobip text endpoint with retry logic."""
+        url = f"https://{self.infobip_base_url}/whatsapp/1/message/text"
+
+        headers = {
+            'Authorization': f'App {self.infobip_api_key}',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+
+        payload = {
+            'from': self.infobip_whatsapp_number,
+            'to': phone,
+            'messageId': f'campuscoin-{message_type}-{int(time.time())}',
+            'content': {
+                'text': message
+            }
+        }
+
+        max_retries = 3
+        for attempt in range(1, max_retries + 1):
+            try:
+                response = requests.post(url, json=payload, headers=headers, timeout=10)
+                result = response.json()
+
+                if response.status_code == 429:
+                    time.sleep(5)
+                    continue
+
+                if not response.ok:
+                    error_msg = result.get('requestError', {}).get('serviceException', {}).get('text', 'Unknown error')
+                    raise Exception(f"Infobip text API error: {error_msg}")
+
+                return {
+                    'success': True,
+                    'provider': 'infobip',
+                    'to': phone,
+                    'message_type': message_type,
+                    'response': result
+                }
+            except Exception as e:
+                logger.error(f"❌ Infobip text attempt {attempt} failed: {str(e)}")
+                if attempt == max_retries:
+                    return {'success': False, 'error': str(e)}
+                time.sleep(2 ** attempt)
+
         return {'success': False, 'error': 'Max retries exceeded'}
     
     def _send_template_infobip(self, phone, user_data, message_type):
