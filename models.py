@@ -182,6 +182,38 @@ class CourseCompletion(db.Model):
     student = db.relationship('User', backref='course_completions')
 
 
+class CourseTask(db.Model):
+    """Multiple assignment tasks under a course."""
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_assignment.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    instructions = db.Column(db.Text, nullable=True)
+    video_url = db.Column(db.String(500), nullable=True)
+    reward_coins = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    course = db.relationship('CourseAssignment', backref='tasks')
+    creator = db.relationship('User', foreign_keys=[created_by], backref='course_tasks_created')
+
+
+class CourseTaskCompletion(db.Model):
+    """Tracks which students completed which course task."""
+    id = db.Column(db.Integer, primary_key=True)
+    task_id = db.Column(db.Integer, db.ForeignKey('course_task.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    completed_at = db.Column(db.DateTime, default=datetime.utcnow)
+    awarded_coins = db.Column(db.Integer, default=0)
+
+    __table_args__ = (
+        UniqueConstraint('task_id', 'student_id', name='uq_course_task_completion_student'),
+    )
+
+    task = db.relationship('CourseTask', backref='completions')
+    student = db.relationship('User', backref='course_task_completions')
+
+
 class CourseStudentAssignment(db.Model):
     """Manual mapping of students assigned to a semester course."""
     id = db.Column(db.Integer, primary_key=True)

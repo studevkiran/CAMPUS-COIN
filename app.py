@@ -15,7 +15,7 @@ load_dotenv()
 
 # Import models with error handling
 try:
-    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion, CourseStudentAssignment, CourseAttendance, AttendanceSubject, AttendanceEnrollment, StudentFaceProfile, AttendanceRecord, AttendanceRewardRequest
+    from models import db, User, AuditLog, TransactionRequest, UserProfile, BlockchainTransaction, Competition, NFT, RewardRequest, CourseAssignment, CourseCompletion, CourseTask, CourseTaskCompletion, CourseStudentAssignment, CourseAttendance, AttendanceSubject, AttendanceEnrollment, StudentFaceProfile, AttendanceRecord, AttendanceRewardRequest
     from auth import auth as auth_blueprint
     from blockchain import Blockchain
     from network import NetworkSimulator
@@ -973,6 +973,37 @@ def academics_course_detail(course_id):
             flash('Assignment settings updated.', 'success')
             return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
+        if action == 'add_assignment_task' and is_lecturer_owner:
+            task_title = (request.form.get('task_title') or '').strip()
+            task_instructions = (request.form.get('task_instructions') or '').strip()
+            task_video_url = (request.form.get('task_video_url') or '').strip() or None
+            task_reward_raw = (request.form.get('task_reward_coins') or '0').strip()
+
+            if not task_title:
+                flash('Assignment title is required.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            try:
+                task_reward_coins = max(0, int(task_reward_raw))
+            except ValueError:
+                task_reward_coins = 0
+
+            if task_video_url and not _youtube_embed_url(task_video_url):
+                flash('Enter a valid YouTube URL for assignment task.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            db.session.add(CourseTask(
+                course_id=course.id,
+                title=task_title,
+                instructions=task_instructions,
+                video_url=task_video_url,
+                reward_coins=task_reward_coins,
+                created_by=current_user.id,
+            ))
+            db.session.commit()
+            flash('Assignment task added.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
         if action == 'assign_students' and is_lecturer_owner:
             student_ids = request.form.getlist('student_ids')
             if course.program_stream:
@@ -1092,6 +1123,39 @@ def academics_course_detail(course_id):
             flash(f'Assignment completed. {reward} MET credited.', 'success')
             return redirect(url_for('main.academics_course_detail', course_id=course.id))
 
+        if action == 'complete_assignment_task' and is_student:
+            task_id_raw = (request.form.get('task_id') or '').strip()
+            if not task_id_raw.isdigit():
+                flash('Invalid assignment task selected.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            task_id = int(task_id_raw)
+            task = CourseTask.query.filter_by(id=task_id, course_id=course.id, is_active=True).first()
+            if not task:
+                flash('Assignment task not found.', 'danger')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            existing_completion = CourseTaskCompletion.query.filter_by(task_id=task.id, student_id=current_user.id).first()
+            if existing_completion:
+                flash('This assignment task is already completed.', 'warning')
+                return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
+            task_reward = max(task.reward_coins or 0, 0)
+            db.session.add(CourseTaskCompletion(task_id=task.id, student_id=current_user.id, awarded_coins=task_reward))
+            if task_reward > 0:
+                current_user.coins += task_reward
+                tx_data = {
+                    'from': 'CampusCoin System',
+                    'to': current_user.username,
+                    'amount': task_reward,
+                    'type': 'ACADEMIC_TASK_REWARD',
+                    'activity': f'Completed task: {task.title} ({course.title})'
+                }
+                get_blockchain().create_transaction(tx_data)
+            db.session.commit()
+            flash(f'Task completed. {task_reward} MET credited.', 'success')
+            return redirect(url_for('main.academics_course_detail', course_id=course.id))
+
         if action == 'register_face' and is_student:
             descriptor_json = (request.form.get('descriptor_json') or '').strip()
             sample_image = request.form.get('sample_image')
@@ -1128,6 +1192,15 @@ def academics_course_detail(course_id):
 
     completion_rows = CourseCompletion.query.filter_by(course_id=course.id).all()
     completion_map = {row.student_id: row for row in completion_rows}
+
+    course_tasks = CourseTask.query.filter_by(course_id=course.id, is_active=True).order_by(CourseTask.created_at.desc()).all()
+    task_completion_map = {}
+    if is_student and course_tasks:
+        student_task_completions = CourseTaskCompletion.query.filter(
+            CourseTaskCompletion.student_id == current_user.id,
+            CourseTaskCompletion.task_id.in_([task.id for task in course_tasks])
+        ).all()
+        task_completion_map = {row.task_id: row for row in student_task_completions}
 
     attendance_stats = {}
     for student in assigned_students:
@@ -1168,6 +1241,8 @@ def academics_course_detail(course_id):
         attendance_stats=attendance_stats,
         student_name_map=student_name_map,
         completion_map=completion_map,
+        course_tasks=course_tasks,
+        task_completion_map=task_completion_map,
         face_profile_map=face_profile_map,
         face_descriptor_map=face_descriptor_map,
         student_completion=student_completion,
@@ -1238,10 +1313,27 @@ def academics_assignments_overview():
         CourseAssignment.approval_status == 'APPROVED'
     ).order_by(CourseAssignment.semester.asc(), CourseAssignment.title.asc()).all()
 
-    completion_rows = CourseCompletion.query.filter_by(student_id=current_user.id).all()
-    completion_map = {row.course_id: row for row in completion_rows}
+    course_ids = [course.id for course in courses]
+    tasks = CourseTask.query.filter(CourseTask.course_id.in_(course_ids), CourseTask.is_active == True).all() if course_ids else []
 
-    return render_template('academics_assignments.html', courses=courses, completion_map=completion_map)
+    tasks_by_course = {}
+    task_ids = []
+    for task in tasks:
+        tasks_by_course.setdefault(task.course_id, []).append(task)
+        task_ids.append(task.id)
+
+    completion_rows = CourseTaskCompletion.query.filter(
+        CourseTaskCompletion.student_id == current_user.id,
+        CourseTaskCompletion.task_id.in_(task_ids)
+    ).all() if task_ids else []
+    completed_task_ids = {row.task_id for row in completion_rows}
+
+    return render_template(
+        'academics_assignments.html',
+        courses=courses,
+        tasks_by_course=tasks_by_course,
+        completed_task_ids=completed_task_ids,
+    )
 
 
 def _delete_user_with_dependencies(user):
@@ -1257,6 +1349,7 @@ def _delete_user_with_dependencies(user):
     ).delete(synchronize_session=False)
 
     CourseCompletion.query.filter_by(student_id=user.id).delete(synchronize_session=False)
+    CourseTaskCompletion.query.filter_by(student_id=user.id).delete(synchronize_session=False)
     CourseAttendance.query.filter(
         or_(CourseAttendance.student_id == user.id, CourseAttendance.marked_by == user.id)
     ).delete(synchronize_session=False)
@@ -1267,6 +1360,10 @@ def _delete_user_with_dependencies(user):
     created_courses = CourseAssignment.query.filter_by(created_by=user.id).all()
     for course in created_courses:
         CourseCompletion.query.filter_by(course_id=course.id).delete(synchronize_session=False)
+        course_task_ids = [row.id for row in CourseTask.query.filter_by(course_id=course.id).all()]
+        if course_task_ids:
+            CourseTaskCompletion.query.filter(CourseTaskCompletion.task_id.in_(course_task_ids)).delete(synchronize_session=False)
+        CourseTask.query.filter_by(course_id=course.id).delete(synchronize_session=False)
         CourseAttendance.query.filter_by(course_id=course.id).delete(synchronize_session=False)
         CourseStudentAssignment.query.filter_by(course_id=course.id).delete(synchronize_session=False)
         db.session.delete(course)
