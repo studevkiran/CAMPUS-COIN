@@ -231,6 +231,8 @@ def ensure_schema_compatibility():
             cat_columns = [col['name'] for col in inspector.get_columns('course_attendance')]
             if 'reward_credited' not in cat_columns:
                 db.session.execute(text('ALTER TABLE course_attendance ADD COLUMN reward_credited BOOLEAN DEFAULT FALSE'))
+            if 'emotion_label' not in cat_columns:
+                db.session.execute(text('ALTER TABLE course_attendance ADD COLUMN emotion_label VARCHAR(30)'))
 
         db.session.commit()
     except Exception as schema_error:
@@ -1029,6 +1031,7 @@ def academics_course_detail(course_id):
         if action in ['mark_attendance_manual', 'mark_attendance_face'] and is_lecturer_owner:
             attendance_date_str = request.form.get('attendance_date')
             present_student_ids = {int(sid) for sid in request.form.getlist('present_student_ids')}
+            face_emotion_map = {}
             if action == 'mark_attendance_face':
                 matched_csv = (request.form.get('matched_student_ids_csv') or '').strip()
                 if matched_csv:
@@ -1038,6 +1041,20 @@ def academics_course_detail(course_id):
                         if token.isdigit():
                             parsed_ids.append(int(token))
                     present_student_ids = set(parsed_ids)
+
+                matched_emotions_raw = (request.form.get('matched_emotions_json') or '').strip()
+                if matched_emotions_raw:
+                    try:
+                        parsed_emotions = json.loads(matched_emotions_raw)
+                        if isinstance(parsed_emotions, dict):
+                            for sid, emo in parsed_emotions.items():
+                                sid_str = str(sid).strip()
+                                if sid_str.isdigit() and isinstance(emo, str):
+                                    clean_emo = emo.strip().lower()[:30]
+                                    if clean_emo:
+                                        face_emotion_map[int(sid_str)] = clean_emo
+                    except Exception:
+                        face_emotion_map = {}
 
             try:
                 attendance_date = dt.strptime(attendance_date_str, '%Y-%m-%d').date()
@@ -1058,6 +1075,7 @@ def academics_course_detail(course_id):
                 ).first()
                 if existing_row:
                     existing_row.present = present
+                    existing_row.emotion_label = face_emotion_map.get(row.student_id) if present and method == 'FACE' else None
                     existing_row.mark_method = method
                     existing_row.marked_by = current_user.id
                     attendance_row = existing_row
@@ -1068,6 +1086,7 @@ def academics_course_detail(course_id):
                         attendance_date=attendance_date,
                         present=present,
                         reward_credited=False,
+                        emotion_label=face_emotion_map.get(row.student_id) if present and method == 'FACE' else None,
                         mark_method=method,
                         marked_by=current_user.id,
                     )

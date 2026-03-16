@@ -239,6 +239,7 @@ class CourseAttendance(db.Model):
     attendance_date = db.Column(db.Date, nullable=False)
     present = db.Column(db.Boolean, default=False)
     reward_credited = db.Column(db.Boolean, default=False)
+    emotion_label = db.Column(db.String(30), nullable=True)
     mark_method = db.Column(db.String(20), default='MANUAL')  # MANUAL, FACE
     marked_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     marked_at = db.Column(db.DateTime, default=datetime.utcnow)

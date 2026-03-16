@@ -74,6 +74,7 @@
             <form method="POST" class="space-y-3">
                 <input type="date" name="attendance_date" value="{{ today }}" required class="w-full bg-theme-black-surface border border-theme-black-border rounded-xl px-4 py-2.5 text-white">
                 <input type="hidden" name="matched_student_ids_csv" id="matched_student_ids_csv">
+                <input type="hidden" name="matched_emotions_json" id="matched_emotions_json">
                 <div class="max-h-56 overflow-y-auto pr-2 space-y-2">
                     {% for student in assigned_students %}
                     <label class="flex items-center justify-between gap-2 text-sm text-gray-200 border border-theme-black-border rounded-xl px-3 py-2">
@@ -87,12 +88,19 @@
                 </div>
                 <div class="rounded-xl border border-theme-black-border p-3 bg-theme-black-surface">
                     <p class="text-xs text-gray-400 mb-2">Classroom Scan (FACE mode)</p>
-                    <video id="lecturerFaceVideo" autoplay playsinline class="w-full rounded-lg border border-theme-black-border bg-black"></video>
+                    <div class="relative rounded-lg border border-theme-black-border bg-black overflow-hidden">
+                        <video id="lecturerFaceVideo" autoplay playsinline class="w-full bg-black"></video>
+                        <canvas id="lecturerFaceOverlay" class="absolute inset-0 w-full h-full"></canvas>
+                    </div>
                     <div class="mt-2 text-xs text-gray-400">Matched students: <span id="scanMatchedCount">0</span></div>
                     <div id="scanMatchedNames" class="mt-2 text-xs text-green-300"></div>
+                    <div class="mt-2 text-xs text-cyan-300">Emotion map: <span id="scanEmotionSummary">-</span></div>
+                    <div class="mt-2 text-[11px] uppercase tracking-widest text-cyan-400" id="scanStatusLabel">Idle</div>
                     <div class="flex gap-2 mt-3">
                         <button type="button" id="startLecturerCameraBtn" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Start Camera</button>
                         <button type="button" id="scanClassroomFacesBtn" class="bg-green-500 hover:bg-green-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Scan Classroom</button>
+                        <button type="button" id="startAutoScanBtn" class="bg-cyan-500 hover:bg-cyan-400 text-black font-bold px-3 py-2 rounded-lg text-xs">Start Auto Scan</button>
+                        <button type="button" id="stopAutoScanBtn" class="bg-orange-500 hover:bg-orange-400 text-black font-bold px-3 py-2 rounded-lg text-xs" disabled>Stop Auto Scan</button>
                         <button type="button" id="clearScannedStudentsBtn" class="bg-gray-700 hover:bg-gray-600 text-white font-bold px-3 py-2 rounded-lg text-xs">Clear Added</button>
                     </div>
                 </div>
@@ -214,19 +222,51 @@ const faceDescriptorMap = JSON.parse(document.getElementById('faceDescriptorMapD
 const studentNameMap = JSON.parse(document.getElementById('studentNameMapData').textContent || '{}');
 let lecturerScanModelsReady = false;
 const accumulatedMatchedIds = new Set();
+const detectedEmotionMap = {};
+let autoScanTimer = null;
+
+function dominantEmotion(expressions) {
+    if (!expressions || typeof expressions !== 'object') return 'neutral';
+    let best = 'neutral';
+    let bestScore = -1;
+    Object.keys(expressions).forEach(function(key) {
+        const score = Number(expressions[key] || 0);
+        if (score > bestScore) {
+            bestScore = score;
+            best = key;
+        }
+    });
+    return best;
+}
+
+function setScanStatus(text) {
+    const statusEl = document.getElementById('scanStatusLabel');
+    if (statusEl) statusEl.textContent = text;
+}
 
 function updateScanSelectionUi() {
     const hidden = document.getElementById('matched_student_ids_csv');
+    const emotionHidden = document.getElementById('matched_emotions_json');
     const matchedCount = document.getElementById('scanMatchedCount');
     const matchedNames = document.getElementById('scanMatchedNames');
+    const emotionSummary = document.getElementById('scanEmotionSummary');
     const idArray = Array.from(accumulatedMatchedIds);
 
     if (hidden) hidden.value = idArray.join(',');
+    if (emotionHidden) emotionHidden.value = JSON.stringify(detectedEmotionMap);
     if (matchedCount) matchedCount.textContent = String(idArray.length);
     if (matchedNames) {
         matchedNames.textContent = idArray.map(function(id) {
             return studentNameMap[String(id)] || ('ID ' + id);
         }).join(', ');
+    }
+    if (emotionSummary) {
+        const pairs = idArray.map(function(id) {
+            const name = studentNameMap[String(id)] || ('ID ' + id);
+            const emo = detectedEmotionMap[String(id)] || 'neutral';
+            return name + ':' + emo;
+        });
+        emotionSummary.textContent = pairs.length ? pairs.join(' | ') : '-';
     }
 
     document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
@@ -249,19 +289,29 @@ async function loadLecturerFaceModels() {
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+        faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
     ]);
     lecturerScanModelsReady = true;
 }
 
 async function startLecturerCamera() {
     const video = document.getElementById('lecturerFaceVideo');
+    const overlay = document.getElementById('lecturerFaceOverlay');
     if (!video) return;
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         video.srcObject = stream;
+        video.onloadedmetadata = function() {
+            if (overlay) {
+                overlay.width = video.videoWidth || 1280;
+                overlay.height = video.videoHeight || 720;
+            }
+        };
         await loadLecturerFaceModels();
+        setScanStatus('Camera ready');
     } catch (err) {
         alert('Unable to start camera for face scan.');
+        setScanStatus('Camera error');
     }
 }
 
@@ -277,6 +327,7 @@ function faceDistance(a, b) {
 
 async function scanClassroomFaces() {
     const video = document.getElementById('lecturerFaceVideo');
+    const overlay = document.getElementById('lecturerFaceOverlay');
     if (!video) return;
 
     if (!lecturerScanModelsReady) {
@@ -284,13 +335,21 @@ async function scanClassroomFaces() {
         return;
     }
 
+    setScanStatus('Scanning frame...');
+
     const detections = await faceapi
         .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
         .withFaceLandmarks()
-        .withFaceDescriptors();
+        .withFaceDescriptors()
+        .withFaceExpressions();
 
     const matchedIds = new Set();
     const threshold = 0.52;
+
+    if (overlay) {
+        const ctx = overlay.getContext('2d');
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+    }
 
     detections.forEach(function(det) {
         const desc = Array.from(det.descriptor || []);
@@ -308,7 +367,28 @@ async function scanClassroomFaces() {
         });
 
         if (bestStudent && bestDistance <= threshold) {
-            matchedIds.add(parseInt(bestStudent, 10));
+            const sid = parseInt(bestStudent, 10);
+            matchedIds.add(sid);
+            const emo = dominantEmotion(det.expressions);
+            detectedEmotionMap[String(sid)] = emo;
+
+            if (overlay) {
+                const ctx = overlay.getContext('2d');
+                const box = det.detection.box;
+                const label = (studentNameMap[String(sid)] || ('ID ' + sid)) + ' [' + emo + ']';
+
+                ctx.strokeStyle = '#00e5ff';
+                ctx.lineWidth = 2;
+                ctx.shadowColor = '#00e5ff';
+                ctx.shadowBlur = 10;
+                ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+                ctx.fillStyle = 'rgba(0, 16, 26, 0.85)';
+                ctx.fillRect(box.x, Math.max(0, box.y - 22), Math.max(120, label.length * 7), 20);
+                ctx.fillStyle = '#7df9ff';
+                ctx.font = '12px monospace';
+                ctx.fillText(label, box.x + 6, Math.max(14, box.y - 8));
+            }
         }
     });
 
@@ -316,6 +396,31 @@ async function scanClassroomFaces() {
         accumulatedMatchedIds.add(id);
     });
     updateScanSelectionUi();
+    setScanStatus('Frame captured: ' + matchedIds.size + ' matched');
+}
+
+function startAutoScan() {
+    if (autoScanTimer) return;
+    setScanStatus('Auto scan active');
+    const startBtn = document.getElementById('startAutoScanBtn');
+    const stopBtn = document.getElementById('stopAutoScanBtn');
+    if (startBtn) startBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = false;
+    autoScanTimer = setInterval(function() {
+        scanClassroomFaces();
+    }, 1200);
+}
+
+function stopAutoScan() {
+    if (autoScanTimer) {
+        clearInterval(autoScanTimer);
+        autoScanTimer = null;
+    }
+    const startBtn = document.getElementById('startAutoScanBtn');
+    const stopBtn = document.getElementById('stopAutoScanBtn');
+    if (startBtn) startBtn.disabled = false;
+    if (stopBtn) stopBtn.disabled = true;
+    setScanStatus('Auto scan stopped');
 }
 
 function switchSubjectPane(name) {
@@ -356,8 +461,25 @@ const clearScannedStudentsBtn = document.getElementById('clearScannedStudentsBtn
 if (clearScannedStudentsBtn) {
     clearScannedStudentsBtn.addEventListener('click', function() {
         accumulatedMatchedIds.clear();
+        Object.keys(detectedEmotionMap).forEach(function(k) { delete detectedEmotionMap[k]; });
+        const overlay = document.getElementById('lecturerFaceOverlay');
+        if (overlay) {
+            const ctx = overlay.getContext('2d');
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+        }
         updateScanSelectionUi();
+        setScanStatus('Cleared');
     });
+}
+
+const startAutoScanBtn = document.getElementById('startAutoScanBtn');
+if (startAutoScanBtn) {
+    startAutoScanBtn.addEventListener('click', startAutoScan);
+}
+
+const stopAutoScanBtn = document.getElementById('stopAutoScanBtn');
+if (stopAutoScanBtn) {
+    stopAutoScanBtn.addEventListener('click', stopAutoScan);
 }
 
 document.querySelectorAll('input[name="present_student_ids"]').forEach(function(cb) {
@@ -367,11 +489,13 @@ document.querySelectorAll('input[name="present_student_ids"]').forEach(function(
 const attendanceForm = document.querySelector('#pane-attendance form');
 if (attendanceForm) {
     attendanceForm.addEventListener('submit', function() {
+        stopAutoScan();
         syncAccumulatedFromCheckboxes();
     });
 }
 
 updateScanSelectionUi();
+setScanStatus('Idle');
 </script>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 {% endif %}
