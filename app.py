@@ -226,7 +226,7 @@ def ensure_schema_compatibility():
         if 'course_attendance' in tables:
             cat_columns = [col['name'] for col in inspector.get_columns('course_attendance')]
             if 'reward_credited' not in cat_columns:
-                db.session.execute(text('ALTER TABLE course_attendance ADD COLUMN reward_credited BOOLEAN DEFAULT 0'))
+                db.session.execute(text('ALTER TABLE course_attendance ADD COLUMN reward_credited BOOLEAN DEFAULT FALSE'))
 
         db.session.commit()
     except Exception as schema_error:

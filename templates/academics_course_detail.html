@@ -13,9 +13,9 @@
     {% if is_lecturer_owner %}
     <div class="glass-panel p-3 rounded-2xl">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <button type="button" onclick="switchSubjectPane('students')" id="pane-tab-students" class="pane-tab bg-theme-yellow text-black rounded-xl py-2.5 px-4 font-bold text-sm transition">Students</button>
-            <button type="button" onclick="switchSubjectPane('attendance')" id="pane-tab-attendance" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Attendance</button>
-            <button type="button" onclick="switchSubjectPane('assignment')" id="pane-tab-assignment" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-green-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Assignment</button>
+            <button type="button" data-pane="students" id="pane-tab-students" class="pane-tab bg-theme-yellow text-black rounded-xl py-2.5 px-4 font-bold text-sm transition">Students</button>
+            <button type="button" data-pane="attendance" id="pane-tab-attendance" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Attendance</button>
+            <button type="button" data-pane="assignment" id="pane-tab-assignment" class="pane-tab bg-theme-black-surface border border-theme-black-border hover:border-green-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition">Assignment</button>
         </div>
     </div>
     {% endif %}
@@ -91,8 +91,8 @@
                     <div class="mt-2 text-xs text-gray-400">Matched students: <span id="scanMatchedCount">0</span></div>
                     <div id="scanMatchedNames" class="mt-2 text-xs text-green-300"></div>
                     <div class="flex gap-2 mt-3">
-                        <button type="button" onclick="startLecturerCamera()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Start Camera</button>
-                        <button type="button" onclick="scanClassroomFaces()" class="bg-green-500 hover:bg-green-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Scan Classroom</button>
+                        <button type="button" id="startLecturerCameraBtn" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Start Camera</button>
+                        <button type="button" id="scanClassroomFacesBtn" class="bg-green-500 hover:bg-green-400 text-white font-bold px-3 py-2 rounded-lg text-xs">Scan Classroom</button>
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -264,6 +264,23 @@ function switchSubjectPane(name) {
             tabEl.className = 'pane-tab bg-theme-black-surface border border-theme-black-border hover:border-blue-500 text-gray-200 rounded-xl py-2.5 px-4 font-bold text-sm transition';
         }
     });
+}
+
+document.querySelectorAll('.pane-tab[data-pane]').forEach(function(tabEl) {
+    tabEl.addEventListener('click', function() {
+        const paneName = tabEl.getAttribute('data-pane');
+        if (paneName) switchSubjectPane(paneName);
+    });
+});
+
+const startLecturerCameraBtn = document.getElementById('startLecturerCameraBtn');
+if (startLecturerCameraBtn) {
+    startLecturerCameraBtn.addEventListener('click', startLecturerCamera);
+}
+
+const scanClassroomFacesBtn = document.getElementById('scanClassroomFacesBtn');
+if (scanClassroomFacesBtn) {
+    scanClassroomFacesBtn.addEventListener('click', scanClassroomFaces);
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
